@@ -23,7 +23,8 @@ const getAllProducts = async (req, res, next) => {
       sortBy,
     } = req.query;
 
-    let query = {};
+    // Public reads must never expose draft products.
+    let query = { isPublished: true };
 
     // filter logic
 

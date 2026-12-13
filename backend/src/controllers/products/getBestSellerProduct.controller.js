@@ -3,7 +3,7 @@ import errorHandler, { normalizeError } from "../../utils/errorHandler.js";
 
 const getBestSellerProduct = async (req, res, next) => {
   try {
-    const bestSellerProduct = await Product.find()
+    const bestSellerProduct = await Product.find({ isPublished: true })
       .sort({ rating: -1 })
       .limit(4);
 

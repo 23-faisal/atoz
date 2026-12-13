@@ -3,7 +3,7 @@ import Product from "../../models/product.model.js";
 
 const getNewArrivalsProduct = async (req, res, next) => {
   try {
-    const newArrivals = await Product.find()
+    const newArrivals = await Product.find({ isPublished: true })
       .sort({
         createdAt: -1,
       })

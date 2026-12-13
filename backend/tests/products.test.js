@@ -349,3 +349,82 @@ describe("Error handling", () => {
     }
   });
 });
+
+describe("public reads hide unpublished products", () => {
+  const draft = {
+    name: "Secret Draft Shirt",
+    description: "Not ready for customers yet.",
+    price: 999,
+    countInStock: 5,
+    sku: "TEST-DRAFT-SHIRT",
+    category: "Shirts",
+    brand: "AtoZ",
+    sizes: ["M"],
+    colors: ["Red"],
+    collections: "Summer",
+    material: "Linen",
+    gender: "Men",
+    isPublished: false,
+    user: ownerId,
+  };
+
+  beforeEach(async () => {
+    await Product.create(draft);
+  });
+
+  it("omits drafts from the public product list", async () => {
+    const response = await getProducts("?collection=all&size=all&color=all");
+
+    expect(response.status).toBe(200);
+    expect(response.body.products).toHaveLength(seedProducts.length);
+    expect(response.body.products.map((product) => product.name)).not.toContain(
+      draft.name
+    );
+  });
+
+  it("omits drafts from search results", async () => {
+    const response = await getProducts("?search=Secret");
+
+    expect(response.status).toBe(200);
+    expect(response.body.products).toHaveLength(0);
+  });
+
+  it("returns 404 for an unpublished product's detail page", async () => {
+    const created = await Product.findOne({ sku: draft.sku });
+
+    const response = await request(app).get(`/api/products/${created._id}`);
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Product not found");
+  });
+
+  it("omits drafts from new arrivals and best sellers", async () => {
+    const [newArrivals, bestSellers] = await Promise.all([
+      request(app).get("/api/products/new-arrivals"),
+      request(app).get("/api/products/best-seller"),
+    ]);
+
+    expect(newArrivals.status).toBe(200);
+    expect(
+      newArrivals.body.newArrivals.map((product) => product.name)
+    ).not.toContain(draft.name);
+
+    expect(bestSellers.status).toBe(200);
+    expect(
+      bestSellers.body.bestSellerProduct.map((product) => product.name)
+    ).not.toContain(draft.name);
+  });
+
+  it("omits drafts from similar products", async () => {
+    const product = await Product.findOne({ sku: "TEST-SUMMER-SHIRT" });
+
+    const response = await request(app).get(
+      `/api/products/similar-product/${product._id}`
+    );
+
+    expect(response.status).toBe(200);
+    expect(
+      response.body.similarProduct.map((item) => item.name)
+    ).not.toContain(draft.name);
+  });
+});

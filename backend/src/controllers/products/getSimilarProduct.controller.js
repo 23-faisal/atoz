@@ -4,7 +4,7 @@ import { normalizeError } from "../../utils/errorHandler.js";
 const getSimilarProduct = async (req, res, next) => {
   const { id } = req.params;
   try {
-    const product = await Product.findById(id);
+    const product = await Product.findOne({ _id: id, isPublished: true });
 
     if (!product) {
       return res.status(404).json({
@@ -15,6 +15,7 @@ const getSimilarProduct = async (req, res, next) => {
 
     const similarProduct = await Product.find({
       _id: { $ne: id }, //exclude the current product id
+      isPublished: true,
       gender: product.gender,
       category: product.category,
     }).limit(4);
