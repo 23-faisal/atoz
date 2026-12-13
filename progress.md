@@ -1,0 +1,532 @@
+# AtoZ E-Commerce — Project Progress & Audit
+
+> **Audit type:** Source-level review (not metadata or assumptions)
+> **Repository:** https://github.com/23-faisal/atoz
+> **Commit audited:** `5a3bebf5e33d45dd2cfb0699516f3b620d96f954` (`main`, 2025-04-19)
+> **Total commits:** 48
+> **Last update to this document:** 2026-12-13
+
+---
+
+## 1. Executive Summary
+
+AtoZ is a full-stack e-commerce project split into a **Node/Express + MongoDB REST API** (`backend/`) and a **React 19 + Vite storefront & admin UI** (`frontend/`).
+
+The project is in an **early, frontend-first prototype stage**. The backend has a real, working foundation for **users, authentication, and products** (CRUD + filtering + sorting). The frontend is a **polished, fully mocked UI shell**: every screen renders, but **no screen calls the backend**. Products, cart, checkout, orders, profile, and the entire admin dashboard are powered by hard-coded arrays, `setTimeout` simulations, and `console.log` handlers.
+
+**Bottom line:** the two halves have never been connected. The single highest-value next step is to build the missing integration layer (API client + auth/cart state) and then implement the backend domains (cart routes, orders, payments, reviews) the UI already pretends to have.
+
+### Snapshot
+
+| Area | Reality |
+|---|---|
+| Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
+| Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
+| End-to-end flows | **None** work against real data |
+| Automated tests | **Backend:** Vitest + Supertest (2 smoke tests passing). **Frontend:** none. |
+| Documentation | Frontend README is the default Vite template; no root README, no API docs, no `.env.example` |
+| Deployability | Not deployable end-to-end today |
+
+**Current phase:** Phase 0 — Tooling & safety. `TOOL-01` complete; `TOOL-02` next.
+
+---
+
+## 2. How This Was Verified
+
+Every status below was checked directly against source files at the audited commit:
+
+- Read all 20 backend `src/` files, `backend/package.json`, and both route files.
+- Read all 56 frontend `src/` files (pages, components, data, config).
+- Searched the entire frontend for `fetch(`, `axios`, `localhost`, `VITE_`, `/api/`, `zustand`, `localStorage`, `create(` → **zero matches**. This is the key proof that the frontend has no network or state layer.
+- Inspected `git log`, `git status`, ignored files, and the absence of `.env` templates.
+
+No source files were modified during the audit. This document is the only added file.
+
+---
+
+## 3. Repository Structure
+
+```
+atoz/
+├── backend/
+│   ├── package.json
+│   └── src/
+│       ├── index.js                 # Express app / server entry
+│       ├── config/connectDB.js      # Mongoose connection
+│       ├── controllers/
+│       │   ├── user.controller.js   # register / login / profile
+│       │   └── products/            # 8 product controllers
+│       ├── middlewares/
+│       │   ├── auth.middleware.js   # Bearer JWT verification
+│       │   └── isAdmin.middleware.js
+│       ├── models/
+│       │   ├── user.model.js
+│       │   ├── product.model.js
+│       │   └── cart.model.js        # DEFINED BUT UNUSED
+│       ├── routes/
+│       │   ├── user.route.js
+│       │   └── product.route.js
+│       ├── utils/errorHandler.js
+│       └── validator/productSchema.validator.js
+└── frontend/
+    ├── index.html, vite.config.js, tailwind.config.js, components.json
+    └── src/
+        ├── main.jsx, App.jsx
+        ├── data/products.js         # 20 hard-coded products
+        ├── pages/                   # 12 pages (storefront + admin)
+        ├── components/
+        │   ├── Common/ Layout/ Cart/ Products/ Admin/
+        │   └── ui/                  # shadcn/ui primitives
+        ├── lib/utils.js
+        └── assets/
+```
+
+There is **no root README**, **no `docker-compose`**, **no CI config**, **no `.env.example`**, and **no frontend test setup**. The backend now has a Vitest + Supertest harness (`backend/tests/`).
+
+---
+
+## 4. Tech Stack (Verified)
+
+### Backend (`backend/package.json`)
+
+| Concern | Technology |
+|---|---|
+| Runtime | Node.js, ES Modules (`"type": "module"`) |
+| Framework | Express `^4.21.2` |
+| Database | MongoDB via Mongoose `^8.12.1` |
+| Auth | `jsonwebtoken ^9.0.2`, `bcryptjs ^3.0.2` |
+| Validation | Zod `^3.24.3` (products only) |
+| Middleware | `cors`, `cookie-parser`, `express.json/urlencoded` |
+| Config | `dotenv ^16.4.7` |
+| Dev | `nodemon` |
+
+Scripts: `npm start` → `node src/index.js`, `npm run dev` → `nodemon src/index.js`.
+
+### Frontend (`frontend/package.json`)
+
+| Concern | Technology |
+|---|---|
+| UI | React `^19`, React DOM `^19` |
+| Build | Vite `^6.2`, `@vitejs/plugin-react` |
+| Routing | `react-router-dom ^6.30` |
+| Styling | Tailwind CSS `^3.4`, `tailwindcss-animate`, `clsx`, `tailwind-merge` |
+| Components | shadcn/ui on Radix (`dialog`, `label`, `select`, `slot`), `class-variance-authority` |
+| Forms | `react-hook-form ^7.54` + `@hookform/resolvers` + `zod` |
+| Feedback | `sonner` toasts |
+| UI extras | `lucide-react`, `react-icons`, `embla-carousel-react`, `next-themes` |
+| State | `zustand ^5.0.3` — **installed but never imported/used** |
+
+Alias `@/* → src/*` via `jsconfig.json` + `vite.config.js`.
+
+### What is *not* used
+- No Axios / fetch layer, no React Query / SWR, no API client.
+- No file upload / Cloudinary / S3 (images are URL strings only).
+- No payment SDK (PayPal icon is cosmetic).
+- No frontend test runner. Linter exists for the frontend but is not enforced in CI.
+- Backend tests: Vitest + Supertest added (smoke only); no database integration tests yet.
+
+---
+
+## 5. Architecture & Data Flow (Current vs. Intended)
+
+**Current (as built):**
+
+```
+React UI ──► hard-coded arrays / setTimeout / console.log     (no network)
+Express API ──► MongoDB                                      (standalone, works via curl/Postman)
+```
+
+**Intended (typical target):**
+
+```
+React UI ──► API client (fetch/axios) ──► Express REST API ──► MongoDB
+                     │
+                     └── auth (JWT cookie or Bearer) + cart/user state (Zustand)
+```
+
+The backend and frontend are two disconnected applications that happen to live in one repo.
+
+---
+
+## 6. Backend Status
+
+### 6.1 Entry point & configuration
+`backend/src/index.js`
+- Mounts `/api/users` and `/api/products`.
+- Root `GET /` health-ish message.
+- 404 catch-all + global error handler (hides stack in production).
+- `app.use(cors())` — **wide open**, no origin allowlist, no `credentials: true`.
+- `app.listen(...)` runs **before** `connectMongoDB()`; the server can accept traffic while the DB is still connecting.
+- No security middleware (helmet, rate limiting), no request logging, no compression.
+
+### 6.2 API inventory (implemented)
+
+| Method | Path | Auth | Controller | Notes |
+|---|---|---|---|---|
+| POST | `/api/users/register` | Public | `registerUser` | bcrypt hash, JWT, sets cookie + returns token |
+| POST | `/api/users/login` | Public | `loginUser` | bcrypt compare, JWT, sets cookie + returns token |
+| GET | `/api/users/profile` | Bearer | `getUserProfile` | Returns `req.user` |
+| POST | `/api/products/create-product` | Bearer + admin | `createNewProduct` | Zod validated |
+| PUT | `/api/products/edit-product/:id` | Bearer + admin | `editProduct` | Full replace + Zod |
+| DELETE | `/api/products/delete-product/:id` | Bearer + admin | `deleteProduct` | Hard delete |
+| GET | `/api/products/all-products` | Public | `getAllProducts` | Filters + sort + limit |
+| GET | `/api/products/best-seller` | Public | `getBestSellerProduct` | Top 4 by rating |
+| GET | `/api/products/new-arrivals` | Public | `getNewArrivalsProduct` | Latest 8 by `createdAt` |
+| GET | `/api/products/similar-product/:id` | Public | `getSimilarProduct` | Same gender + category, limit 4 |
+| GET | `/api/products/:id` | Public | `getSingleProductById` | Single product |
+
+**Missing backend domains:** cart routes/controllers, orders, payments, reviews, wishlist, coupons, addresses, admin user management, admin order management, logout, refresh tokens, image upload.
+
+### 6.3 Data models
+
+**User** (`user.model.js`)
+- `name` (required, min 3), `email` (required, unique, regex), `password` (required, min 6), `role` enum `["customer","admin"]` default `customer`, timestamps.
+- Password is hashed in the **controller**, not via a pre-save hook or a model method.
+
+**Product** (`product.model.js`)
+- `name`, `description`, `price`, `discountPrice`, `countInStock`, `sku` (unique), `category`, `brand`, `sizes[]`, `colors[]`, `collections` (string), `material`, `gender` enum, `images[{url,altText}]`, `isFeatured`, `isPublished`, `rating`, `numReviews`, `tags[]`, `user` (ref User), SEO fields (`metaTitle/Description/Keywords`), `dimensions`, `weight`, timestamps.
+
+**Cart** (`cart.model.js`)
+- `user` / `guestId`, `products[]` (embedded items with productId, name, image, price, size, color, quantity), `totalPrice`.
+- **No route, no controller, no service imports this model.** It is dead code today.
+
+### 6.4 Validation
+- Product create/edit: Zod schema (`productSchema.validator.js`) requiring most fields, `images` min 1 with valid URLs.
+- User register/login: manual presence checks only — **no Zod, no email normalization, no password strength policy**.
+- Zod failures are caught and converted to `errorHandler(error.statusCode || 500, ...)` → **validation errors surface as HTTP 500**, not 400.
+
+### 6.5 Known backend bugs & risks
+
+| # | Severity | File | Issue |
+|---|---|---|---|
+| B1 | High | `auth.middleware.js:8-16` | Only reads `Authorization: Bearer`. Login/register set an `httpOnly` cookie, but protected routes **ignore the cookie** — cookie auth is effectively broken and the frontend must manually send a header. |
+| B2 | High | `getAllProduct.controller.js:31` | Filters on `query.collection`, but the model field is `collections` → collection filter never matches. |
+| B3 | High | `getAllProduct.controller.js:45,49` | Filters on `query.size` / `query.color`, but model fields are `sizes` / `colors` → size & color filters never match. |
+| B4 | High | `singleProduct.controller.js:8-13` | Sends 404 but **does not `return`**, then continues and sends a 200 → "headers already sent" crash. |
+| B5 | High | `getSimilarProduct.controller.js:9-14` | Same missing `return` after 404 → continues with `product.gender` on `null`. |
+| B6 | Medium | `createNewProduct.controller.js:22-28`, `editProduct.controller.js:36-42` | Zod errors (and all errors) reported as 500 instead of 400. |
+| B7 | Medium | `editProduct.controller.js:20,29` | Reassigns product `user` to the editing admin; redundant `save()` after `findByIdAndUpdate`. |
+| B8 | Medium | `user.controller.js:74,142,170` | `errorHandler(error.statusCode, ...)` with undefined status → 500 for normal failures (e.g. bcrypt issues). |
+| B9 | Medium | `connectDB.js` + `index.js:49-52` | Server listens before DB connects; requests can hit a disconnected DB. |
+| B10 | Medium | `index.js:11` | `cors()` with no origin/credentials config; cookies won't be sent cross-origin. |
+| B11 | Medium | `auth.middleware.js:37-42` | Returns **403** for a missing/invalid user, 403 for all auth errors (401 is more correct). |
+| B12 | Low | `getAllProduct.controller.js:98-100` | No pagination (`page`/`skip`); only `limit`, so catalogs cannot scale. |
+| B13 | Low | `deleteProduct.controller.js` / others | Generic catch blocks discard the real error; no logging discipline. |
+| B14 | Low | Whole backend | No tests, no `.env.example`, no API docs, no input sanitization (NoSQL injection surface). |
+
+### 6.6 Security gaps
+- No rate limiting / brute-force protection on login.
+- No helmet / secure headers.
+- CORS open to all origins.
+- No password reset / email verification.
+- JWT has no refresh/rotation strategy; 36h fixed lifetime.
+- No role-based checks beyond `isAdmin`; no ownership checks needed yet.
+- `product.user` can be overwritten by any admin on edit.
+- `.env` is gitignored (good) but **no committed template**, so setup is undocumented.
+
+---
+
+## 7. Frontend Status
+
+### 7.1 Routing (`App.jsx`)
+
+| Path | Page | Guard |
+|---|---|---|
+| `/` | `HomePage` | none |
+| `/login` | `LoginPage` | none |
+| `/register` | `RegisterPage` | none |
+| `/profile` | `ProfilePage` | **none (should require auth)** |
+| `/collections/:collection` | `CollectionPage` | none |
+| `/checkout` | `CheckOutPage` | none |
+| `/product/:productId` | `ProductDetails` | none |
+| `/admin` | `AdminHomePage` | **none (should require admin)** |
+| `/admin/users` | `AdminUserManagement` | none |
+| `/admin/products` | `AdminProductsManagement` | none |
+| `/admin/products/:productId/edit` | `AdminEditProductPage` | none |
+| `/admin/orders` | `AdminOrderManagementPage` | none |
+| `/admin/shop` | `<div>Shop</div>` placeholder | none |
+
+No frontend 404/catch-all route.
+
+### 7.2 Screens & wiring status
+
+| Screen | Visual | Data | Actions |
+|---|---|---|---|
+| Home (hero, gender collections, new arrivals, best sellers, featured) | ✅ | 🟡 local `products.js` | links partly broken |
+| Collection listing | ✅ | 🟡 local, `setTimeout` 1s | filters/sort update URL only, **not applied** |
+| Product details | ✅ | 🟡 local lookup by `_id` | add-to-cart = toast only |
+| Cart drawer | ✅ | 🔴 hard-coded 4 items | +/−/delete = no handlers |
+| Checkout | ✅ | 🔴 mock orders | submit = toast; PayPal = decorative |
+| Login | ✅ | 🔴 `console.log` + 2s delay | no API call |
+| Register | ✅ | 🔴 `console.log` + toast | no API call; sends `username` not `name` |
+| Profile | ✅ | 🔴 hard-coded "John Doe" | logout = `console.log` |
+| My Orders | ✅ | 🔴 mock array | none |
+| Admin dashboard | ✅ | 🔴 mock orders/metrics | none |
+| Admin products | ✅ | 🔴 mock 3 products | delete = toast |
+| Admin edit product | ✅ | 🔴 hard-coded default product | ignores route `:productId`; submit = toast |
+| Admin users | ✅ | 🔴 mock 1 user | add/role/delete = toast |
+| Admin orders | ✅ | 🔴 mock 1 order | status change = local state only |
+
+### 7.3 Verified frontend bugs & gaps
+
+| # | Severity | File | Issue |
+|---|---|---|---|
+| F1 | High | entire `src/` | **No API integration at all** — no fetch/axios, no `VITE_` env, no `/api` calls. |
+| F2 | High | `LoginPage.jsx:40-43`, `RegisterPage.jsx:45-49` | Auth is simulated; never contacts `/api/users/login|register`. |
+| F3 | High | `RegisterPage.jsx` | Field is `username`, backend expects `name`; schema/controller mismatch. |
+| F4 | High | `AdminSidebar.jsx:28-34` (and all NavLinks) | `className` uses `${({ isActive }) => ...}` inside a template literal, so a **function source string is rendered**; active states never work. |
+| F5 | High | `GenderBasedCollection.jsx:21,42`; `Navbar.jsx` | Links point to `/collection/all` (singular) while the route is `/collections/:collection` (plural) → broken navigation. |
+| F6 | High | `CollectionPage.jsx:7-14` | Ignores the `:collection` param and URL filters/sort; always shows all 20 local products. |
+| F7 | High | `CartContent.jsx` | Hard-coded cart; quantity and delete buttons have no handlers; badge hard-coded to `4`. |
+| F8 | High | `ProfilePage.jsx` | No auth check; hard-coded user; logout does nothing. |
+| F9 | High | `App.jsx` | No protected routes for `/profile` or `/admin/*`. |
+| F10 | Medium | `CheckOut.jsx` | Form is cosmetic; order summary is mock; no order creation or payment. |
+| F11 | Medium | `AdminEditProductPage.jsx` | Uses hard-coded product, ignores `useParams`; `sizes`/`colors` registered as text but Zod expects arrays → form would fail validation; file input not processed. |
+| F12 | Medium | `AdminUserManagement.jsx:23` | Role enum includes `editor`/`moderator`, but backend only allows `customer`/`admin`. |
+| F13 | Medium | `SortOptions.jsx:33-34` | Labels are swapped: `priceAsc` says "High To Low" but means ascending. |
+| F14 | Medium | `Navbar.jsx` | Most nav links (`Women`, `Top wear`, `bottom wear`) go to `/`; Admin button is always visible to everyone. |
+| F15 | Medium | `Header.jsx:1,15` | Imports `CartDrawer` but never renders it (Navbar does); dead import. |
+| F16 | Low | `SearchBar.jsx` | Search only `console.log`s; unused `Cross` import. |
+| F17 | Low | `HomePage.jsx` | Imports unused `ProductDetails`/`FeaturedCollection` ordering is fine but `ProductDetails` is reused as a "best sellers" block without an id. |
+| F18 | Low | `package.json` | `zustand` installed but unused; no state management despite cart/auth needs. |
+| F19 | Low | Frontend | No loading/error/empty states tied to real requests; only artificial timeouts. |
+
+### 7.4 Styling / UX notes
+- Tailwind theme defines a custom `hello-red` color used across components; dark mode (`next-themes`) is installed but not wired.
+- shadcn/ui primitives are present and consistent (`button`, `card`, `carousel`, `input`, `label`, `select`, `sheet`, `sonner`, `table`, `textarea`).
+- Responsive layouts are generally implemented (mobile nav drawer, filter drawer, admin sidebar).
+
+---
+
+## 8. Feature Completion Matrix
+
+Legend: ✅ Done · 🟡 Partial/Stubbed · 🔴 Missing
+
+| Feature | Backend | Frontend UI | Frontend Wiring | Overall |
+|---|---|---|---|---|
+| User registration | ✅ | ✅ | 🔴 | 🟡 |
+| User login | ✅ | ✅ | 🔴 | 🟡 |
+| JWT auth (cookie) | 🟡 (cookie set, not read) | 🔴 | 🔴 | 🔴 |
+| Auth-guarded routes | 🟡 (API only) | 🔴 | 🔴 | 🔴 |
+| User profile | ✅ | ✅ | 🔴 | 🟡 |
+| Logout | 🔴 | 🟡 | 🔴 | 🔴 |
+| Product CRUD (admin) | ✅ | ✅ | 🔴 | 🟡 |
+| Product listing | ✅ | ✅ | 🔴 | 🟡 |
+| Product details | ✅ | ✅ | 🔴 | 🟡 |
+| Search | ✅ (API) | 🟡 (UI) | 🔴 | 🔴 |
+| Filtering | 🟡 (3 broken fields) | ✅ (UI) | 🔴 | 🔴 |
+| Sorting | ✅ | ✅ | 🔴 | 🔴 |
+| New arrivals | ✅ | ✅ | 🔴 | 🟡 |
+| Best sellers | ✅ | ✅ | 🔴 | 🟡 |
+| Similar products | ✅ | 🟡 (local) | 🔴 | 🟡 |
+| Cart | 🔴 (model only) | ✅ | 🔴 | 🔴 |
+| Checkout | 🔴 | ✅ | 🔴 | 🔴 |
+| Orders | 🔴 | ✅ | 🔴 | 🔴 |
+| Payments | 🔴 | 🟡 (button) | 🔴 | 🔴 |
+| Reviews / ratings | 🔴 (fields only) | 🔴 | 🔴 | 🔴 |
+| Wishlist | 🔴 | 🔴 | 🔴 | 🔴 |
+| Coupons / discounts | 🔴 (price field only) | 🔴 | 🔴 | 🔴 |
+| Inventory management | 🟡 (`countInStock` field) | 🟡 (display) | 🔴 | 🟡 |
+| Admin dashboard | 🔴 | ✅ | 🔴 | 🔴 |
+| Admin user management | 🔴 | ✅ | 🔴 | 🔴 |
+| Admin order management | 🔴 | ✅ | 🔴 | 🔴 |
+| Image upload | 🔴 | 🟡 (file input) | 🔴 | 🔴 |
+| Email / notifications | 🔴 | 🔴 | 🔴 | 🔴 |
+| Tests | 🔴 | 🔴 | — | 🔴 |
+| CI/CD | 🔴 | 🔴 | — | 🔴 |
+
+---
+
+## 9. Incomplete Work (Stubs & Dead Code)
+
+1. **Cart model is orphaned** — defined, never imported by any route/controller.
+2. **No Order model** despite frontend admin/order/profile screens.
+3. **No Review model** despite `rating`/`numReviews` on products.
+4. **Frontend mock data** lives in `src/data/products.js` and inline arrays in every page/component.
+5. **Auth is cosmetic** in the UI; `zustand` (the intended store) is unused.
+6. **`/admin/shop`** is a literal `<div>Shop</div>`.
+7. **Image handling** is URL-only; the admin file input does nothing.
+8. **No environment templates** — onboarding requires guessing `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, `PORT`, `NODE_ENV`.
+9. **No error/loading/empty states** based on real network conditions.
+10. **No pagination** on the product API.
+
+### Required env vars (inferred from source; not documented)
+Backend: `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, `PORT` (default 3000), `NODE_ENV`.
+Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will be needed.
+
+---
+
+## 10. Prioritized Roadmap
+
+### Phase 0 — Foundations & hygiene (P0)
+- [ ] Add root `README.md` with setup/run instructions for both apps.
+- [ ] Commit `backend/.env.example` and `frontend/.env.example`.
+- [ ] Fix CORS to a configurable origin with `credentials: true`.
+- [ ] Connect DB **before** `app.listen`.
+- [ ] Standardize error responses; map Zod errors to `400`.
+- [ ] Add `helmet`, `express-rate-limit`, and request logging.
+- [ ] Add `npm run lint` / basic test scripts; set up CI.
+
+### Phase 1 — Backend auth hardening (P0)
+- [ ] Make `auth.middleware` accept **either** the `token` cookie or a Bearer header.
+- [ ] Add `POST /api/users/logout` (clear cookie).
+- [ ] Add Zod schemas for register/login; normalize email.
+- [ ] Add auth/role guards for future admin endpoints.
+- [ ] Return `401` vs `403` correctly.
+
+### Phase 2 — Connect the storefront (P0, highest impact)
+- [ ] Create an API client (`src/lib/api.js`) using `VITE_API_URL` + `credentials: "include"`.
+- [ ] Add a Zustand `authStore` (user, login, register, logout, session bootstrap via `/profile`).
+- [ ] Replace `LoginPage` / `RegisterPage` mocks with real calls; align `username` → `name`.
+- [ ] Fetch products in `HomePage`, `CollectionPage`, `ProductDetails`, `NewArrivals`, `Slider`.
+- [ ] Wire search, filters, and sorting to `/api/products/all-products` query params.
+- [ ] Fix B2/B3 filter field names and B4/B5 missing returns.
+- [ ] Add protected-route wrappers for `/profile` and `/admin/*`.
+
+### Phase 3 — Cart (P0)
+- [ ] Implement backend cart routes/controllers using the existing model (add/update/remove/clear/get).
+- [ ] Support guest cart (`guestId`) and merge on login.
+- [ ] Add Zustand `cartStore`; wire drawer, badge, quantity, and delete.
+- [ ] Product details "Add to Cart" performs a real request.
+
+### Phase 4 — Checkout & orders (P1)
+- [ ] Add `Order` model + routes (create, list mine, get, admin list, update status).
+- [ ] Validate stock and compute totals server-side.
+- [ ] Wire `CheckOut` form to create an order; show real order summary.
+- [ ] Wire `MyOrders` and admin order management to the API.
+- [ ] Add order status transitions and admin controls.
+
+### Phase 5 — Payments (P1)
+- [ ] Integrate a provider (Stripe or PayPal) for create-intent/capture.
+- [ ] Add `isPaid`, `paidAt`, payment result fields to orders.
+- [ ] Handle webhooks and idempotency; never trust client-side totals.
+
+### Phase 6 — Catalog depth (P2)
+- [ ] Reviews (model, routes, aggregate rating, UI).
+- [ ] Wishlist.
+- [ ] Coupons/discount codes.
+- [ ] Pagination + facet counts.
+- [ ] Image upload (Cloudinary/S3) replacing URL-only fields.
+- [ ] Inventory decrement + low-stock handling.
+
+### Phase 7 — Admin & polish (P2)
+- [ ] Implement admin user management API + connect UI.
+- [ ] Real dashboard metrics (revenue, orders, products).
+- [ ] Fix admin sidebar active states (F4) and edit-product page (F11).
+- [ ] Add loading/error/empty states, 404 route, accessibility pass.
+- [ ] Dark mode (already has `next-themes`).
+- [ ] Tests (unit + integration) and deployment pipeline.
+
+---
+
+## 11. Priority Summary
+
+**P0 — Must do first (unblocks everything):**
+1. API client + auth store.
+2. Cookie/Bearer auth consistency + logout.
+3. Wire products (list, details, search, filter, sort).
+4. Implement cart backend + frontend store.
+5. Fix the broken filters (`collections`/`sizes`/`colors`) and missing `return`s.
+
+**P1 — Core commerce:**
+6. Orders domain + checkout.
+7. Payments.
+8. Protected routes and admin API.
+
+**P2 — Growth & quality:**
+9. Reviews, wishlist, coupons, pagination, uploads.
+10. Admin dashboards, tests, CI/CD, docs, accessibility.
+
+---
+
+## 12. Definition of Done (per feature)
+
+A feature is **done** only when all of the following hold:
+
+- [ ] Backend endpoint(s) implemented, validated (Zod), and return correct status codes.
+- [ ] Authorization enforced where required (owner/admin), with 401 vs 403 semantics.
+- [ ] Frontend calls the real API (no mock arrays or `setTimeout`).
+- [ ] Loading, empty, and error states are handled in the UI.
+- [ ] Data persists across reloads (and cart survives login via merge).
+- [ ] Server-side validation is authoritative; client validation is only UX.
+- [ ] No secrets in the repo; env vars documented in `.env.example`.
+- [ ] At least one automated test covers the happy path and one failure path.
+- [ ] `npm run lint` (frontend) and backend checks pass.
+- [ ] README/API docs updated.
+
+### Project-level "v1 release" definition
+A user can register, log in, browse/filter products, add to cart, check out, pay, and see their order; an admin can manage products, users, and order status — all against the real database, with tests and deployment docs.
+
+---
+
+## 13. Progress Tracking
+
+### Completion estimate (weighted, source-verified)
+
+| Layer | Estimate | Basis |
+|---|---|---|
+| Backend — auth & users | 65% | Works via API; cookie/logout/validation gaps |
+| Backend — products | 70% | CRUD + reads work; filter bugs; no pagination |
+| Backend — cart/orders/payments | 5% | Cart model only; orders/payments absent |
+| Frontend — UI/UX | 85% | All screens built and responsive |
+| Frontend — data & state | 5% | No API calls, no store, all mocked |
+| Integration (end-to-end) | 0% | No flow reaches the backend |
+| Testing / CI / docs | 5% | Essentially absent |
+| **Overall project** | **~30%** | Strong UI + partial API, but disconnected |
+
+### Milestone tracker
+
+| Milestone | Status |
+|---|---|
+| M1 — Repo scaffold & DB connection | ✅ |
+| M2 — User model + auth API | 🟡 (cookie/logout gaps) |
+| M3 — Product model + CRUD API | ✅ |
+| M4 — Product discovery API (filter/sort/search) | 🟡 (3 filter bugs) |
+| M5 — Storefront UI | ✅ (mocked) |
+| M6 — Admin UI | ✅ (mocked) |
+| M7 — API integration layer | 🔴 |
+| M8 — Cart | 🔴 |
+| M9 — Checkout & orders | 🔴 |
+| M10 — Payments | 🔴 |
+| M11 — Reviews/wishlist/coupons | 🔴 |
+| M12 — Tests, CI/CD, docs | 🔴 |
+
+---
+
+## 14. Immediate Next Actions (recommended order)
+
+1. **Fix backend correctness bugs** B2–B5 (filter field names + missing `return`s) — small, high-impact.
+2. **Unify auth**: read cookie in `auth.middleware`, add logout, fix CORS credentials.
+3. **Create the frontend API client + `authStore`**, then wire login/register/profile.
+4. **Wire product reads** (home, collection, details) and make filters/sort real.
+5. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
+6. Only then build **orders → checkout → payments**.
+7. Add `.env.example`, root README, and a first test suite alongside the above.
+
+---
+
+## Appendix A — Backend file inventory (22 files)
+
+```
+src/index.js
+src/config/connectDB.js
+src/controllers/user.controller.js
+src/controllers/products/{createNewProduct,deleteProduct,editProduct,getAllProduct,getBestSellerProduct,getSimilarProduct,newArrivalsProduct,singleProduct}.controller.js
+src/middlewares/{auth,isAdmin}.middleware.js
+src/models/{user,product,cart}.model.js
+src/routes/{user,product}.route.js
+src/utils/errorHandler.js
+src/validator/productSchema.validator.js
+```
+
+## Appendix B — Frontend page/component inventory
+
+**Pages (12):** Home, Login, Register, Profile, MyOrders, Collection, CheckOut, ProductDetails (component used as page), AdminHome, AdminUserManagement, AdminProductsManagement, AdminEditProductPage, AdminOrderManagement.
+
+**Shared components:** Header, Navbar, TopBar, Footer, SearchBar, Slider, Hero, UserLayout, CartDrawer, CartContent, CheckOut, FeaturedCollection, FeatureSection, FilterSidebar, GenderBasedCollection, NewArrivals, ProductDetails, ProductGrid, SortOptions, AdminLayout, AdminSidebar.
+
+**UI primitives:** button, card, carousel, input, label, select, sheet, sonner, table, textarea.
+
+---
+
+*This document reflects the code at commit `5a3bebf`. Update the commit hash and affected sections whenever the implementation changes.*

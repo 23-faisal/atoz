@@ -1,0 +1,1044 @@
+# TASKS.md — AtoZ Incremental Development Roadmap
+
+> **Analysis date:** 2026-12-12
+> **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
+> **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
+> **Session status:** `TOOL-01` complete — backend test harness passing (commits `fd706a3`, `a69e515`).
+
+## Status legend
+
+- `TODO` — not started
+- `WIP` — in progress
+- `DONE` — implemented and verified
+- `BLOCKED` — waiting on a dependency or decision
+
+## How to run/verify today (verified)
+
+| Check | Command | Status |
+|---|---|---|
+| Backend dev | `cd backend && npm run dev` | works once deps + `.env` exist |
+| Backend start | `cd backend && npm start` | works once deps + `.env` exist |
+| Frontend dev | `cd frontend && npm run dev` | works once deps exist |
+| Frontend build | `cd frontend && npm run build` | available |
+| Frontend lint | `cd frontend && npm run lint` | available |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 2 smoke tests passing |
+| Frontend tests | — | **no test script, no test files** |
+| TypeScript | — | not configured (JS only) |
+| `node_modules` | — | **not installed** in either app |
+
+> `TOOL-01` is complete, so backend changes can now be tested. Remaining Phase 0 tooling: `TOOL-02` (backend lint) and `TOOL-03` (frontend tests).
+
+## Verified status snapshot
+
+| Area | Status | Evidence |
+|---|---|---|
+| Backend auth API | `DONE` (partial) | register/login/profile in `user.controller.js` |
+| Cookie auth | `WIP` | cookie set at `user.controller.js:56`, never read in `auth.middleware.js` |
+| Logout | `TODO` | no route |
+| Product CRUD API | `DONE` | 8 controllers + routes |
+| Product filtering | `WIP` (broken) | `getAllProduct.controller.js:31,45,49` wrong field names |
+| Product 404 handling | `WIP` (broken) | missing `return` in single + similar controllers |
+| Cart API | `TODO` | `cart.model.js` exists, never imported |
+| Order/payment/review domains | `TODO` | no models/routes |
+| Frontend screens | `DONE` (visual only) | 12 pages + components |
+| Frontend API integration | `TODO` | zero `fetch`/`axios`/`VITE_` matches |
+| Frontend state | `TODO` | `zustand` installed, never imported |
+| Admin UI | `DONE` (mock only) | all admin pages use inline mock arrays |
+| Tests / CI / docs | `TODO` | none; default Vite README only |
+
+**Overall completion: ~30%** (strong mocked UI + partial product/auth API, fully disconnected).
+
+---
+
+# Roadmap — ordered by dependency
+
+```
+Phase 0  Tooling & safety         (TOOL, DOC, SEC, DB)
+   ↓
+Phase 1  Backend correctness      (PROD-FIX, ERR)
+   ↓
+Phase 2  Auth consistency         (AUTH)
+   ↓
+Phase 3  Frontend integration     (INT)
+   ↓
+Phase 4  Cart                     (CART)
+   ↓
+Phase 5  Orders                   (ORDER)
+   ↓
+Phase 6  Payments                 (PAY)
+   ↓
+Phase 7  Admin APIs               (ADMIN)
+   ↓
+Phase 8  Catalog depth            (REV, WISH, COUP, IMG, INV)
+   ↓
+Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
+```
+
+**Rule:** do not start a phase until the previous phase's P0 tasks are `DONE`.
+
+---
+
+# Phase 0 — Tooling, Documentation & Safety
+
+### TOOL-01 — Add backend test harness
+- **Priority:** P0
+- **Module:** Tooling
+- **Objective:** Install and configure Vitest + Supertest + `mongodb-memory-server`, add `test`/`test:watch` scripts, extract the Express app from the server bootstrap so it can be tested without opening a port, and add passing smoke tests.
+- **Likely files:** `backend/package.json`, `backend/vitest.config.js` (new), `backend/tests/setup.js` (new), `backend/tests/smoke.test.js` (new), `backend/src/app.js` (new), `backend/src/index.js`.
+- **Dependencies:** none.
+- **Acceptance criteria:** `npm test` runs headless; `GET /` returns 200; unknown routes return 404; importing the app does not start a listener or connect to MongoDB.
+- **Testing:** the task itself is the harness; demonstrate passing smoke tests.
+- **Status:** `DONE` — `npm test` passes 2/2 (`tests/smoke.test.js`); app extracted to `src/app.js`; commits `fd706a3`, `a69e515`.
+
+### TOOL-02 — Add backend linting
+- **Priority:** P0
+- **Module:** Tooling
+- **Objective:** Add ESLint config for ES modules and a `lint` script.
+- **Likely files:** `backend/eslint.config.js` (new), `backend/package.json`.
+- **Dependencies:** TOOL-01.
+- **Acceptance criteria:** `npm run lint` exits 0 on current source; documented in root README.
+- **Testing:** run lint; fix only config-level issues.
+- **Status:** `TODO`
+
+### TOOL-03 — Add frontend test harness
+- **Priority:** P0
+- **Module:** Tooling
+- **Objective:** Add Vitest + React Testing Library + jsdom and one component smoke test.
+- **Likely files:** `frontend/package.json`, `frontend/vitest.config.js` (new), `frontend/src/test/setup.js` (new), one `*.test.jsx`.
+- **Dependencies:** none.
+- **Acceptance criteria:** `npm test` runs and passes; `npm run build` still passes.
+- **Testing:** run test + build.
+- **Status:** `TODO`
+
+### TOOL-04 — Add CI pipeline
+- **Priority:** P1
+- **Module:** Tooling
+- **Objective:** GitHub Actions job that installs both apps, lints, tests, and builds.
+- **Likely files:** `.github/workflows/ci.yml` (new).
+- **Dependencies:** TOOL-01, TOOL-02, TOOL-03.
+- **Acceptance criteria:** workflow defined for push/PR to `main`; runs all checks.
+- **Testing:** validate YAML; run equivalent commands locally.
+- **Status:** `TODO`
+
+### DOC-01 — Add backend `.env.example`
+- **Priority:** P0
+- **Module:** Documentation
+- **Objective:** Document `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, `PORT`, `NODE_ENV`, `CLIENT_URL`.
+- **Likely files:** `backend/.env.example` (new).
+- **Dependencies:** DB-01, SEC-01.
+- **Acceptance criteria:** every env var referenced in code is listed with a safe placeholder; no real secret.
+- **Testing:** grep source for `process.env` and confirm coverage.
+- **Status:** `TODO`
+
+### DOC-02 — Add frontend env template
+- **Priority:** P0
+- **Module:** Documentation
+- **Objective:** Add `VITE_API_URL` template and document usage.
+- **Likely files:** `frontend/.env.example` (new), root README.
+- **Dependencies:** INT-01.
+- **Acceptance criteria:** API base URL is configurable; no hard-coded localhost in source.
+- **Testing:** build with and without the var.
+- **Status:** `TODO`
+
+### DOC-03 — Add root README
+- **Priority:** P1
+- **Module:** Documentation
+- **Objective:** Setup, env, run, test, and architecture overview for both apps.
+- **Likely files:** `README.md` (new).
+- **Dependencies:** DOC-01, DOC-02.
+- **Acceptance criteria:** a new contributor can run both apps from the README alone.
+- **Testing:** follow the README on a clean install.
+- **Status:** `TODO`
+
+### SEC-01 — Configure CORS safely
+- **Priority:** P0
+- **Module:** Security
+- **Objective:** Replace open `cors()` with an allowlist from `CLIENT_URL` and enable `credentials`.
+- **Likely files:** `backend/src/index.js`, `backend/.env.example`.
+- **Dependencies:** DOC-01.
+- **Acceptance criteria:** allowed origin succeeds; unknown origin is rejected; cookies enabled.
+- **Testing:** Supertest assertions for allowed/disallowed origins.
+- **Status:** `TODO`
+
+### SEC-02 — Add security middleware
+- **Priority:** P1
+- **Module:** Security
+- **Objective:** Add `helmet`, login/cart rate limiting, and request logging without sensitive fields.
+- **Likely files:** `backend/src/index.js`, `backend/src/middlewares/` (new files), `backend/package.json`.
+- **Dependencies:** TOOL-01.
+- **Acceptance criteria:** headers present; repeated login attempts are limited; logs omit passwords/tokens.
+- **Testing:** integration test for 429 after threshold; header assertions.
+- **Status:** `TODO`
+
+### SEC-03 — Upgrade vulnerable production dependencies
+- **Priority:** P1
+- **Module:** Security
+- **Objective:** Address `npm audit` findings in `mongoose`/`mongodb` and `zod`. The fix requires breaking upgrades (mongoose 9, zod 4), so plan and test them deliberately.
+- **Likely files:** `backend/package.json`, affected model/validation code, tests.
+- **Dependencies:** TOOL-01, TOOL-02.
+- **Acceptance criteria:** `npm audit --omit=dev` reports no high/critical issues; all backend tests pass after the upgrade; breaking changes documented.
+- **Testing:** full backend suite + manual API smoke test.
+- **Status:** `TODO`
+
+### DB-01 — Connect DB before listening
+- **Priority:** P0
+- **Module:** Backend bootstrap
+- **Objective:** Await `connectMongoDB()` before `app.listen`, and fail fast on error.
+- **Likely files:** `backend/src/index.js`, `backend/src/config/connectDB.js`.
+- **Dependencies:** TOOL-01.
+- **Acceptance criteria:** server only listens after a successful connection; startup error exits non-zero.
+- **Testing:** unit test with mocked connector (success + failure).
+- **Status:** `TODO`
+
+---
+
+# Phase 1 — Backend Correctness
+
+### PROD-FIX-01 — Correct product filter field names
+- **Priority:** P0
+- **Module:** Products
+- **Objective:** Change `query.collection`→`query.collections`, `query.size`→`query.sizes`, `query.color`→`query.colors`.
+- **Likely files:** `backend/src/controllers/products/getAllProduct.controller.js`.
+- **Dependencies:** TOOL-01.
+- **Acceptance criteria:** collection/size/color filters return only matching products.
+- **Testing:** integration tests per filter, including `all` bypass.
+- **Status:** `TODO`
+
+### PROD-FIX-02 — Return after 404 in single-product
+- **Priority:** P0
+- **Module:** Products
+- **Objective:** Add `return` before the 404 response and prevent the double-send.
+- **Likely files:** `backend/src/controllers/products/singleProduct.controller.js`.
+- **Dependencies:** TOOL-01.
+- **Acceptance criteria:** unknown id yields exactly one 404; no "headers already sent".
+- **Testing:** integration test with a nonexistent ObjectId.
+- **Status:** `TODO`
+
+### PROD-FIX-03 — Return after 404 in similar-products
+- **Priority:** P0
+- **Module:** Products
+- **Objective:** Add `return` and guard `product` before accessing `gender`/`category`.
+- **Likely files:** `backend/src/controllers/products/getSimilarProduct.controller.js`.
+- **Dependencies:** TOOL-01.
+- **Acceptance criteria:** unknown id yields one 404; valid id yields up to 4 related products.
+- **Testing:** integration tests for both cases.
+- **Status:** `TODO`
+
+### ERR-01 — Map validation errors to 400
+- **Priority:** P0
+- **Module:** Error handling
+- **Objective:** Translate Zod errors to `400` with field details; keep unknown errors as `500`.
+- **Likely files:** `backend/src/utils/errorHandler.js`, product/user controllers, new middleware.
+- **Dependencies:** TOOL-01.
+- **Acceptance criteria:** invalid product/register payloads return 400 with a clear message; server errors remain 500.
+- **Testing:** table-driven integration tests for 400 vs 500.
+- **Status:** `TODO`
+
+### PROD-FIX-04 — Stop overwriting product owner on edit
+- **Priority:** P1
+- **Module:** Products
+- **Objective:** Preserve original `user`; remove the redundant `save()` after `findByIdAndUpdate`.
+- **Likely files:** `backend/src/controllers/products/editProduct.controller.js`.
+- **Dependencies:** TOOL-01.
+- **Acceptance criteria:** editing does not change `product.user`; one DB write path.
+- **Testing:** integration test asserting owner is unchanged.
+- **Status:** `TODO`
+
+### PROD-FIX-05 — Handle duplicate SKU as 409
+- **Priority:** P1
+- **Module:** Products
+- **Objective:** Detect Mongo duplicate-key errors and return `409 Conflict`.
+- **Likely files:** `backend/src/controllers/products/createNewProduct.controller.js`, `editProduct.controller.js`.
+- **Dependencies:** ERR-01.
+- **Acceptance criteria:** duplicate SKU returns 409, not 500.
+- **Testing:** create the same SKU twice.
+- **Status:** `TODO`
+
+### PROD-FIX-06 — Hide unpublished products from public reads
+- **Priority:** P1
+- **Module:** Products
+- **Objective:** Public list/details/new-arrivals/best-seller/similar must only return `isPublished: true`.
+- **Likely files:** all read controllers under `backend/src/controllers/products/`.
+- **Dependencies:** TOOL-01.
+- **Acceptance criteria:** unpublished products never appear in public responses; admin can still see them later.
+- **Testing:** integration test with one published and one unpublished product.
+- **Status:** `TODO`
+
+### PROD-FIX-07 — Add pagination and cap `limit`
+- **Priority:** P1
+- **Module:** Products
+- **Objective:** Support `page`/`pageSize`, cap page size, and return pagination metadata.
+- **Likely files:** `getAllProduct.controller.js`.
+- **Dependencies:** PROD-FIX-01.
+- **Acceptance criteria:** defaults are safe; `pageSize` cannot exceed a cap; metadata is correct.
+- **Testing:** tests for default, custom page, and oversized limit.
+- **Status:** `TODO`
+
+### PROD-FIX-08 — Standardize API response shape
+- **Priority:** P2
+- **Module:** Backend API
+- **Objective:** Consistent `{ success, message, data }` (or documented equivalent) across endpoints.
+- **Likely files:** all controllers + `errorHandler.js`.
+- **Dependencies:** ERR-01.
+- **Acceptance criteria:** every endpoint follows the documented shape; frontend contract documented.
+- **Testing:** contract tests per endpoint.
+- **Status:** `TODO`
+
+---
+
+# Phase 2 — Authentication & Authorization
+
+### AUTH-01 — Accept cookie or Bearer token
+- **Priority:** P0
+- **Module:** Auth
+- **Objective:** Support **both** transports: read `req.cookies.token` first, then `Authorization: Bearer`.
+- **Likely files:** `backend/src/middlewares/auth.middleware.js`, `backend/src/index.js` (ensure `cookie-parser` mounted).
+- **Dependencies:** SEC-01.
+- **Acceptance criteria:** a valid cookie authenticates; a valid Bearer token still works; neither → 401.
+- **Testing:** integration tests for cookie, Bearer, missing, and tampered tokens.
+- **Status:** `TODO`
+
+### AUTH-02 — Add logout endpoint
+- **Priority:** P0
+- **Module:** Auth
+- **Objective:** `POST /api/users/logout` clears the auth cookie and returns success.
+- **Likely files:** `backend/src/routes/user.route.js`, `backend/src/controllers/user.controller.js`.
+- **Dependencies:** AUTH-01.
+- **Acceptance criteria:** cookie is cleared; protected route then rejects.
+- **Testing:** integration test of logout → profile 401.
+- **Status:** `TODO`
+
+### AUTH-03 — Validate register/login input
+- **Priority:** P0
+- **Module:** Auth
+- **Objective:** Add Zod schemas; normalize email; enforce password minimum; return 400.
+- **Likely files:** new `backend/src/validator/userSchema.validator.js`, `user.controller.js`.
+- **Dependencies:** ERR-01.
+- **Acceptance criteria:** malformed input returns 400; email is lowercased/trimmed before lookup.
+- **Testing:** tests for missing fields, bad email, short password, duplicate email.
+- **Status:** `TODO`
+
+### AUTH-04 — Correct auth status codes
+- **Priority:** P1
+- **Module:** Auth
+- **Objective:** Missing/invalid credentials → 401; valid user lacking role → 403.
+- **Likely files:** `auth.middleware.js`, `isAdmin.middleware.js`.
+- **Dependencies:** AUTH-01.
+- **Acceptance criteria:** 401 vs 403 matches the documented contract.
+- **Testing:** tests for each branch.
+- **Status:** `TODO`
+
+### AUTH-05 — Add auth flow tests
+- **Priority:** P1
+- **Module:** Auth
+- **Objective:** Cover register → login → profile → logout end to end.
+- **Likely files:** `backend/tests/auth.test.js` (new).
+- **Dependencies:** AUTH-02, AUTH-03.
+- **Acceptance criteria:** full happy path plus duplicate-email and bad-password paths pass.
+- **Testing:** the task is tests.
+- **Status:** `TODO`
+
+---
+
+# Phase 3 — Frontend Integration Foundation
+
+### INT-01 — Create the API client
+- **Priority:** P0
+- **Module:** Frontend infrastructure
+- **Objective:** Add a small fetch wrapper (`VITE_API_URL`, `credentials: "include"`, JSON handling, error normalization).
+- **Likely files:** `frontend/src/lib/api.js` (new), `frontend/.env.example`.
+- **Dependencies:** AUTH-01.
+- **Acceptance criteria:** one place configures base URL; errors are typed; no component calls `fetch` directly.
+- **Testing:** unit tests for success, non-2xx, and network failure.
+- **Status:** `TODO`
+
+### INT-01A — Set up TanStack Query
+- **Priority:** P0
+- **Module:** Frontend infrastructure
+- **Objective:** Install `@tanstack/react-query`, create a `QueryClient`, mount `QueryClientProvider`, and document query-key conventions.
+- **Likely files:** `frontend/package.json`, new `frontend/src/lib/queryClient.js`, `frontend/src/main.jsx`.
+- **Dependencies:** INT-01.
+- **Acceptance criteria:** provider is mounted once; default retry/stale settings documented; no page fetches outside Query or the API client.
+- **Testing:** a smoke test rendering the provider; build passes.
+- **Status:** `TODO`
+
+### INT-02 — Create the auth store
+- **Priority:** P0
+- **Module:** Frontend state
+- **Objective:** Zustand store with `user`, `loading`, `login`, `register`, `logout`, `fetchProfile`; server data goes through TanStack Query.
+- **Likely files:** `frontend/src/store/authStore.js` (new).
+- **Dependencies:** INT-01A.
+- **Acceptance criteria:** Zustand holds client/session state; API calls use the shared client; no duplicate fetch logic.
+- **Testing:** unit tests with mocked API client.
+- **Status:** `TODO`
+
+### INT-03 — Bootstrap session on load
+- **Priority:** P0
+- **Module:** Frontend state
+- **Objective:** Call `/api/users/profile` once at startup and hydrate the auth store.
+- **Likely files:** `frontend/src/main.jsx` or `App.jsx`, `authStore.js`.
+- **Dependencies:** INT-02.
+- **Acceptance criteria:** refresh preserves login; logged-out users resolve to `null` without errors.
+- **Testing:** tests for logged-in and logged-out bootstrap.
+- **Status:** `TODO`
+
+### INT-04 — Add protected routes
+- **Priority:** P0
+- **Module:** Routing
+- **Objective:** Guard `/profile` (auth) and `/admin/*` (admin role), with redirects.
+- **Likely files:** `frontend/src/App.jsx`, new `ProtectedRoute.jsx`.
+- **Dependencies:** INT-03.
+- **Acceptance criteria:** unauthenticated users are redirected from `/profile`; non-admins from `/admin/*`.
+- **Testing:** route tests for each role.
+- **Status:** `TODO`
+
+### INT-05 — Connect the login page
+- **Priority:** P0
+- **Module:** Auth UI
+- **Objective:** Submit to the auth store; show loading and server errors.
+- **Likely files:** `frontend/src/pages/LoginPage.jsx`.
+- **Dependencies:** INT-04.
+- **Acceptance criteria:** valid credentials log in and redirect; invalid credentials show a message.
+- **Testing:** component test with mocked store.
+- **Status:** `TODO`
+
+### INT-06 — Connect the register page
+- **Priority:** P0
+- **Module:** Auth UI
+- **Objective:** Align the form field `username`→`name`; submit to the store; handle duplicate email.
+- **Likely files:** `frontend/src/pages/RegisterPage.jsx`.
+- **Dependencies:** INT-04.
+- **Acceptance criteria:** successful registration logs in; duplicate email shows an error.
+- **Testing:** component test for success and failure.
+- **Status:** `TODO`
+
+### INT-07 — Connect the profile page
+- **Priority:** P0
+- **Module:** Profile UI
+- **Objective:** Render real user data; wire logout.
+- **Likely files:** `frontend/src/pages/ProfilePage.jsx`.
+- **Dependencies:** INT-05, AUTH-02.
+- **Acceptance criteria:** shows the logged-in user; logout clears session and redirects.
+- **Testing:** component test for render + logout.
+- **Status:** `TODO`
+
+### INT-08 — Connect home page product reads
+- **Priority:** P0
+- **Module:** Storefront
+- **Objective:** Replace local `products.js` on the home page with API calls.
+- **Likely files:** `frontend/src/pages/HomePage.jsx`, `NewArrivals.jsx`, `Slider.jsx`, `FeaturedCollection.jsx`.
+- **Dependencies:** INT-01, PROD-FIX-06.
+- **Acceptance criteria:** home shows real products; loading/empty/error states handled.
+- **Testing:** component tests with mocked API.
+- **Status:** `TODO`
+
+### INT-09 — Connect collection, filters, and sorting
+- **Priority:** P0
+- **Module:** Catalog UI
+- **Objective:** Read `:collection` + URL params, call the product API, and render results.
+- **Likely files:** `CollectionPage.jsx`, `FilterSidebar.jsx`, `SortOptions.jsx`, `ProductGrid.jsx`.
+- **Dependencies:** INT-08, PROD-FIX-01, PROD-FIX-07.
+- **Acceptance criteria:** filters/sort change results; URL is shareable; labels match behavior.
+- **Testing:** tests for param → query mapping and empty results.
+- **Status:** `TODO`
+
+### INT-10 — Connect product details
+- **Priority:** P0
+- **Module:** Product UI
+- **Objective:** Fetch a product by route id; render loading/not-found; keep similar products from API.
+- **Likely files:** `frontend/src/components/Products/ProductDetails.jsx`.
+- **Dependencies:** INT-08, PROD-FIX-02, PROD-FIX-03.
+- **Acceptance criteria:** valid id renders; invalid id shows a not-found state without crashing.
+- **Testing:** component tests for both.
+- **Status:** `TODO`
+
+### INT-11 — Connect new arrivals, best sellers, similar
+- **Priority:** P1
+- **Module:** Catalog UI
+- **Objective:** Replace remaining local-data usages with their API endpoints.
+- **Likely files:** `NewArrivals.jsx`, `HomePage.jsx`, `ProductDetails.jsx`, `Slider.jsx`.
+- **Dependencies:** INT-08.
+- **Acceptance criteria:** each section is API-driven and independently handles empty/error states.
+- **Testing:** component tests per section.
+- **Status:** `TODO`
+
+### INT-12 — Connect the search bar
+- **Priority:** P1
+- **Module:** Search
+- **Objective:** Submit the query to the product API and show results.
+- **Likely files:** `frontend/src/components/Common/SearchBar.jsx`, `CollectionPage.jsx`.
+- **Dependencies:** INT-09.
+- **Acceptance criteria:** searching updates results; empty query is handled.
+- **Testing:** test query → API call and result render.
+- **Status:** `TODO`
+
+### INT-13 — Add shared loading/error/empty states
+- **Priority:** P1
+- **Module:** UI infrastructure
+- **Objective:** Reusable components used by all data-driven pages.
+- **Likely files:** new `frontend/src/components/Common/{Loader,ErrorState,EmptyState}.jsx`.
+- **Dependencies:** INT-08.
+- **Acceptance criteria:** no page renders blank on failure; states are consistent.
+- **Testing:** snapshot/behavior tests.
+- **Status:** `TODO`
+
+### INT-14 — Remove mock data from production paths
+- **Priority:** P1
+- **Module:** Cleanup
+- **Objective:** Delete/limit `frontend/src/data/products.js` and inline mock arrays once pages are API-driven.
+- **Likely files:** `frontend/src/data/products.js`, pages using inline arrays.
+- **Dependencies:** INT-08 through INT-12.
+- **Acceptance criteria:** no production route imports mock products/orders/users.
+- **Testing:** grep + build; component tests still pass.
+- **Status:** `TODO`
+
+### INT-15 — Fix broken route links
+- **Priority:** P1
+- **Module:** Routing
+- **Objective:** Correct `/collection/all`→`/collections/all` and replace placeholder `/` nav links.
+- **Likely files:** `GenderBasedCollection.jsx`, `Navbar.jsx`, `Footer.jsx`, `Hero.jsx`.
+- **Dependencies:** INT-09.
+- **Acceptance criteria:** every primary nav link resolves to a real route.
+- **Testing:** route/link tests.
+- **Status:** `TODO`
+
+### INT-16 — Fix admin sidebar active states
+- **Priority:** P2
+- **Module:** Admin UI
+- **Objective:** Use `NavLink`'s function form correctly instead of stringifying it.
+- **Likely files:** `frontend/src/components/Admin/AdminSidebar.jsx`.
+- **Dependencies:** none.
+- **Acceptance criteria:** active item is visually highlighted.
+- **Testing:** component test with router.
+- **Status:** `TODO`
+
+### INT-17 — Add a frontend 404 route
+- **Priority:** P2
+- **Module:** Routing
+- **Objective:** Add a catch-all NotFound page.
+- **Likely files:** `frontend/src/App.jsx`, new `NotFoundPage.jsx`.
+- **Dependencies:** none.
+- **Acceptance criteria:** unknown URLs render a friendly 404.
+- **Testing:** route test.
+- **Status:** `TODO`
+
+### INT-18 — Reflect auth state in the navbar
+- **Priority:** P2
+- **Module:** Navigation
+- **Objective:** Show Profile/Orders/Logout when logged in; Login/Register otherwise; hide Admin for non-admins.
+- **Likely files:** `frontend/src/components/Common/Navbar.jsx`.
+- **Dependencies:** INT-03.
+- **Acceptance criteria:** nav matches the session and role.
+- **Testing:** component tests for guest, customer, admin.
+- **Status:** `TODO`
+
+---
+
+# Phase 4 — Cart
+
+### CART-BE-01 — Add cart service layer
+- **Priority:** P0
+- **Module:** Cart
+- **Objective:** Centralize cart lookup/create and total recalculation in a service.
+- **Likely files:** new `backend/src/services/cart.service.js`; reuse `models/cart.model.js`.
+- **Dependencies:** AUTH-01.
+- **Acceptance criteria:** service creates a cart for user/guest and recomputes `totalPrice` from products.
+- **Testing:** unit tests for create + total.
+- **Status:** `TODO`
+
+### CART-BE-02 — GET current cart
+- **Priority:** P0
+- **Module:** Cart
+- **Objective:** `GET /api/cart` returns the user/guest cart.
+- **Likely files:** new `backend/src/routes/cart.route.js`, `controllers/cart/*`.
+- **Dependencies:** CART-BE-01.
+- **Acceptance criteria:** empty cart returns a valid empty structure.
+- **Testing:** integration test.
+- **Status:** `TODO`
+
+### CART-BE-03 — Add item to cart
+- **Priority:** P0
+- **Module:** Cart
+- **Objective:** `POST /api/cart/items` validates product, size, color, quantity; deduplicates lines.
+- **Likely files:** cart controller + service.
+- **Dependencies:** CART-BE-02.
+- **Acceptance criteria:** same product+size+color increments quantity; different variant adds a line; invalid product → 400/404.
+- **Testing:** tests for add, dedupe, invalid product, quantity bounds.
+- **Status:** `TODO`
+
+### CART-BE-04 — Update item quantity
+- **Priority:** P0
+- **Module:** Cart
+- **Objective:** `PATCH /api/cart/items/:lineId` updates quantity with stock bounds.
+- **Likely files:** cart controller + service.
+- **Dependencies:** CART-BE-03.
+- **Acceptance criteria:** quantity respects stock; 0 removes the line or is rejected (documented).
+- **Testing:** tests for valid, over-stock, and missing line.
+- **Status:** `TODO`
+
+### CART-BE-05 — Remove item and clear cart
+- **Priority:** P0
+- **Module:** Cart
+- **Objective:** `DELETE /api/cart/items/:lineId` and `DELETE /api/cart`.
+- **Likely files:** cart controller + route.
+- **Dependencies:** CART-BE-04.
+- **Acceptance criteria:** item removal and clear update totals correctly.
+- **Testing:** integration tests.
+- **Status:** `TODO`
+
+### CART-BE-06 — Guest cart + merge on login
+- **Priority:** P1
+- **Module:** Cart
+- **Objective:** Support `guestId` and merge the guest cart into the user cart at login.
+- **Likely files:** `cart.service.js`, `user.controller.js`, cookie/header handling.
+- **Dependencies:** CART-BE-05, AUTH-01.
+- **Acceptance criteria:** guest lines survive login and merge without duplicates.
+- **Testing:** integration test for merge.
+- **Status:** `TODO`
+
+### CART-FE-01 — Add cart store
+- **Priority:** P0
+- **Module:** Frontend state
+- **Objective:** Zustand store for cart items, totals, and actions.
+- **Likely files:** new `frontend/src/store/cartStore.js`.
+- **Dependencies:** INT-01, CART-BE-05.
+- **Acceptance criteria:** store is the single cart source; optimistic updates roll back on error.
+- **Testing:** unit tests with mocked API.
+- **Status:** `TODO`
+
+### CART-FE-02 — Wire the cart drawer
+- **Priority:** P0
+- **Module:** Cart UI
+- **Objective:** Render real items; wire +, −, delete, totals, and checkout.
+- **Likely files:** `CartDrawer.jsx`, `CartContent.jsx`, `Navbar.jsx`.
+- **Dependencies:** CART-FE-01.
+- **Acceptance criteria:** all cart actions call the API and refresh UI; badge shows real count.
+- **Testing:** component tests for each action.
+- **Status:** `TODO`
+
+### CART-FE-03 — Wire add-to-cart on product details
+- **Priority:** P0
+- **Module:** Cart UI
+- **Objective:** Add selected variant/quantity via the cart store; handle errors.
+- **Likely files:** `frontend/src/components/Products/ProductDetails.jsx`.
+- **Dependencies:** CART-FE-01.
+- **Acceptance criteria:** selecting size/color is required; success feedback; cart updates.
+- **Testing:** test missing variant and successful add.
+- **Status:** `TODO`
+
+---
+
+# Phase 5 — Orders
+
+### ORDER-BE-01 — Add Order model
+- **Priority:** P0
+- **Module:** Orders
+- **Objective:** Define schema: user, items, shipping address, payment fields, status, timestamps.
+- **Likely files:** new `backend/src/models/order.model.js`.
+- **Dependencies:** CART-BE-01.
+- **Acceptance criteria:** schema validates required fields and enum statuses.
+- **Testing:** model validation tests.
+- **Status:** `TODO`
+
+### ORDER-BE-02 — Create order
+- **Priority:** P0
+- **Module:** Orders
+- **Objective:** `POST /api/orders` builds the order from the server-side cart, recomputes totals, validates stock.
+- **Likely files:** new order controller/service/route.
+- **Dependencies:** ORDER-BE-01, CART-BE-06.
+- **Acceptance criteria:** client-sent prices are ignored; insufficient stock → 400; order persists.
+- **Testing:** tests for happy path, tampered price, insufficient stock.
+- **Status:** `TODO`
+
+### ORDER-BE-03 — List and fetch my orders
+- **Priority:** P0
+- **Module:** Orders
+- **Objective:** `GET /api/orders` (mine) and `GET /api/orders/:id` (ownership enforced).
+- **Likely files:** order controller/route.
+- **Dependencies:** ORDER-BE-02.
+- **Acceptance criteria:** users see only their orders; others get 404/403.
+- **Testing:** ownership tests with two users.
+- **Status:** `TODO`
+
+### ORDER-BE-04 — Admin order list and status updates
+- **Priority:** P1
+- **Module:** Orders/Admin
+- **Objective:** Admin list + validated status transitions.
+- **Likely files:** order controller/route, `isAdmin`.
+- **Dependencies:** ORDER-BE-03.
+- **Acceptance criteria:** only admins can list all/update; invalid transitions rejected.
+- **Testing:** role tests + transition tests.
+- **Status:** `TODO`
+
+### ORDER-BE-05 — Decrement stock atomically
+- **Priority:** P1
+- **Module:** Orders/Inventory
+- **Objective:** Reduce `countInStock` atomically on order creation; restore on cancel.
+- **Likely files:** order service, `product.model.js`.
+- **Dependencies:** ORDER-BE-02.
+- **Acceptance criteria:** no overselling under concurrent orders; cancel restores stock.
+- **Testing:** concurrency test.
+- **Status:** `TODO`
+
+### ORDER-FE-01 — Submit checkout to the API
+- **Priority:** P1
+- **Module:** Checkout UI
+- **Objective:** Replace the mock form submission with order creation; show real summary/errors.
+- **Likely files:** `frontend/src/components/Cart/CheckOut.jsx`.
+- **Dependencies:** ORDER-BE-02, CART-FE-01.
+- **Acceptance criteria:** successful checkout creates an order and clears the cart.
+- **Testing:** component test for success/failure.
+- **Status:** `TODO`
+
+### ORDER-FE-02 — Connect My Orders
+- **Priority:** P1
+- **Module:** Orders UI
+- **Objective:** Fetch and render the user's real orders.
+- **Likely files:** `frontend/src/pages/MyOrders.jsx`.
+- **Dependencies:** ORDER-BE-03.
+- **Acceptance criteria:** real data, loading/empty/error states.
+- **Testing:** component test.
+- **Status:** `TODO`
+
+### ORDER-FE-03 — Connect admin order management
+- **Priority:** P1
+- **Module:** Admin UI
+- **Objective:** List all orders and persist status changes.
+- **Likely files:** `frontend/src/pages/AdminOrderManagementPage.jsx`.
+- **Dependencies:** ORDER-BE-04.
+- **Acceptance criteria:** status change persists and survives reload.
+- **Testing:** component test with mocked API.
+- **Status:** `TODO`
+
+### ORDER-FE-04 — Add order confirmation page
+- **Priority:** P2
+- **Module:** Checkout UI
+- **Objective:** Post-checkout confirmation showing order id and summary.
+- **Likely files:** new `OrderConfirmationPage.jsx`, `App.jsx`.
+- **Dependencies:** ORDER-FE-01.
+- **Acceptance criteria:** accessible after checkout; direct access with invalid id shows not-found.
+- **Testing:** route/component tests.
+- **Status:** `TODO`
+
+---
+
+# Phase 6 — Payments
+
+### PAY-01 — Add SSLCommerz configuration
+- **Priority:** P1
+- **Module:** Payments
+- **Objective:** Use **SSLCommerz** (Bangladesh). Add sandbox/live env keys (`SSLCZ_STORE_ID`, `SSLCZ_STORE_PASSWD`, `SSLCZ_IS_SANDBOX`, callback URLs) and a payment service stub.
+- **Likely files:** `backend/.env.example`, new `backend/src/services/sslcommerz.service.js`.
+- **Dependencies:** ORDER-BE-02.
+- **Acceptance criteria:** config is validated at startup; sandbox/live is selectable by env; no secrets committed.
+- **Testing:** config validation test (missing keys fail fast).
+- **Status:** `TODO`
+
+### PAY-02 — Create payment intent/session
+- **Priority:** P1
+- **Module:** Payments
+- **Objective:** Server endpoint creates a payment for an order; amount comes from the DB.
+- **Likely files:** payment controller/route/service.
+- **Dependencies:** PAY-01.
+- **Acceptance criteria:** client cannot set the amount; response includes the provider reference.
+- **Testing:** mocked provider tests.
+- **Status:** `TODO`
+
+### PAY-03 — Confirm payment via webhook
+- **Priority:** P1
+- **Module:** Payments
+- **Objective:** Verify webhook signature, mark order paid, be idempotent.
+- **Likely files:** payment route/controller.
+- **Dependencies:** PAY-02.
+- **Acceptance criteria:** forged webhooks rejected; duplicate events are safe.
+- **Testing:** signature + idempotency tests.
+- **Status:** `TODO`
+
+### PAY-04 — Wire the checkout payment button
+- **Priority:** P1
+- **Module:** Checkout UI
+- **Objective:** Replace the decorative PayPal button with the real flow.
+- **Likely files:** `frontend/src/components/Cart/CheckOut.jsx`.
+- **Dependencies:** PAY-02.
+- **Acceptance criteria:** payment success/failure reflected in UI and order status.
+- **Testing:** component test with mocked provider.
+- **Status:** `TODO`
+
+---
+
+# Phase 7 — Admin APIs
+
+### ADMIN-BE-01 — List users
+- **Priority:** P1
+- **Module:** Admin
+- **Objective:** Admin-only paginated user list without password fields.
+- **Likely files:** new admin routes/controllers.
+- **Dependencies:** AUTH-01.
+- **Acceptance criteria:** non-admins get 403; passwords never serialized.
+- **Testing:** role + serialization tests.
+- **Status:** `TODO`
+
+### ADMIN-BE-02 — Update user role
+- **Priority:** P1
+- **Module:** Admin
+- **Objective:** Change role within `customer|admin`; prevent removing the last admin.
+- **Likely files:** admin controller/route.
+- **Dependencies:** ADMIN-BE-01.
+- **Acceptance criteria:** invalid roles rejected; last-admin guard works.
+- **Testing:** tests for valid/invalid/last-admin.
+- **Status:** `TODO`
+
+### ADMIN-BE-03 — Delete user safely
+- **Priority:** P2
+- **Module:** Admin
+- **Objective:** Delete a user with guards (not self, not last admin) and cart cleanup.
+- **Likely files:** admin controller/route.
+- **Dependencies:** ADMIN-BE-02.
+- **Acceptance criteria:** guards enforced; related data handled.
+- **Testing:** guard tests.
+- **Status:** `TODO`
+
+### ADMIN-BE-04 — Dashboard metrics
+- **Priority:** P2
+- **Module:** Admin
+- **Objective:** Revenue, order count, product count, recent orders from the DB.
+- **Likely files:** admin controller/route.
+- **Dependencies:** ORDER-BE-04.
+- **Acceptance criteria:** metrics match seeded data; no mock values.
+- **Testing:** seeded aggregation test.
+- **Status:** `TODO`
+
+### ADMIN-FE-01 — Connect user management
+- **Priority:** P1
+- **Module:** Admin UI
+- **Objective:** Real user list, add/role/delete actions.
+- **Likely files:** `frontend/src/pages/AdminUserManagement.jsx`.
+- **Dependencies:** ADMIN-BE-03.
+- **Acceptance criteria:** actions persist; role options match backend enum.
+- **Testing:** component tests.
+- **Status:** `TODO`
+
+### ADMIN-FE-02 — Connect product management
+- **Priority:** P1
+- **Module:** Admin UI
+- **Objective:** Real product list + delete.
+- **Likely files:** `frontend/src/pages/AdminProductsManagement.jsx`.
+- **Dependencies:** PROD-FIX-01, PROD-FIX-05.
+- **Acceptance criteria:** list reflects DB; delete persists.
+- **Testing:** component tests.
+- **Status:** `TODO`
+
+### ADMIN-FE-03 — Connect edit product
+- **Priority:** P1
+- **Module:** Admin UI
+- **Objective:** Load product by `:productId`, validate arrays/numbers, save via API.
+- **Likely files:** `frontend/src/pages/AdminEditProductPage.jsx`.
+- **Dependencies:** ADMIN-FE-02.
+- **Acceptance criteria:** loads/saves real product; invalid input shows field errors.
+- **Testing:** test load, save, validation.
+- **Status:** `TODO`
+
+### ADMIN-FE-04 — Connect admin dashboard
+- **Priority:** P2
+- **Module:** Admin UI
+- **Objective:** Replace mock metrics/recent orders with the metrics API.
+- **Likely files:** `frontend/src/pages/AdminHomePage.jsx`.
+- **Dependencies:** ADMIN-BE-04.
+- **Acceptance criteria:** dashboard shows DB-backed numbers.
+- **Testing:** component test.
+- **Status:** `TODO`
+
+---
+
+# Phase 8 — Catalog Depth
+
+### REV-01 — Add Review model
+- **Priority:** P2
+- **Module:** Reviews
+- **Objective:** Schema: product, user, rating 1–5, comment; one review per user/product.
+- **Likely files:** new `backend/src/models/review.model.js`.
+- **Dependencies:** ORDER-BE-03 (verified-purchase optional).
+- **Acceptance criteria:** uniqueness enforced; rating bounds validated.
+- **Testing:** model tests.
+- **Status:** `TODO`
+
+### REV-02 — Add review routes and rating aggregation
+- **Priority:** P2
+- **Module:** Reviews
+- **Objective:** Create/list reviews and keep `product.rating`/`numReviews` in sync.
+- **Likely files:** review controller/route, product model update.
+- **Dependencies:** REV-01.
+- **Acceptance criteria:** aggregates update on create/delete; only one review per user/product.
+- **Testing:** aggregation tests.
+- **Status:** `TODO`
+
+### REV-03 — Add review UI
+- **Priority:** P2
+- **Module:** Reviews UI
+- **Objective:** Show reviews and a submit form on product details.
+- **Likely files:** `ProductDetails.jsx`, new review components.
+- **Dependencies:** REV-02.
+- **Acceptance criteria:** logged-in users can review; guests see a login prompt.
+- **Testing:** component tests.
+- **Status:** `TODO`
+
+### WISH-01 — Add wishlist API
+- **Priority:** P2
+- **Module:** Wishlist
+- **Objective:** Add/remove/list wishlist items per user.
+- **Likely files:** new model/routes/controllers.
+- **Dependencies:** AUTH-01.
+- **Acceptance criteria:** per-user isolation; duplicates prevented.
+- **Testing:** integration tests.
+- **Status:** `TODO`
+
+### WISH-02 — Add wishlist UI
+- **Priority:** P2
+- **Module:** Wishlist UI
+- **Objective:** Toggle + wishlist page.
+- **Likely files:** `ProductDetails.jsx`, new page.
+- **Dependencies:** WISH-01.
+- **Acceptance criteria:** toggles persist; page lists items.
+- **Testing:** component tests.
+- **Status:** `TODO`
+
+### COUP-01 — Add coupon API
+- **Priority:** P2
+- **Module:** Coupons
+- **Objective:** Validate a code and compute discount server-side at checkout.
+- **Likely files:** new model/controller/route, order service.
+- **Dependencies:** ORDER-BE-02.
+- **Acceptance criteria:** expired/invalid codes rejected; discount cannot be forged.
+- **Testing:** tests per rule.
+- **Status:** `TODO`
+
+### COUP-02 — Add coupon UI
+- **Priority:** P2
+- **Module:** Coupons UI
+- **Objective:** Apply/remove a code in the cart/checkout.
+- **Likely files:** `CartContent.jsx`, `CheckOut.jsx`.
+- **Dependencies:** COUP-01.
+- **Acceptance criteria:** totals update from server response.
+- **Testing:** component tests.
+- **Status:** `TODO`
+
+### IMG-01 — Add Cloudinary upload backend
+- **Priority:** P2
+- **Module:** Media
+- **Objective:** Use **Cloudinary**. Accept multipart upload, validate type/size, upload via the Cloudinary SDK, and store the returned secure URL.
+- **Likely files:** `backend/.env.example`, new upload middleware/service/route, `product.model.js`.
+- **Dependencies:** SEC-02.
+- **Acceptance criteria:** rejects non-images/oversized files; credentials stay server-side; returns a stored secure URL.
+- **Testing:** upload validation tests with a mocked Cloudinary client.
+- **Status:** `TODO`
+
+### IMG-02 — Add image upload UI
+- **Priority:** P2
+- **Module:** Media UI
+- **Objective:** Replace the dead file input on admin edit with real upload + previews.
+- **Likely files:** `AdminEditProductPage.jsx`.
+- **Dependencies:** IMG-01.
+- **Acceptance criteria:** uploads appear in the product and persist.
+- **Testing:** component test with mocked upload.
+- **Status:** `TODO`
+
+### INV-01 — Inventory rules
+- **Priority:** P2
+- **Module:** Inventory
+- **Objective:** Prevent cart/order quantities above stock; add low-stock flag.
+- **Likely files:** cart service, order service, product model.
+- **Dependencies:** ORDER-BE-05.
+- **Acceptance criteria:** over-stock operations rejected; low-stock state exposed.
+- **Testing:** boundary tests.
+- **Status:** `TODO`
+
+---
+
+# Phase 9 — Quality & Release
+
+### TEST-01 — Backend coverage target
+- **Priority:** P1
+- **Module:** Testing
+- **Objective:** Cover auth, products, cart, orders at ≥70%.
+- **Likely files:** `backend/tests/**`.
+- **Dependencies:** TOOL-01, ORDER-BE-04.
+- **Acceptance criteria:** coverage report meets target; CI runs it.
+- **Testing:** the task is testing.
+- **Status:** `TODO`
+
+### TEST-02 — Frontend coverage target
+- **Priority:** P2
+- **Module:** Testing
+- **Objective:** Cover stores, API client, and critical pages.
+- **Likely files:** `frontend/src/**/*.test.jsx`.
+- **Dependencies:** TOOL-03, INT-14.
+- **Acceptance criteria:** critical flows tested; CI runs it.
+- **Testing:** the task is testing.
+- **Status:** `TODO`
+
+### A11Y-01 — Accessibility pass
+- **Priority:** P2
+- **Module:** Frontend quality
+- **Objective:** Labels, focus states, keyboard nav, alt text, contrast.
+- **Likely files:** components/pages.
+- **Dependencies:** INT-17.
+- **Acceptance criteria:** no critical axe violations on main pages.
+- **Testing:** axe tests.
+- **Status:** `TODO`
+
+### DOC-04 — API documentation
+- **Priority:** P2
+- **Module:** Documentation
+- **Objective:** Document endpoints, auth, payloads, and errors.
+- **Likely files:** new `docs/API.md`.
+- **Dependencies:** PROD-FIX-08.
+- **Acceptance criteria:** every route documented with examples.
+- **Testing:** review against route files.
+- **Status:** `TODO`
+
+### DEPLOY-01 — Deployment configuration
+- **Priority:** P2
+- **Module:** Release
+- **Objective:** Production build, env checklist, start commands, health check.
+- **Likely files:** root config/docs, `backend/src/index.js`.
+- **Dependencies:** DOC-03, DOC-04.
+- **Acceptance criteria:** documented deploy path; health endpoint exists.
+- **Testing:** smoke test on a production build.
+- **Status:** `TODO`
+
+### MON-01 — Error logging
+- **Priority:** P2
+- **Module:** Observability
+- **Objective:** Centralized error logging without secrets; request ids.
+- **Likely files:** `backend/src/middlewares/`, `utils/`.
+- **Dependencies:** SEC-02.
+- **Acceptance criteria:** errors are traceable; no sensitive data logged.
+- **Testing:** log-capture tests.
+- **Status:** `TODO`
+
+---
+
+# Recommended first task
+
+**TOOL-02 — Add backend linting.**
+
+Why: the harness now exists, but there is still no backend lint script, and `AGENTS.md` requires lint checks where configured. This is small, isolated, and makes later fixes safer.
+
+**Definition of done:** `cd backend && npm run lint` exits 0 on the current source, with no application logic changed.
+
+---
+
+# Decisions needed before blocked work
+
+1. Payments: Stripe vs PayPal (`PAY-01`).
+2. Media storage: Cloudinary vs S3 (`IMG-01`).
+3. Auth transport standard: cookie, Bearer, or both (`AUTH-01`).
+4. Server-state library: adopt TanStack React Query or stay with Zustand + fetch (`INT-01`).
+
+---
+
+# Task index by priority
+
+- **P0:** TOOL-01, DOC-01, SEC-01, DB-01, PROD-FIX-01/02/03, ERR-01, AUTH-01/02/03, INT-01/02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P1:** TOOL-04, DOC-03, SEC-02, SEC-03, PROD-FIX-04/05/06/07, AUTH-04/05, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
+- **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
