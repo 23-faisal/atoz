@@ -1,9 +1,10 @@
-import { Cross } from "lucide-react";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { CgSearch } from "react-icons/cg";
 import { RxCross2 } from "react-icons/rx";
 
 const SearchBar = () => {
+  const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState("");
   const [isOpen, setIsOpen] = useState(false);
 
@@ -14,9 +15,18 @@ const SearchBar = () => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    console.log("Search: ", searchTerm);
+
+    const term = searchTerm.trim();
     setIsOpen(false);
+
+    // Search results are rendered by the collection page.
+    if (term) {
+      navigate(`/collections/all?search=${encodeURIComponent(term)}`);
+    } else {
+      navigate("/collections/all");
+    }
   };
+
   return (
     <div
       className={`flex items-center justify-center w-full transition-all duration-300  ${
@@ -39,6 +49,7 @@ const SearchBar = () => {
               />
               <button
                 type="submit"
+                aria-label="Search"
                 className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-600 hover:text-gray-800"
               >
                 <CgSearch className="h-6 w-6 text-slate-700" />
@@ -46,14 +57,18 @@ const SearchBar = () => {
             </div>
 
             {/* close button */}
-            <button onClick={handleSearchToggle} className="">
+            <button
+              type="button"
+              aria-label="Close search"
+              onClick={handleSearchToggle}
+            >
               <RxCross2 className="w-6 h-6 text-hello-red" />
             </button>
           </form>
         </>
       ) : (
         <>
-          <button onClick={handleSearchToggle}>
+          <button type="button" aria-label="Open search" onClick={handleSearchToggle}>
             <CgSearch className="h-6 w-6 text-slate-700" />
           </button>
         </>
