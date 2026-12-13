@@ -152,3 +152,27 @@ describe("GET /api/products/all-products filters", () => {
     expect(response.body.products).toHaveLength(0);
   });
 });
+
+describe("GET /api/products/:id", () => {
+  it("returns the product for a valid id", async () => {
+    const product = await Product.findOne({ sku: "TEST-SUMMER-SHIRT" });
+
+    const response = await request(app).get(`/api/products/${product._id}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.product.name).toBe("Summer Linen Shirt");
+  });
+
+  it("returns exactly one 404 for an unknown id", async () => {
+    const unknownId = new mongoose.Types.ObjectId();
+
+    const response = await request(app).get(`/api/products/${unknownId}`);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      success: false,
+      message: "Product not found",
+    });
+  });
+});

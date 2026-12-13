@@ -6,13 +6,13 @@ const getSingleProductById = async (req, res, next) => {
     const product = await Product.findById(req.params.id);
 
     if (!product) {
-      res.status(404).json({
+      return res.status(404).json({
         success: false,
         message: "Product not found",
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Product found successfully",
       product,
