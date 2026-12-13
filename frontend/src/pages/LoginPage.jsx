@@ -4,10 +4,12 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import loginImage from "@/assets/login.webp";
 import { Eye, EyeOff } from "lucide-react/";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import useAuthStore from "@/store/authStore";
 
 const loginSchema = z.object({
   email: z
@@ -23,6 +25,15 @@ const loginSchema = z.object({
 
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const login = useAuthStore((state) => state.login);
+  const clearError = useAuthStore((state) => state.clearError);
+  const serverError = useAuthStore((state) => state.error);
+
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
 
   const {
     register,
@@ -37,16 +48,28 @@ const LoginPage = () => {
     setShowPassword(!showPassword);
   };
 
-  const OnSubmit = async (data) => {
-    console.log("Login Data:", data);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+  const onSubmit = async (data) => {
+    try {
+      await login({ email: data.email, password: data.password });
+
+      toast.success("Logged in successfully");
+
+      const from = location.state?.from;
+      const redirectTo = from
+        ? `${from.pathname}${from.search ?? ""}${from.hash ?? ""}`
+        : "/";
+
+      navigate(redirectTo, { replace: true });
+    } catch {
+      // The store exposes the server message through `error`.
+    }
   };
   return (
     <div className=" flex container mx-auto  ">
       <div className="w-full lg:w-1/2 flex-col justify-center items-center p-8 md:p-12 ">
         {/* left side */}
         <form
-          onSubmit={handleSubmit(OnSubmit)}
+          onSubmit={handleSubmit(onSubmit)}
           className="w-full  bg-white p-8 rounded-lg border  border-collapse "
         >
           <div className="flex justify-center mb-6 ">
@@ -56,6 +79,12 @@ const LoginPage = () => {
           <p className="text-center mb-6 ">
             Enter your email and password to login
           </p>
+
+          {serverError && (
+            <p role="alert" className="mb-4 text-sm text-red-500">
+              {serverError}
+            </p>
+          )}
 
           {/* main form  */}
 
