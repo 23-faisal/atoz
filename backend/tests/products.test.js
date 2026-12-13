@@ -311,8 +311,8 @@ describe("Error handling", () => {
     [
       "missing required fields",
       { email: "missing@example.com", password: "secret123" },
-      "Please provide all required fields",
-      null,
+      "Validation failed",
+      "name",
     ],
   ])(
     "returns 400 for %s",

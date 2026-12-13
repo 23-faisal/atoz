@@ -143,3 +143,98 @@ describe("POST /api/users/logout", () => {
     expect(afterLogout.status).toBe(401);
   });
 });
+
+describe("POST /api/users/register validation", () => {
+  it("returns 400 with field details for missing fields", async () => {
+    const response = await request(app).post("/api/users/register").send({});
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+    expect(response.body.details.map((detail) => detail.field)).toEqual(
+      expect.arrayContaining(["name", "email", "password"])
+    );
+  });
+
+  it("returns 400 for an invalid email", async () => {
+    const response = await request(app).post("/api/users/register").send({
+      name: "Invalid Email",
+      email: "not-an-email",
+      password: "secret123",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          field: "email",
+          message: "Please provide a valid email address",
+        }),
+      ])
+    );
+  });
+
+  it("returns 400 for a short password", async () => {
+    const response = await request(app).post("/api/users/register").send({
+      name: "Short Password",
+      email: "short@example.com",
+      password: "12345",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          field: "password",
+          message: "Password must be at least 6 characters",
+        }),
+      ])
+    );
+  });
+
+  it("trims and lowercases the email on register and login", async () => {
+    const registerResponse = await request(app)
+      .post("/api/users/register")
+      .send({
+        name: "Mixed Case",
+        email: "  MIXED@Example.COM ",
+        password: "secret123",
+      });
+
+    expect(registerResponse.status).toBe(201);
+    expect(registerResponse.body.user.email).toBe("mixed@example.com");
+
+    const loginResponse = await request(app).post("/api/users/login").send({
+      email: "MIXED@example.com",
+      password: "secret123",
+    });
+
+    expect(loginResponse.status).toBe(200);
+    expect(loginResponse.body.user.email).toBe("mixed@example.com");
+  });
+
+  it("rejects a duplicate email after normalization", async () => {
+    const response = await request(app).post("/api/users/register").send({
+      name: "Duplicate User",
+      email: "COOKIE@example.com",
+      password: "secret123",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("User already exists");
+  });
+});
+
+describe("POST /api/users/login validation", () => {
+  it.each([
+    ["an invalid email", { email: "not-an-email", password: "secret123" }, "email"],
+    ["a missing password", { email: "cookie@example.com" }, "password"],
+  ])("returns 400 with field details for %s", async (_label, payload, field) => {
+    const response = await request(app).post("/api/users/login").send(payload);
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+    expect(response.body.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field })])
+    );
+  });
+});

@@ -3,19 +3,17 @@ import bcrypt from "bcryptjs";
 import "dotenv/config";
 import jwt from "jsonwebtoken";
 import { normalizeError } from "../utils/errorHandler.js";
+import {
+  loginSchema,
+  registerSchema,
+} from "../validator/userSchema.validator.js";
 
 // @desc    Register user
 // @route   POST /api/users/register
 
 const registerUser = async (req, res, next) => {
-  const { name, email, password } = req.body;
   try {
-    if (!name || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide all required fields",
-      });
-    }
+    const { name, email, password } = registerSchema.parse(req.body);
 
     const userExists = await User.findOne({ email });
 
@@ -79,15 +77,8 @@ const registerUser = async (req, res, next) => {
 // @route   POST /api/users/login
 
 const loginUser = async (req, res, next) => {
-  const { email, password } = req.body;
-
   try {
-    if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide all required fields",
-      });
-    }
+    const { email, password } = loginSchema.parse(req.body);
 
     const user = await User.findOne({ email });
 
