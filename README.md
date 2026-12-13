@@ -124,6 +124,7 @@ All routes are prefixed with `/api`.
 | POST   | `/api/users/register`          | Public | Register a user                |
 | POST   | `/api/users/login`             | Public | Log in and receive a JWT cookie|
 | GET    | `/api/users/profile`           | Auth   | Current user profile           |
+| POST   | `/api/users/logout`            | Public | Clear the auth cookie          |
 | GET    | `/api/products/all-products`   | Public | List products                  |
 | GET    | `/api/products/best-seller`    | Public | Best-selling products          |
 | GET    | `/api/products/new-arrivals`   | Public | New arrivals                   |
