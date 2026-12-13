@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 in progress (`INT-01`..`INT-08`); `PROD-FIX-06` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 in progress (`INT-01`..`INT-09`); `PROD-FIX-06`/`07` done.
 
 ## Status legend
 
@@ -23,12 +23,12 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 61 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 71 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile, product queries, home page) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 93 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile, product queries, home/catalog pages) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) is **complete**. Phase 3 (Frontend Integration) is in progress: `INT-01`..`INT-08` done, `INT-09` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) is **complete**. Phase 3 (Frontend Integration) is in progress: `INT-01`..`INT-09` done, `INT-10` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -452,7 +452,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** INT-08, PROD-FIX-01, PROD-FIX-07.
 - **Acceptance criteria:** filters/sort change results; URL is shareable; labels match behavior.
 - **Testing:** tests for param → query mapping and empty results.
-- **Status:** `TODO`
+- **Status:** `DONE` — added `src/lib/productQuery.js` (URL → API query mapping with gender normalisation and sanitised prices), rewired `CollectionPage` to `useProducts` with loading/error/empty states, made the sidebar preserve `sort` and clear `page`, fixed the swapped sort labels and the 0–100 price range, corrected the collection links, and guarded the sidebar's click-outside handler against a null backdrop; 22 tests (mapping, page, filters, sort labels); commit `614618e`.
 
 ### INT-10 — Connect product details
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**INT-09 — Connect collection, filters, and sorting.**
+**INT-10 — Connect product details.**
 
-Why: it is the next Phase 3 item, and its blockers (`PROD-FIX-01`, `PROD-FIX-07`) are resolved. `CollectionPage` still renders the static mock array after a fake delay.
+Why: it is the next Phase 3 item. `ProductDetails` still reads the mock array, ignores the `:productId` route param, and its related-products strip is fake.
 
-**Definition of done:** the page maps `:collection` and URL search params to `/api/products/all-products` query params, shows loading/empty/error states, changing a filter or sort updates the URL and the results, and tests cover param → query mapping plus empty results.
+**Definition of done:** the page fetches the product by route id, renders loading/not-found/error states, shows API-driven similar products, and component tests cover success, not-found, and error paths.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: it is the next Phase 3 item, and its blockers (`PROD-FIX-01`, `PROD-FIX-07`
 
 # Task index by priority
 
-- **P0:** INT-09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P0:** INT-10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
