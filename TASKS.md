@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) in progress — `INT-01`..`INT-02` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) in progress — `INT-01`..`INT-03` done.
 
 ## Status legend
 
@@ -23,12 +23,12 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 49 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 32 tests passing (smoke, API client, query client, auth store) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 37 tests passing (smoke, API client, query client, auth store, session bootstrap) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correctness fixes are done. Phase 2 (Auth) is **complete**: `AUTH-01`..`AUTH-05` done. Phase 3 (Frontend Integration) is in progress: `INT-01`..`INT-02` done, `INT-03` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correctness fixes are done. Phase 2 (Auth) is **complete**: `AUTH-01`..`AUTH-05` done. Phase 3 (Frontend Integration) is in progress: `INT-01`..`INT-03` done, `INT-04` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -392,7 +392,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** INT-02.
 - **Acceptance criteria:** refresh preserves login; logged-out users resolve to `null` without errors.
 - **Testing:** tests for logged-in and logged-out bootstrap.
-- **Status:** `TODO`
+- **Status:** `DONE` — `bootstrapSession` calls `fetchProfile` once at startup (guarded by `initialized`/`loading`), swallows non-401 failures after recording them, and `main.jsx` invokes it; 5 tests cover logged-in, logged-out, server failure, and duplicate-call guards; commit `149379b`.
 
 ### INT-04 — Add protected routes
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**INT-03 — Bootstrap session on load.**
+**INT-04 — Add protected routes.**
 
-Why: it is the next Phase 3 item. The auth store exists but nothing calls `fetchProfile` on startup, so a page refresh loses the user even though the `httpOnly` cookie is still valid.
+Why: it is the next Phase 3 item. The store now knows who is logged in, but `/profile` and `/admin/*` are still reachable by anyone.
 
-**Definition of done:** `fetchProfile` runs once at startup, logged-in users survive a refresh, logged-out users resolve to `null` without an error, and both paths are covered by tests.
+**Definition of done:** `ProtectedRoute` waits for session bootstrap, redirects unauthenticated users away from `/profile`, and blocks non-admins from `/admin/*`; route tests cover each role.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: it is the next Phase 3 item. The auth store exists but nothing calls `fetch
 
 # Task index by priority
 
-- **P0:** INT-03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P0:** INT-04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/06/07, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.

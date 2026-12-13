@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (49 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (32 tests: smoke, API client, query client/provider, auth store). |
+| Automated tests | **Backend:** Vitest + Supertest (49 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (37 tests: smoke, API client, query client/provider, auth store, session bootstrap). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-02` complete; `INT-03` (session bootstrap) next.
+**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-03` complete; `INT-04` (protected routes) next.
 
 ---
 
@@ -500,7 +500,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Bootstrap the session on load** (`INT-03`), then add protected routes (`INT-04`) and wire login/register/profile. The API client, TanStack Query, and auth store are done.
+1. **Add protected routes** (`INT-04`), then wire login/register/profile (`INT-05`..`INT-07`). The API client, TanStack Query, auth store, and session bootstrap are done.
 2. **Wire product reads** (home, collection, details) and make filters/sort real.
 3. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 4. Only then build **orders → checkout → payments**.
