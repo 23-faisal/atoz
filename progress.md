@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (34 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, in-memory MongoDB). **Frontend:** Vitest + Testing Library (2 smoke tests). |
+| Automated tests | **Backend:** Vitest + Supertest (41 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, in-memory MongoDB). **Frontend:** Vitest + Testing Library (2 smoke tests). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Auth hardening. `AUTH-01` and `AUTH-02` complete; `AUTH-03` next.
+**Current phase:** Auth hardening. `AUTH-01`..`AUTH-03` complete; `AUTH-04` next.
 
 ---
 
@@ -375,7 +375,7 @@ Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will
 ### Phase 1 — Backend auth hardening (P0)
 - [x] Make `auth.middleware` accept **either** the `token` cookie or a Bearer header.
 - [x] Add `POST /api/users/logout` (clear cookie).
-- [ ] Add Zod schemas for register/login; normalize email.
+- [x] Add Zod schemas for register/login; normalize email.
 - [ ] Add auth/role guards for future admin endpoints.
 - [ ] Return `401` vs `403` correctly.
 
@@ -500,7 +500,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Validate register/login input** (`AUTH-03`); logout (`AUTH-02`) and cookie auth (`AUTH-01`) are done.
+1. **Document and test the 401/403 auth contract** (`AUTH-04`), then add the end-to-end auth flow test (`AUTH-05`).
 2. **Create the frontend API client + `authStore`**, then wire login/register/profile.
 3. **Wire product reads** (home, collection, details) and make filters/sort real.
 4. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.

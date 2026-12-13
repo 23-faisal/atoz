@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; `AUTH-01` and `AUTH-02` done.
+> **Session status:** Phase 0 P0 complete; `AUTH-01`..`AUTH-03` done.
 
 ## Status legend
 
@@ -21,14 +21,14 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 34 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 41 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 2 smoke tests passing |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correctness fixes are done. Phase 2 (Auth) is in progress: `AUTH-01` and `AUTH-02` are done; `AUTH-03` is next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correctness fixes are done. Phase 2 (Auth) is in progress: `AUTH-01`..`AUTH-03` are done; `AUTH-04` is next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -328,7 +328,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ERR-01.
 - **Acceptance criteria:** malformed input returns 400; email is lowercased/trimmed before lookup.
 - **Testing:** tests for missing fields, bad email, short password, duplicate email.
-- **Status:** `TODO`
+- **Status:** `DONE` — Zod register/login schemas added; email trimmed/lowercased; passwords require 6+ characters; duplicate-email check uses the normalized address; 8 validation/flow tests added; commit `982a409`.
 
 ### AUTH-04 — Correct auth status codes
 - **Priority:** P1
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**AUTH-03 — Validate register/login input.**
+**AUTH-04 — Correct auth status codes.**
 
-Why: it is the next P0 auth item. A short password is currently hashed and accepted, and emails are not normalized before lookup.
+Why: it is the next Phase 2 item. Missing/invalid credentials should consistently return `401`, while authenticated users without the required role should receive `403`.
 
-**Definition of done:** Zod schemas validate register/login, email is trimmed/lowercased, short passwords return `400` with field details, and duplicate-email handling still works.
+**Definition of done:** tests cover 401 for missing/invalid credentials and 403 for a customer hitting an admin-only endpoint; no behavior regressions for valid users.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: it is the next P0 auth item. A short password is currently hashed and accep
 
 # Task index by priority
 
-- **P0:** AUTH-03, INT-01/02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P0:** INT-01/02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/06/07, AUTH-04/05, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
