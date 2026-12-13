@@ -1,29 +1,36 @@
-import { useState } from "react";
-import { useParams } from "react-router-dom"; // Import useParams hook
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import { toast } from "sonner";
-import products from "@/data/products"; // Your products data
-import { Button } from "../ui/button"; // Assuming Button is a component in your UI library
+import { Button } from "../ui/button";
 import ProductGrid from "./ProductGrid";
+import { useProduct, useSimilarProducts } from "@/hooks/useProducts";
 
 const ProductDetails = () => {
-  // Extract productId from the URL using useParams hook
   const { productId } = useParams();
+  const {
+    data: product,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useProduct(productId);
+  const { data: similarProducts = [] } = useSimilarProducts(productId);
 
-  // Find the product from the products array
-  const selectedProduct = products.find((product) => product._id === productId);
+  const firstImageUrl = product?.images?.[0]?.url ?? "";
 
-  // If no product is found, show a "Sorry, no product available" message
-  const similarProduct = products
-    .filter((product) => product._id !== productId)
-    .slice(0, 4); // Get similar products (excluding the selected one)
-
-  const [mainImage, setMainImage] = useState(
-    selectedProduct ? selectedProduct.images[0].url : ""
-  );
+  const [mainImage, setMainImage] = useState(firstImageUrl);
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedColor, setSelectedColor] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [isButtonDisable, setIsButtonDisable] = useState(false);
+
+  // Reset the selection when navigating to another product.
+  useEffect(() => {
+    setMainImage(firstImageUrl);
+    setSelectedSize("");
+    setSelectedColor("");
+    setQuantity(1);
+  }, [firstImageUrl]);
 
   const handleQuantityChange = (action) => {
     if (action === "plus") {
@@ -47,6 +54,7 @@ const ProductDetails = () => {
     }
     setIsButtonDisable(true);
 
+    // The cart backend is not implemented yet (CART-BE-01..05).
     setTimeout(() => {
       toast.success("Product added to the cart successfully!", {
         duration: 2000,
@@ -55,36 +63,71 @@ const ProductDetails = () => {
     }, 1000);
   };
 
-  if (!selectedProduct) {
+  const similarSection = (title) => (
+    <div className="mt-20">
+      <h2 className="text-2xl text-center font-medium mb-2">{title}</h2>
+
+      {similarProducts.length > 0 ? (
+        <ProductGrid products={similarProducts} />
+      ) : (
+        <p className="text-center text-lg">No similar products available</p>
+      )}
+    </div>
+  );
+
+  if (isPending) {
     return (
       <div className="container mx-auto mt-10">
-        <p className="text-center text-xl font-semibold">
-          Sorry, no product available
+        <p role="status" className="text-center text-slate-600">
+          Loading product…
         </p>
-        {/* Show "You may like" section if no product is found */}
-        <div className="mt-20">
-          <h2 className="text-2xl text-center font-medium mb-2">
-            Products you may like
-          </h2>
-          {similarProduct.length > 0 ? (
-            <ProductGrid products={similarProduct} />
-          ) : (
-            <p className="text-center text-lg">No similar products available</p>
-          )}
-        </div>
       </div>
     );
   }
+
+  if (isError || !product) {
+    const notFound = isError && error?.status === 404;
+
+    return (
+      <div className="container mx-auto mt-10">
+        {isError && (
+          <div role="alert" className="text-center">
+            <p className="text-xl font-semibold">
+              {notFound
+                ? "Sorry, no product available"
+                : "Unable to load this product right now."}
+            </p>
+
+            {!notFound && (
+              <Button
+                variant="outline"
+                className="mt-4"
+                onClick={() => refetch()}
+              >
+                Try again
+              </Button>
+            )}
+          </div>
+        )}
+
+        {similarSection("Products you may like")}
+      </div>
+    );
+  }
+
+  const images = product.images ?? [];
+  const colors = product.colors ?? [];
+  const sizes = product.sizes ?? [];
 
   return (
     <div className="container mx-auto mt-10">
       <div className="flex flex-col md:flex-row">
         {/* Left Side - Image Thumbnails */}
         <div className="hidden md:flex flex-col mr-6 space-y-4">
-          {selectedProduct.images.map((image, index) => (
+          {images.map((image, index) => (
             <img
               onClick={() => setMainImage(image.url)}
-              key={index}
+              key={image.url ?? index}
               src={image.url}
               alt={image.altText}
               className={`${
@@ -98,8 +141,9 @@ const ProductDetails = () => {
         <div className="md:w-1/2">
           <div className="mb-4">
             <img
-              src={mainImage || selectedProduct.images[0].url}
-              alt={selectedProduct.images[0].altText || selectedProduct.name}
+              data-testid="product-main-image"
+              src={mainImage || product.images?.[0]?.url}
+              alt={product.images?.[0]?.altText || product.name}
               className="w-full h-auto object-cover rounded-lg"
             />
           </div>
@@ -108,25 +152,35 @@ const ProductDetails = () => {
         {/* Right Side - Product Details */}
         <div className="md:w-1/2 md:ml-10">
           <h1 className="text-2xl md:text-3xl font-semibold mb-2">
-            {selectedProduct.name}
+            {product.name}
           </h1>
-          <p className="text-lg text-slate-600 mb-1 line-through">
-            $ {selectedProduct.discountPrice && `${selectedProduct.price}`}
-          </p>
-          <p className="text-lg text-slate-600 mb-2">
-            $ {selectedProduct.discountPrice}
-          </p>
 
-          <p className="text-slate-600 mb-4">{selectedProduct.description}</p>
+          {product.discountPrice ? (
+            <>
+              <p className="text-lg text-slate-600 mb-1 line-through">
+                $ {product.price}
+              </p>
+              <p className="text-lg text-slate-600 mb-2">
+                $ {product.discountPrice}
+              </p>
+            </>
+          ) : (
+            <p className="text-lg text-slate-600 mb-2">$ {product.price}</p>
+          )}
+
+          <p className="text-slate-600 mb-4">{product.description}</p>
 
           {/* Color Selection */}
           <div className="mb-4">
             <p className="text-slate-700">Color: </p>
             <div className="flex gap-2 mt-2">
-              {selectedProduct.colors.map((color) => (
+              {colors.map((color) => (
                 <button
+                  type="button"
                   onClick={() => setSelectedColor(color)}
                   key={color}
+                  aria-label={`Select color ${color}`}
+                  aria-pressed={selectedColor === color}
                   className={`h-8 w-8 rounded-full border ${
                     selectedColor === color
                       ? "border-4 border-[#33d9b2]"
@@ -144,12 +198,15 @@ const ProductDetails = () => {
           <div className="mb-4">
             <p className="text-slate-700">Sizes: </p>
             <div className="flex gap-2 mt-2">
-              {selectedProduct.sizes.map((size) => (
+              {sizes.map((size) => (
                 <button
+                  type="button"
                   onClick={() => setSelectedSize(size)}
                   key={size}
+                  aria-label={`Select size ${size}`}
+                  aria-pressed={selectedSize === size}
                   className={`h-8 w-8 rounded border ${
-                    selectedSize === size && "bg-slate-700 text-white"
+                    selectedSize === size ? "bg-slate-700 text-white" : ""
                   }`}
                 >
                   {size}
@@ -163,6 +220,7 @@ const ProductDetails = () => {
             <p className="text-slate-700">Quantity: </p>
             <div className="flex items-center space-x-4 mt-2">
               <button
+                type="button"
                 onClick={() => handleQuantityChange("minus")}
                 className={`h-8 w-8 rounded bg-slate-200 text-lg border ${
                   quantity < 2 ? "opacity-50 cursor-not-allowed" : ""
@@ -172,6 +230,7 @@ const ProductDetails = () => {
               </button>
               <span className="text-lg">{quantity}</span>
               <button
+                type="button"
                 onClick={() => handleQuantityChange("plus")}
                 className="h-8 w-8 rounded bg-slate-200 text-lg border"
               >
@@ -198,11 +257,11 @@ const ProductDetails = () => {
               <tbody>
                 <tr>
                   <td className="py-1">Brand</td>
-                  <td className="py-1">{selectedProduct.brand}</td>
+                  <td className="py-1">{product.brand}</td>
                 </tr>
                 <tr>
                   <td className="py-1">Material</td>
-                  <td className="py-1">{selectedProduct.material}</td>
+                  <td className="py-1">{product.material}</td>
                 </tr>
               </tbody>
             </table>
@@ -211,21 +270,7 @@ const ProductDetails = () => {
       </div>
 
       {/* You may also like section */}
-      {similarProduct.length > 0 ? (
-        <div className="mt-20">
-          <h2 className="text-2xl text-center font-medium mb-2">
-            You may also like
-          </h2>
-          <ProductGrid products={similarProduct} />
-        </div>
-      ) : (
-        <div className="mt-20">
-          <h2 className="text-2xl text-center font-medium mb-2">
-            Products you may like
-          </h2>
-          <p className="text-center text-lg">No similar products available</p>
-        </div>
-      )}
+      {similarSection("You may also like")}
     </div>
   );
 };
