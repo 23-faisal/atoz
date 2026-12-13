@@ -38,14 +38,14 @@ describe("useProducts", () => {
     getProducts.mockResolvedValue({ products: [{ _id: "p1" }] });
 
     const { result } = renderHook(
-      () => useProducts({ gender: "Women", limit: 8 }),
+      () => useProducts({ gender: "Women", pageSize: 8 }),
       { wrapper: createWrapper() }
     );
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toEqual([{ _id: "p1" }]);
-    expect(getProducts).toHaveBeenCalledWith({ gender: "Women", limit: 8 });
+    expect(getProducts).toHaveBeenCalledWith({ gender: "Women", pageSize: 8 });
   });
 
   it("falls back to an empty array for a malformed response", async () => {

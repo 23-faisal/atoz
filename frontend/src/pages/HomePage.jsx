@@ -7,7 +7,7 @@ import ProductGrid from "@/components/Products/ProductGrid";
 import { useBestSellers, useProducts } from "@/hooks/useProducts";
 
 const HomePage = () => {
-  const womenProductsQuery = useProducts({ gender: "Women", limit: 8 });
+  const womenProductsQuery = useProducts({ gender: "Women", pageSize: 8 });
   const bestSellersQuery = useBestSellers();
 
   const womenProducts = womenProductsQuery.data ?? [];

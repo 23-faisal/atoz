@@ -17,7 +17,7 @@ beforeEach(() => {
 
 describe("product API", () => {
   it("lists products with query filters", () => {
-    const filters = { gender: "Women", limit: 8 };
+    const filters = { gender: "Women", pageSize: 8 };
 
     getProducts(filters);
 

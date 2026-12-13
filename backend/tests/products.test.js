@@ -428,3 +428,90 @@ describe("public reads hide unpublished products", () => {
     ).not.toContain(draft.name);
   });
 });
+
+describe("product list pagination", () => {
+  it("applies safe defaults and returns pagination metadata", async () => {
+    const response = await getProducts();
+
+    expect(response.status).toBe(200);
+    expect(response.body.page).toBe(1);
+    expect(response.body.pageSize).toBe(20);
+    expect(response.body.total).toBe(seedProducts.length);
+    expect(response.body.totalPages).toBe(1);
+    expect(response.body.products).toHaveLength(seedProducts.length);
+  });
+
+  it("slices results for a custom page", async () => {
+    const firstPage = await getProducts("?pageSize=2&page=1");
+    const secondPage = await getProducts("?pageSize=2&page=2");
+
+    expect(firstPage.body.products).toHaveLength(2);
+    expect(secondPage.body.products).toHaveLength(1);
+    expect(firstPage.body.total).toBe(3);
+    expect(firstPage.body.totalPages).toBe(2);
+
+    const ids = [
+      ...firstPage.body.products.map((product) => product._id),
+      ...secondPage.body.products.map((product) => product._id),
+    ];
+
+    expect(new Set(ids).size).toBe(3);
+  });
+
+  it("returns an empty page past the last one", async () => {
+    const response = await getProducts("?pageSize=2&page=5");
+
+    expect(response.status).toBe(200);
+    expect(response.body.products).toHaveLength(0);
+    expect(response.body.total).toBe(3);
+    expect(response.body.totalPages).toBe(2);
+  });
+
+  it("caps an oversized page size", async () => {
+    const oversized = await getProducts("?pageSize=5000");
+    const legacyLimit = await getProducts("?limit=5000");
+
+    expect(oversized.body.pageSize).toBe(100);
+    expect(legacyLimit.body.pageSize).toBe(100);
+  });
+
+  it("still honours the legacy limit parameter", async () => {
+    const response = await getProducts("?limit=1");
+
+    expect(response.body.pageSize).toBe(1);
+    expect(response.body.totalPages).toBe(3);
+    expect(response.body.products).toHaveLength(1);
+  });
+
+  it("falls back to defaults for invalid pagination values", async () => {
+    const response = await getProducts("?page=abc&pageSize=-5");
+
+    expect(response.status).toBe(200);
+    expect(response.body.page).toBe(1);
+    expect(response.body.pageSize).toBe(20);
+    expect(response.body.products).toHaveLength(3);
+  });
+
+  it("counts only published products in the pagination metadata", async () => {
+    await Product.create({
+      name: "Hidden Draft",
+      description: "Not visible.",
+      price: 100,
+      countInStock: 1,
+      sku: "TEST-PAGINATION-DRAFT",
+      category: "Shirts",
+      brand: "AtoZ",
+      sizes: ["M"],
+      colors: ["Red"],
+      collections: "Summer",
+      material: "Linen",
+      gender: "Men",
+      isPublished: false,
+      user: ownerId,
+    });
+
+    const response = await getProducts("?pageSize=2");
+
+    expect(response.body.total).toBe(seedProducts.length);
+  });
+});

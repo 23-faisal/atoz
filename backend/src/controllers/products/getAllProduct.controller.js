@@ -1,6 +1,20 @@
 import Product from "../../models/product.model.js";
 import { normalizeError } from "../../utils/errorHandler.js";
 
+const DEFAULT_PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 100;
+
+/**
+ * Parse a pagination query value into a positive integer.
+ *
+ * Invalid, missing, or non-positive values fall back to `fallback`.
+ */
+const toPositiveInt = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10);
+
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+};
+
 // @desc    Get all products
 // @route   GET /api/v1/products
 // @access  Public
@@ -20,6 +34,8 @@ const getAllProducts = async (req, res, next) => {
       material,
       brand,
       limit,
+      page,
+      pageSize,
       sortBy,
     } = req.query;
 
@@ -94,16 +110,31 @@ const getAllProducts = async (req, res, next) => {
       }
     }
 
-    // fetch products and apply sorting and limiting
+    // pagination: `pageSize` is preferred, `limit` is kept for older clients.
+    const currentPage = toPositiveInt(page, 1);
+    const currentPageSize = Math.min(
+      toPositiveInt(pageSize ?? limit, DEFAULT_PAGE_SIZE),
+      MAX_PAGE_SIZE
+    );
 
-    const products = await Product.find(query)
-      .sort(sort)
-      .limit(Number(limit) || 0);
+    // fetch products and apply pagination, sorting and limiting
+
+    const [products, total] = await Promise.all([
+      Product.find(query)
+        .sort({ ...sort, _id: 1 })
+        .skip((currentPage - 1) * currentPageSize)
+        .limit(currentPageSize),
+      Product.countDocuments(query),
+    ]);
 
     res.status(200).json({
       success: true,
       message: "Products fetched successfully",
       length: products.length,
+      total,
+      page: currentPage,
+      pageSize: currentPageSize,
+      totalPages: Math.ceil(total / currentPageSize),
       products,
     });
   } catch (error) {

@@ -55,7 +55,7 @@ describe("HomePage product reads", () => {
 
     renderHome();
 
-    expect(useProducts).toHaveBeenCalledWith({ gender: "Women", limit: 8 });
+    expect(useProducts).toHaveBeenCalledWith({ gender: "Women", pageSize: 8 });
     expect(screen.getByText("Best Selling Shirt")).toBeInTheDocument();
     expect(screen.getByText("Women's Summer Tee")).toBeInTheDocument();
   });
