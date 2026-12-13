@@ -1,14 +1,23 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CgProfile } from "react-icons/cg";
 import { IoBagOutline, IoClose } from "react-icons/io5";
 import { CgMenuRight } from "react-icons/cg";
+import { FaSignOutAlt } from "react-icons/fa";
+import { toast } from "sonner";
 import SearchBar from "./SearchBar";
 import CartDrawer from "../Layout/CartDrawer";
+import useAuthStore from "@/store/authStore";
 
 const Navbar = () => {
+  const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileNavbarOpen, setMobileNavbarOpen] = useState(false);
+
+  const isAdmin = user?.role === "admin";
 
   const mobileNavbarToggle = () => {
     setMobileNavbarOpen(!mobileNavbarOpen);
@@ -17,6 +26,19 @@ const Navbar = () => {
   const toggleCartDrawer = () => {
     setDrawerOpen(!drawerOpen);
   };
+
+  const handleLogout = async () => {
+    setMobileNavbarOpen(false);
+
+    try {
+      await logout();
+      toast.success("Logged out successfully");
+      navigate("/");
+    } catch (error) {
+      toast.error(error?.message || "Unable to log out. Please try again.");
+    }
+  };
+
   return (
     <>
       <nav className="container mx-auto flex items-center justify-between py-4 px-6  ">
@@ -57,17 +79,55 @@ const Navbar = () => {
 
         {/* right - icons */}
         <div className="flex items-center  space-x-4">
-          <Link to="/admin" className="block bg-black px-2 rounded text-white"> 
-            Admin
-          </Link>
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="block bg-black px-2 rounded text-white"
+            >
+              Admin
+            </Link>
+          )}
+
           <Link
-            to="/profile"
-            aria-label="Your profile"
+            to={user ? "/profile" : "/login"}
+            aria-label={user ? "Your profile" : "Log in"}
             className="text-slate-700 hover:text-black text-sm font-medium uppercase"
           >
             <CgProfile className="w-6 h-6 " />
           </Link>
-          <button onClick={toggleCartDrawer} className="relative">
+
+          {user ? (
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Log out"
+              className="text-slate-700 hover:text-black"
+            >
+              <FaSignOutAlt className="w-5 h-5" />
+            </button>
+          ) : (
+            <div className="hidden md:flex items-center gap-3">
+              <Link
+                to="/login"
+                className="text-slate-700 hover:text-black text-sm font-medium uppercase"
+              >
+                Login
+              </Link>
+              <Link
+                to="/register"
+                className="text-slate-700 hover:text-black text-sm font-medium uppercase"
+              >
+                Register
+              </Link>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleCartDrawer}
+            aria-label="Open cart"
+            className="relative"
+          >
             <IoBagOutline className="h-6 w-6  text-slate-700" />
             <span className="absolute  -top-1 bg-hello-red  px-2  rounded-full  ">
               {4}
@@ -81,7 +141,12 @@ const Navbar = () => {
           </div>
 
           {/* hamburger icon */}
-          <button onClick={mobileNavbarToggle} className="md:hidden">
+          <button
+            type="button"
+            aria-label="Open menu"
+            onClick={mobileNavbarToggle}
+            className="md:hidden"
+          >
             <CgMenuRight className="h-6 w-6 text-slate-700" />
           </button>
         </div>
@@ -98,7 +163,11 @@ const Navbar = () => {
       >
         {/* nav close button */}
         <div className="flex justify-end p-4">
-          <button onClick={mobileNavbarToggle}>
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={mobileNavbarToggle}
+          >
             <IoClose className="h-6 w-6 text-red-600 " />
           </button>
         </div>
@@ -137,13 +206,52 @@ const Navbar = () => {
             >
               bottom wear
             </Link>
-            <Link
-              onClick={mobileNavbarToggle}
-              to="/profile"
-              className="uppercase block text-slate-700 "
-            >
-              profile
-            </Link>
+
+            {user ? (
+              <>
+                <Link
+                  onClick={mobileNavbarToggle}
+                  to="/profile"
+                  className="uppercase block text-slate-700 "
+                >
+                  profile
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="uppercase block text-slate-700 "
+                >
+                  logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  onClick={mobileNavbarToggle}
+                  to="/login"
+                  className="uppercase block text-slate-700 "
+                >
+                  login
+                </Link>
+                <Link
+                  onClick={mobileNavbarToggle}
+                  to="/register"
+                  className="uppercase block text-slate-700 "
+                >
+                  register
+                </Link>
+              </>
+            )}
+
+            {isAdmin && (
+              <Link
+                onClick={mobileNavbarToggle}
+                to="/admin"
+                className="uppercase block text-slate-700 "
+              >
+                admin
+              </Link>
+            )}
           </nav>
         </div>
       </div>

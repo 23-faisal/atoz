@@ -1,7 +1,19 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import Navbar from "@/components/Common/Navbar";
+import useAuthStore from "@/store/authStore";
+
+const initialState = useAuthStore.getState();
+
+const customer = {
+  _id: "user-1",
+  name: "Test Customer",
+  email: "customer@example.com",
+  role: "user",
+};
+
+const admin = { ...customer, _id: "admin-1", role: "admin" };
 
 const renderNavbar = () =>
   render(
@@ -12,8 +24,12 @@ const renderNavbar = () =>
 
 const hrefs = (matcher) =>
   screen
-    .getAllByRole("link", { name: matcher })
+    .queryAllByRole("link", { name: matcher })
     .map((link) => link.getAttribute("href"));
+
+beforeEach(() => {
+  useAuthStore.setState(initialState, true);
+});
 
 describe("Navbar links", () => {
   it("points Men at the male collection", () => {
@@ -44,18 +60,68 @@ describe("Navbar links", () => {
     );
   });
 
-  it("links to the profile page", () => {
+  it("links to the profile page when signed in", () => {
+    useAuthStore.setState({ user: customer });
+
     renderNavbar();
 
     hrefs(/profile/i).forEach((href) => expect(href).toBe("/profile"));
   });
+});
 
-  it("keeps the admin entry point", () => {
+describe("Navbar auth state", () => {
+  it("shows login and register to guests", () => {
+    renderNavbar();
+
+    expect(hrefs(/^login$/i)).toContain("/login");
+    expect(hrefs(/^register$/i)).toContain("/register");
+    expect(hrefs(/^your profile$/i)).toEqual([]);
+    expect(hrefs(/^log in$/i)).toContain("/login");
+    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
+  });
+
+  it("shows the profile link and hides auth links for customers", () => {
+    useAuthStore.setState({ user: customer });
+
+    renderNavbar();
+
+    expect(hrefs(/^your profile$/i)).toEqual(["/profile"]);
+    expect(hrefs(/^login$/i)).toEqual([]);
+    expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Admin" })).not.toBeInTheDocument();
+  });
+
+  it("shows the admin entry point to admins", () => {
+    useAuthStore.setState({ user: admin });
+
     renderNavbar();
 
     expect(screen.getByRole("link", { name: "Admin" })).toHaveAttribute(
       "href",
       "/admin"
     );
+  });
+
+  it("logs out through the auth store", async () => {
+    const logout = vi.fn().mockResolvedValue();
+    useAuthStore.setState({ user: customer, logout });
+
+    renderNavbar();
+
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+
+    await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
+  });
+
+  it("surfaces a failed logout without crashing", async () => {
+    const logout = vi.fn().mockRejectedValue(new Error("Network request failed"));
+    useAuthStore.setState({ user: customer, logout });
+
+    renderNavbar();
+
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+
+    await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
   });
 });
