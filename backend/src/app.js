@@ -6,7 +6,27 @@ import errorHandler from "./utils/errorHandler.js";
 
 const app = express();
 
-app.use(cors());
+const defaultAllowedOrigins = ["http://localhost:5173"];
+const configuredOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+const allowedOrigins =
+  configuredOrigins.length > 0 ? configuredOrigins : defaultAllowedOrigins;
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Requests without an Origin header (curl, server-to-server) are allowed.
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(errorHandler(403, "Origin not allowed by CORS"));
+    },
+    credentials: true,
+  })
+);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
