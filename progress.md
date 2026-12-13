@@ -24,10 +24,11 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
 | Automated tests | **Backend:** Vitest + Supertest (2 smoke tests passing). **Frontend:** none. |
+| Linting | **Backend:** ESLint flat config (`npm run lint`, exits 0). **Frontend:** ESLint present, not enforced in CI. |
 | Documentation | Frontend README is the default Vite template; no root README, no API docs, no `.env.example` |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 0 — Tooling & safety. `TOOL-01` complete; `TOOL-02` next.
+**Current phase:** Phase 0 — Tooling & safety. `TOOL-01` and `TOOL-02` complete; `TOOL-03` next.
 
 ---
 
@@ -122,7 +123,7 @@ Alias `@/* → src/*` via `jsconfig.json` + `vite.config.js`.
 - No Axios / fetch layer, no React Query / SWR, no API client.
 - No file upload / Cloudinary / S3 (images are URL strings only).
 - No payment SDK (PayPal icon is cosmetic).
-- No frontend test runner. Linter exists for the frontend but is not enforced in CI.
+- Backend lint: ESLint flat config added and passing. Frontend linter exists but is not enforced in CI.
 - Backend tests: Vitest + Supertest added (smoke only); no database integration tests yet.
 
 ---

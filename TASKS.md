@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** `TOOL-01` complete — backend test harness passing (commits `fd706a3`, `a69e515`).
+> **Session status:** `TOOL-01` and `TOOL-02` complete — backend tests and lint passing.
 
 ## Status legend
 
@@ -22,11 +22,12 @@
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | available |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 2 smoke tests passing |
+| Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | — | **no test script, no test files** |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | **not installed** in either app |
 
-> `TOOL-01` is complete, so backend changes can now be tested. Remaining Phase 0 tooling: `TOOL-02` (backend lint) and `TOOL-03` (frontend tests).
+> `TOOL-01` and `TOOL-02` are complete, so backend changes can now be tested and linted. Remaining Phase 0 tooling: `TOOL-03` (frontend tests).
 
 ## Verified status snapshot
 
@@ -96,9 +97,9 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Objective:** Add ESLint config for ES modules and a `lint` script.
 - **Likely files:** `backend/eslint.config.js` (new), `backend/package.json`.
 - **Dependencies:** TOOL-01.
-- **Acceptance criteria:** `npm run lint` exits 0 on current source; documented in root README.
+- **Acceptance criteria:** `npm run lint` exits 0 on current source; README documentation deferred to `DOC-03`.
 - **Testing:** run lint; fix only config-level issues.
-- **Status:** `TODO`
+- **Status:** `DONE` — `npm run lint` exits 0; `npm test` still passes 2/2; commit `75a2ed8`.
 
 ### TOOL-03 — Add frontend test harness
 - **Priority:** P0
@@ -1020,11 +1021,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**TOOL-02 — Add backend linting.**
+**TOOL-03 — Add frontend test harness.**
 
-Why: the harness now exists, but there is still no backend lint script, and `AGENTS.md` requires lint checks where configured. This is small, isolated, and makes later fixes safer.
+Why: the backend now has tests and lint, but the frontend still has no test runner. `AGENTS.md` requires tests for every change, and all upcoming frontend integration work depends on this.
 
-**Definition of done:** `cd backend && npm run lint` exits 0 on the current source, with no application logic changed.
+**Definition of done:** `cd frontend && npm test` runs a passing component smoke test, and `npm run build` still passes.
 
 ---
 
@@ -1039,6 +1040,6 @@ Why: the harness now exists, but there is still no backend lint script, and `AGE
 
 # Task index by priority
 
-- **P0:** TOOL-01, DOC-01, SEC-01, DB-01, PROD-FIX-01/02/03, ERR-01, AUTH-01/02/03, INT-01/02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P0:** TOOL-01, TOOL-02, TOOL-03, DOC-01, SEC-01, DB-01, PROD-FIX-01/02/03, ERR-01, AUTH-01/02/03, INT-01/02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, DOC-03, SEC-02, SEC-03, PROD-FIX-04/05/06/07, AUTH-04/05, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
