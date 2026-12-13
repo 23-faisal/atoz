@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (41 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, in-memory MongoDB). **Frontend:** Vitest + Testing Library (2 smoke tests). |
+| Automated tests | **Backend:** Vitest + Supertest (45 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, authorization codes, in-memory MongoDB). **Frontend:** Vitest + Testing Library (2 smoke tests). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Auth hardening. `AUTH-01`..`AUTH-03` complete; `AUTH-04` next.
+**Current phase:** Auth hardening. `AUTH-01`..`AUTH-04` complete; `AUTH-05` next.
 
 ---
 
@@ -377,7 +377,7 @@ Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will
 - [x] Add `POST /api/users/logout` (clear cookie).
 - [x] Add Zod schemas for register/login; normalize email.
 - [ ] Add auth/role guards for future admin endpoints.
-- [ ] Return `401` vs `403` correctly.
+- [x] Return `401` vs `403` correctly.
 
 ### Phase 2 — Connect the storefront (P0, highest impact)
 - [ ] Create an API client (`src/lib/api.js`) using `VITE_API_URL` + `credentials: "include"`.
