@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 in progress (`INT-01`..`INT-15`); `PROD-FIX-06`/`07` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 in progress (`INT-01`..`INT-16`); `PROD-FIX-06`/`07` done.
 
 ## Status legend
 
@@ -23,12 +23,12 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 61 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 120 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 123 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) is **complete**. Phase 3 (Frontend Integration) is in progress: `INT-01`..`INT-15` done, `INT-16` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) is **complete**. Phase 3 (Frontend Integration) is in progress: `INT-01`..`INT-16` done, `INT-17` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -522,7 +522,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** none.
 - **Acceptance criteria:** active item is visually highlighted.
 - **Testing:** component test with router.
-- **Status:** `TODO`
+- **Status:** `DONE` — replaced the stringified `className` with a shared `navLinkClass` function, so the current section is highlighted; 3 router tests; commit `db72e1c`. Note: the sidebar's Logout still only navigates (session is not cleared) — tracked for `ADMIN-FE-*`.
 
 ### INT-17 — Add a frontend 404 route
 - **Priority:** P2
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**INT-16 — Fix admin sidebar active states.**
+**INT-17 — Add a frontend 404 route.**
 
-Why: it is the next Phase 3 item. `AdminSidebar` stringifies `NavLink`'s function-form `className`, so the active item is never highlighted.
+Why: it is the next Phase 3 item. Unknown URLs currently render nothing inside the user layout.
 
-**Definition of done:** the sidebar uses the function form correctly, the active route is visually highlighted, and a router-based component test proves it.
+**Definition of done:** a catch-all route renders a friendly not-found page with a link home, and a route test covers an unknown URL.
 
 ---
 
@@ -1052,5 +1052,5 @@ Why: it is the next Phase 3 item. `AdminSidebar` stringifies `NavLink`'s functio
 # Task index by priority
 
 - **P0:** INT-10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, INT-16/17/18, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, INT-17/18, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
