@@ -1,8 +1,8 @@
-import products from "@/data/products";
+import { useNewArrivals } from "@/hooks/useProducts";
 import Slider from "../Common/Slider";
 
 const NewArrivals = () => {
-  const newArrivals = products;
+  const { data: newArrivals = [], isPending, isError } = useNewArrivals();
 
   return (
     <section className=" my-10  lg:px-0">
@@ -12,22 +12,32 @@ const NewArrivals = () => {
           Discover the latest styles straight off the runway, freshly added to
           keep your wardrobe on the cutting edge of fashion.
         </p>
-
-        {/* scroll buttons */}
-        {/* <div className="absolute right-0 bottom-[-30px] flex space-x-2  ">
-          <button className="p-2 rounded border bg-white text-black ">
-            <FaAngleLeft className="h-6 w-6" />
-          </button>
-          <button className="p-2 rounded border bg-white text-black ">
-            <FaAngleRight className="h-6 w-6" />
-          </button>
-        </div> */}
       </div>
 
       {/* scrollable content */}
 
       <div className="container mx-auto w-full  ">
-        <Slider newArrivals={newArrivals} />
+        {isPending && (
+          <p role="status" className="text-center text-slate-600">
+            Loading new arrivals…
+          </p>
+        )}
+
+        {isError && (
+          <p role="alert" className="text-center text-red-500">
+            Unable to load new arrivals right now.
+          </p>
+        )}
+
+        {!isPending && !isError && newArrivals.length === 0 && (
+          <p className="text-center text-slate-600">
+            No new arrivals yet. Check back soon.
+          </p>
+        )}
+
+        {!isPending && !isError && newArrivals.length > 0 && (
+          <Slider newArrivals={newArrivals} />
+        )}
       </div>
 
       {/*  */}
