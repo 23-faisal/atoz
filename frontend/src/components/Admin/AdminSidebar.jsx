@@ -8,6 +8,15 @@ import {
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Button } from "../ui/button";
 
+// `NavLink` expects a function here; stringifying the function broke the
+// active-item highlight.
+const navLinkClass = ({ isActive }) =>
+  `py-3 px-4 rounded flex items-center space-x-2 ${
+    isActive
+      ? "bg-gray-700 text-white"
+      : "text-gray-300 hover:bg-gray-700 hover:text-white"
+  }`;
+
 const AdminSidebar = () => {
   const navigate = useNavigate();
   const handleLogout = () => {
@@ -25,44 +34,20 @@ const AdminSidebar = () => {
       {/* nav */}
 
       <nav className="flex flex-col space-y-2 ">
-        <NavLink
-          to="/admin/users"
-          className={`${({ isActive }) =>
-            isActive
-              ? "bg-gray-700 text-white py-3 px-4 rounded flex items-center space-x-2"
-              : "text-gray-300 hover:bg-gray-700 hover:text-white py-3 px-4 rounded flex items-center space-x-2"}`}
-        >
+        <NavLink to="/admin/users" className={navLinkClass}>
           <FaUser className="w-6 h-6 " />{" "}
           <span className="ml-4 text-xl ">Users</span>
         </NavLink>
-        <NavLink
-          to="/admin/products"
-          className={`${({ isActive }) =>
-            isActive
-              ? "bg-gray-700 text-white py-3 px-4 rounded flex items-center space-x-2"
-              : "text-gray-300 hover:bg-gray-700 hover:text-white py-3 px-4 rounded flex items-center space-x-2"}`}
-        >
+        <NavLink to="/admin/products" className={navLinkClass}>
           <FaBoxOpen className="w-6 h-6 " />{" "}
           <span className="ml-4 text-xl ">Products</span>
         </NavLink>
-        <NavLink
-          to="/admin/orders"
-          className={`${({ isActive }) =>
-            isActive
-              ? "bg-gray-700 text-white py-3 px-4 rounded flex items-center space-x-2"
-              : "text-gray-300 hover:bg-gray-700 hover:text-white py-3 px-4 rounded flex items-center space-x-2"}`}
-        >
+        <NavLink to="/admin/orders" className={navLinkClass}>
           <FaClipboardList className="w-6 h-6 " />{" "}
           <span className="ml-4 text-xl ">Orders</span>
         </NavLink>
 
-        <NavLink
-          to="/admin/shop"
-          className={`${({ isActive }) =>
-            isActive
-              ? "bg-gray-700 text-white py-3 px-4 rounded flex items-center space-x-2"
-              : "text-gray-300 hover:bg-gray-700 hover:text-white py-3 px-4 rounded flex items-center space-x-2"}`}
-        >
+        <NavLink to="/admin/shop" className={navLinkClass}>
           <FaStore className="w-6 h-6 " />{" "}
           <span className="ml-4 text-xl ">Shop</span>
         </NavLink>
