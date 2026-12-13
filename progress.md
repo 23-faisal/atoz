@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (26 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, in-memory MongoDB). **Frontend:** Vitest + Testing Library (2 smoke tests). |
+| Automated tests | **Backend:** Vitest + Supertest (33 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, in-memory MongoDB). **Frontend:** Vitest + Testing Library (2 smoke tests). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 1 — Backend Correctness. `PROD-FIX-01`..`PROD-FIX-03` and `ERR-01` complete; `AUTH-01` next.
+**Current phase:** Backend correctness and auth hardening. Correctness fixes and `AUTH-01` complete; `AUTH-02` next.
 
 ---
 
@@ -215,7 +215,7 @@ The backend and frontend are two disconnected applications that happen to live i
 | B13 | Low | `deleteProduct.controller.js` / others | Generic catch blocks discard the real error; no logging discipline. |
 | B14 | Low | Whole backend | No API docs and no input sanitization (NoSQL injection surface). A test harness and `.env.example` now exist. |
 
-> **Resolved since this audit:** B2 and B3 (product filter field names, `PROD-FIX-01`), B4 (single-product 404 double-send, `PROD-FIX-02`), B5 (similar-products 404 double-send, `PROD-FIX-03`), B6 (validation errors now 400, `ERR-01`), B9 (connect-before-listen, `DB-01`), B10 (CORS allowlist with credentials, `SEC-01`), and the missing test/env documentation in B14 (`TOOL-01`..`TOOL-03`, `DOC-01`..`DOC-03`). Findings B1, B7–B8, and B11–B13 remain open and are tracked in `TASKS.md`.
+> **Resolved since this audit:** B1 (cookie or Bearer auth, `AUTH-01`), B2 and B3 (product filter field names, `PROD-FIX-01`), B4 (single-product 404 double-send, `PROD-FIX-02`), B5 (similar-products 404 double-send, `PROD-FIX-03`), B6 (validation errors now 400, `ERR-01`), B9 (connect-before-listen, `DB-01`), B10 (CORS allowlist with credentials, `SEC-01`), and the missing test/env documentation in B14 (`TOOL-01`..`TOOL-03`, `DOC-01`..`DOC-03`). Findings B7–B8 and B11–B13 remain open and are tracked in `TASKS.md`.
 
 ### 6.6 Security gaps
 - No rate limiting / brute-force protection on login.
@@ -373,7 +373,7 @@ Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will
 - [ ] Set up CI.
 
 ### Phase 1 — Backend auth hardening (P0)
-- [ ] Make `auth.middleware` accept **either** the `token` cookie or a Bearer header.
+- [x] Make `auth.middleware` accept **either** the `token` cookie or a Bearer header.
 - [ ] Add `POST /api/users/logout` (clear cookie).
 - [ ] Add Zod schemas for register/login; normalize email.
 - [ ] Add auth/role guards for future admin endpoints.
@@ -500,7 +500,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Unify auth** (`AUTH-01`): read the `token` cookie in `auth.middleware`, then add logout (`AUTH-02`) and input validation (`AUTH-03`).
+1. **Add logout** (`AUTH-02`), then validate register/login input (`AUTH-03`); cookie auth (`AUTH-01`) is done.
 2. **Create the frontend API client + `authStore`**, then wire login/register/profile.
 3. **Wire product reads** (home, collection, details) and make filters/sort real.
 4. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
