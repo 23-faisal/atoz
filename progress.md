@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (49 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (47 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, login page). |
+| Automated tests | **Backend:** Vitest + Supertest (49 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (50 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, login/register pages). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-05` complete; `INT-06` (register page) next.
+**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-06` complete; `INT-07` (profile page) next.
 
 ---
 
@@ -382,7 +382,7 @@ Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will
 ### Phase 2 — Connect the storefront (P0, highest impact)
 - [x] Create an API client (`src/lib/api.js`) using `VITE_API_URL` + `credentials: "include"`.
 - [x] Add a Zustand `authStore` (user, login, register, logout, session bootstrap via `/profile`).
-- [ ] Replace `LoginPage` / `RegisterPage` mocks with real calls; align `username` → `name`.
+- [x] Replace `LoginPage` / `RegisterPage` mocks with real calls; align `username` → `name`.
 - [ ] Fetch products in `HomePage`, `CollectionPage`, `ProductDetails`, `NewArrivals`, `Slider`.
 - [ ] Wire search, filters, and sorting to `/api/products/all-products` query params.
 - [x] Fix B2/B3 filter field names and the B4/B5 missing `return`s.
@@ -500,7 +500,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Connect the register page** (`INT-06`), then profile (`INT-07`). The API client, TanStack Query, auth store, session bootstrap, route guards, and login page are done.
+1. **Connect the profile page** (`INT-07`), then move on to product reads (`INT-08`+). The API client, TanStack Query, auth store, session bootstrap, route guards, and login/register pages are done.
 2. **Wire product reads** (home, collection, details) and make filters/sort real.
 3. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 4. Only then build **orders → checkout → payments**.
