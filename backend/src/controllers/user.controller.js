@@ -171,5 +171,22 @@ const getUserProfile = async (req, res, next) => {
   }
 };
 
+// @desc    Logout user
+// @route   POST /api/users/logout
+// @access  Public
+
+const logoutUser = (req, res) => {
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: "User logged out successfully",
+  });
+};
+
 export default registerUser;
-export { loginUser, getUserProfile };
+export { loginUser, getUserProfile, logoutUser };

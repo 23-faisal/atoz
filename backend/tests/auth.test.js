@@ -120,3 +120,26 @@ describe("GET /api/users/profile authentication", () => {
     expect(response.body.message).toBe("Invalid or expired token");
   });
 });
+
+describe("POST /api/users/logout", () => {
+  it("clears the auth cookie and rejects the cleared session", async () => {
+    const agent = request.agent(app);
+
+    const loginResponse = await agent.post("/api/users/login").send({
+      email: "cookie@example.com",
+      password: "secret123",
+    });
+    expect(loginResponse.status).toBe(200);
+
+    const beforeLogout = await agent.get("/api/users/profile");
+    expect(beforeLogout.status).toBe(200);
+
+    const logoutResponse = await agent.post("/api/users/logout");
+    expect(logoutResponse.status).toBe(200);
+    expect(logoutResponse.body.success).toBe(true);
+    expect(logoutResponse.headers["set-cookie"][0]).toContain("token=;");
+
+    const afterLogout = await agent.get("/api/users/profile");
+    expect(afterLogout.status).toBe(401);
+  });
+});
