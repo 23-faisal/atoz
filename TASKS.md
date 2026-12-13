@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete — `AUTH-01`..`AUTH-05` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) in progress — `INT-01` done.
 
 ## Status legend
 
@@ -23,12 +23,12 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 49 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 2 smoke tests passing |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 14 tests passing (smoke + API client) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correctness fixes are done. Phase 2 (Auth) is **complete**: `AUTH-01`..`AUTH-05` done. Next up: Phase 3 (Frontend Integration) — `INT-01`. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correctness fixes are done. Phase 2 (Auth) is **complete**: `AUTH-01`..`AUTH-05` done. Phase 3 (Frontend Integration) is in progress: `INT-01` done, `INT-01A` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -362,7 +362,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** AUTH-01.
 - **Acceptance criteria:** one place configures base URL; errors are typed; no component calls `fetch` directly.
 - **Testing:** unit tests for success, non-2xx, and network failure.
-- **Status:** `TODO`
+- **Status:** `DONE` — `frontend/src/lib/api.js` centralizes `VITE_API_URL`, `credentials: "include"`, JSON/FormData bodies, query serialization, 204 handling, and an `ApiError` type; 12 unit tests cover success, query building, non-2xx, network failure, and abort; commit `3594b51`.
 
 ### INT-01A — Set up TanStack Query
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**INT-01 — Create the API client.**
+**INT-01A — Set up TanStack Query.**
 
-Why: it is the first Phase 3 item. Every frontend feature currently reads mock data; a single typed fetch wrapper (base URL from `VITE_API_URL`, `credentials: "include"`, JSON + error handling) is the foundation for wiring the real backend.
+Why: it is the next Phase 3 item. The API client can already talk to the backend, but pages need a single server-state layer with consistent caching, retries, and loading/error handling.
 
-**Definition of done:** `frontend/src/lib/api.js` is the only place that configures the base URL, components no longer call `fetch` directly, and unit tests cover success, non-2xx, and network failure.
+**Definition of done:** `@tanstack/react-query` is installed, one `QueryClient` is created with documented defaults, `QueryClientProvider` is mounted once in `main.jsx`, and a smoke test + build pass.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: it is the first Phase 3 item. Every frontend feature currently reads mock d
 
 # Task index by priority
 
-- **P0:** INT-01/02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P0:** INT-02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/06/07, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
