@@ -1,0 +1,168 @@
+# AtoZ
+
+AtoZ is a full-stack e-commerce application with a React storefront and an
+Express/MongoDB API. This repository contains two applications:
+
+| Directory  | Description                                   |
+| ---------- | --------------------------------------------- |
+| `backend/` | Express REST API, MongoDB models, JWT auth    |
+| `frontend/`| React + Vite storefront and admin UI          |
+
+## Tech stack
+
+- **Frontend:** React 19, Vite, React Router, Tailwind CSS, Zustand, TanStack Query
+- **Backend:** Node.js, Express, MongoDB, Mongoose, JWT, Zod
+- **Payments:** SSLCommerz (planned)
+- **Images:** Cloudinary (planned)
+
+## Prerequisites
+
+- Node.js 20 or newer (developed on Node 26)
+- npm 10 or newer
+- A MongoDB instance (local `mongod` or a MongoDB Atlas connection string)
+
+## Repository layout
+
+```
+atoz/
+├── backend/
+│   ├── src/
+│   │   ├── app.js              # Express app (middleware + routes)
+│   │   ├── index.js            # Server entry point
+│   │   ├── server.js           # Connect-then-listen bootstrap
+│   │   ├── config/             # Environment + database setup
+│   │   ├── controllers/        # Request handlers
+│   │   ├── middlewares/        # Auth and role checks
+│   │   ├── models/             # Mongoose schemas
+│   │   ├── routes/             # API route definitions
+│   │   └── utils/              # Shared helpers
+│   └── tests/                  # Vitest + Supertest tests
+├── frontend/
+│   └── src/
+│       ├── components/         # Reusable UI components
+│       ├── pages/              # Route-level pages
+│       ├── hooks/              # Shared hooks
+│       ├── lib/                # Utilities and API client (in progress)
+│       ├── store/              # Zustand stores (in progress)
+│       └── test/               # Vitest + Testing Library tests
+└── README.md
+```
+
+## Backend setup
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+# Edit .env with your MongoDB URI and a strong JWT secret
+npm run dev
+```
+
+The API listens on `http://localhost:3000` by default. The server connects to
+MongoDB **before** it starts accepting requests; if the connection fails the
+process exits with a non-zero status.
+
+### Backend environment variables
+
+| Variable      | Required | Description                                                        |
+| ------------- | -------- | ------------------------------------------------------------------ |
+| `NODE_ENV`    | No       | `development`, `test`, or `production`. Defaults to development.   |
+| `PORT`        | No       | HTTP port. Defaults to `3000`.                                     |
+| `CLIENT_URL`  | No       | Comma-separated CORS allowlist. Defaults to `http://localhost:5173`.|
+| `MONGO_URI`   | Yes      | MongoDB connection string.                                         |
+| `JWT_SECRET`  | Yes      | Secret used to sign and verify JWTs.                               |
+| `SALT_ROUNDS` | Yes      | bcrypt salt rounds used when hashing passwords.                    |
+
+Never commit the real `.env` file. Commit only `.env.example`.
+
+### Backend scripts
+
+| Command         | Description                              |
+| --------------- | ---------------------------------------- |
+| `npm run dev`   | Start with nodemon and auto-reload       |
+| `npm start`     | Start the server                         |
+| `npm test`      | Run the Vitest + Supertest suite         |
+| `npm run test:watch` | Run tests in watch mode             |
+| `npm run lint`  | Run ESLint                               |
+
+## Frontend setup
+
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Vite serves the app on `http://localhost:5173` by default. The backend CORS
+allowlist (`CLIENT_URL`) must include this origin.
+
+### Frontend environment variables
+
+| Variable       | Required | Description                                      |
+| -------------- | -------- | ------------------------------------------------ |
+| `VITE_API_URL` | Yes      | Base URL of the backend API, e.g. `http://localhost:3000/api`. The shared API client (planned in `INT-01`) consumes this value. |
+
+### Frontend scripts
+
+| Command         | Description                                  |
+| --------------- | -------------------------------------------- |
+| `npm run dev`   | Start the Vite development server            |
+| `npm run build` | Create a production build in `dist/`         |
+| `npm run preview` | Preview the production build              |
+| `npm test`      | Run the Vitest + Testing Library suite       |
+| `npm run test:watch` | Run tests in watch mode                 |
+| `npm run lint`  | Run ESLint                                   |
+
+## API overview
+
+All routes are prefixed with `/api`.
+
+| Method | Route                          | Access | Description                    |
+| ------ | ------------------------------ | ------ | ------------------------------ |
+| GET    | `/`                            | Public | Health message                 |
+| POST   | `/api/users/register`          | Public | Register a user                |
+| POST   | `/api/users/login`             | Public | Log in and receive a JWT cookie|
+| GET    | `/api/users/profile`           | Auth   | Current user profile           |
+| GET    | `/api/products/all-products`   | Public | List products                  |
+| GET    | `/api/products/best-seller`    | Public | Best-selling products          |
+| GET    | `/api/products/new-arrivals`   | Public | New arrivals                   |
+| GET    | `/api/products/similar-product/:id` | Public | Similar products         |
+| GET    | `/api/products/:id`            | Public | Single product                 |
+| POST   | `/api/products/create-product` | Admin  | Create a product               |
+| PUT    | `/api/products/edit-product/:id` | Admin | Update a product              |
+| DELETE | `/api/products/delete-product/:id` | Admin | Delete a product            |
+
+Authentication accepts an `Authorization: Bearer <token>` header. Cookie-based
+auth is planned.
+
+## Testing
+
+Both applications use Vitest.
+
+```bash
+cd backend && npm test && npm run lint
+cd frontend && npm test && npm run lint && npm run build
+```
+
+The backend suite currently covers the app smoke routes, CORS policy, and the
+connect-before-listen bootstrap. The frontend suite covers a component smoke
+test. Database-backed integration tests will be added as features are built.
+
+## Project status
+
+The backend has working authentication and product read/write APIs. The
+frontend is still largely backed by local mock data; connecting it to the API
+is in progress. Orders, payments, reviews, wishlists, coupons, and admin APIs
+are planned.
+
+See `progress.md` for the current audit and `TASKS.md` for the prioritized
+roadmap. Development rules are documented in `AGENTS.md`.
+
+## Known limitations
+
+- The frontend does not call the API yet; storefront data is mocked.
+- There are no order, payment, review, wishlist, coupon, or admin APIs yet.
+- Automated CI is not configured yet.
+- Some dependencies have open security advisories; upgrades are tracked in
+  `TASKS.md` (`SEC-03`).
