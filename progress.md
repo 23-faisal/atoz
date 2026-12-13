@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (2 smoke tests). **Frontend:** Vitest + Testing Library (2 smoke tests). |
+| Automated tests | **Backend:** Vitest + Supertest (7 tests: smoke, CORS, bootstrap). **Frontend:** Vitest + Testing Library (2 smoke tests). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
-| Documentation | Frontend README is the default Vite template; no root README, no API docs, no `.env.example` |
+| Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 0 — Tooling & safety. `TOOL-01`, `TOOL-02`, `TOOL-03` complete; `DOC-01` next.
+**Current phase:** Phase 0 — Tooling & safety, P0 complete. Next: Phase 1 — Backend Correctness (`PROD-FIX-01`).
 
 ---
 
@@ -82,7 +82,7 @@ atoz/
         └── assets/
 ```
 
-There is **no root README**, **no `docker-compose`**, **no CI config**, and **no `.env.example`**. Both apps now have test harnesses (backend: Vitest + Supertest; frontend: Vitest + Testing Library).
+There is **no `docker-compose`** and **no CI config** yet. A root `README.md`, `backend/.env.example`, and `frontend/.env.example` now exist, and both apps have test harnesses (backend: Vitest + Supertest; frontend: Vitest + Testing Library).
 
 ---
 
@@ -101,7 +101,7 @@ There is **no root README**, **no `docker-compose`**, **no CI config**, and **no
 | Config | `dotenv ^16.4.7` |
 | Dev | `nodemon` |
 
-Scripts: `npm start` → `node src/index.js`, `npm run dev` → `nodemon src/index.js`.
+Scripts: `npm start` → `node src/index.js`, `npm run dev` → `nodemon src/index.js`, `npm test` → `vitest run`, `npm run lint` → `eslint .`.
 
 ### Frontend (`frontend/package.json`)
 
@@ -213,17 +213,19 @@ The backend and frontend are two disconnected applications that happen to live i
 | B11 | Medium | `auth.middleware.js:37-42` | Returns **403** for a missing/invalid user, 403 for all auth errors (401 is more correct). |
 | B12 | Low | `getAllProduct.controller.js:98-100` | No pagination (`page`/`skip`); only `limit`, so catalogs cannot scale. |
 | B13 | Low | `deleteProduct.controller.js` / others | Generic catch blocks discard the real error; no logging discipline. |
-| B14 | Low | Whole backend | No tests, no `.env.example`, no API docs, no input sanitization (NoSQL injection surface). |
+| B14 | Low | Whole backend | No API docs and no input sanitization (NoSQL injection surface). A test harness and `.env.example` now exist. |
+
+> **Resolved since this audit:** B9 (connect-before-listen, `DB-01`), B10 (CORS allowlist with credentials, `SEC-01`), and the missing test/env documentation in B14 (`TOOL-01`..`TOOL-03`, `DOC-01`..`DOC-03`). Findings B1–B8 and B11–B13 remain open and are tracked in `TASKS.md`.
 
 ### 6.6 Security gaps
 - No rate limiting / brute-force protection on login.
 - No helmet / secure headers.
-- CORS open to all origins.
+- CORS is now restricted to the `CLIENT_URL` allowlist (resolved).
 - No password reset / email verification.
 - JWT has no refresh/rotation strategy; 36h fixed lifetime.
 - No role-based checks beyond `isAdmin`; no ownership checks needed yet.
 - `product.user` can be overwritten by any admin on edit.
-- `.env` is gitignored (good) but **no committed template**, so setup is undocumented.
+- `.env` is gitignored (good); committed `.env.example` templates now document required variables.
 
 ---
 
@@ -359,14 +361,15 @@ Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will
 
 ## 10. Prioritized Roadmap
 
-### Phase 0 — Foundations & hygiene (P0)
-- [ ] Add root `README.md` with setup/run instructions for both apps.
-- [ ] Commit `backend/.env.example` and `frontend/.env.example`.
-- [ ] Fix CORS to a configurable origin with `credentials: true`.
-- [ ] Connect DB **before** `app.listen`.
+### Phase 0 — Foundations & hygiene (P0) — **complete except P1 hardening**
+- [x] Add root `README.md` with setup/run instructions for both apps.
+- [x] Commit `backend/.env.example` and `frontend/.env.example`.
+- [x] Fix CORS to a configurable origin with `credentials: true`.
+- [x] Connect DB **before** `app.listen`.
 - [ ] Standardize error responses; map Zod errors to `400`.
 - [ ] Add `helmet`, `express-rate-limit`, and request logging.
-- [ ] Add `npm run lint` / basic test scripts; set up CI.
+- [x] Add `npm run lint` and test scripts for both apps.
+- [ ] Set up CI.
 
 ### Phase 1 — Backend auth hardening (P0)
 - [ ] Make `auth.middleware` accept **either** the `token` cookie or a Bearer header.
@@ -496,13 +499,13 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Fix backend correctness bugs** B2–B5 (filter field names + missing `return`s) — small, high-impact.
-2. **Unify auth**: read cookie in `auth.middleware`, add logout, fix CORS credentials.
+1. **Fix backend correctness bugs** B2–B5 (filter field names + missing `return`s) — small, high-impact. Start with `PROD-FIX-01`.
+2. **Unify auth**: read the cookie in `auth.middleware`, add logout, and finish the credentialed CORS flow.
 3. **Create the frontend API client + `authStore`**, then wire login/register/profile.
 4. **Wire product reads** (home, collection, details) and make filters/sort real.
 5. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 6. Only then build **orders → checkout → payments**.
-7. Add `.env.example`, root README, and a first test suite alongside the above.
+7. Phase 0 tooling/documentation is done; P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) can land alongside the above.
 
 ---
 
@@ -510,6 +513,8 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ```
 src/index.js
+src/server.js
+src/app.js
 src/config/connectDB.js
 src/controllers/user.controller.js
 src/controllers/products/{createNewProduct,deleteProduct,editProduct,getAllProduct,getBestSellerProduct,getSimilarProduct,newArrivalsProduct,singleProduct}.controller.js
