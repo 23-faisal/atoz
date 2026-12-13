@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 in progress (`INT-01`..`INT-07`); `PROD-FIX-06` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 in progress (`INT-01`..`INT-08`); `PROD-FIX-06` done.
 
 ## Status legend
 
@@ -23,12 +23,12 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 54 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 53 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 71 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile, product queries, home page) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06` done; `PROD-FIX-04`/`05`/`07`/`08` remain. Phase 2 (Auth) is **complete**. Phase 3 (Frontend Integration) is in progress: `INT-01`..`INT-07` done, `INT-08` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06` done; `PROD-FIX-04`/`05`/`07`/`08` remain. Phase 2 (Auth) is **complete**. Phase 3 (Frontend Integration) is in progress: `INT-01`..`INT-08` done, `PROD-FIX-07` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -442,7 +442,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** INT-01, PROD-FIX-06.
 - **Acceptance criteria:** home shows real products; loading/empty/error states handled.
 - **Testing:** component tests with mocked API.
-- **Status:** `TODO`
+- **Status:** `DONE` — added `src/api/products.js`, `src/hooks/useProducts.js` (TanStack Query with response normalisation), and rewired `HomePage`/`NewArrivals` to real endpoints with loading/error/empty states; `Slider`/`ProductGrid` tolerate missing images and real discounts; 18 new tests (API calls, hooks, section states, home page); commit `51f41d0`.
 
 ### INT-09 — Connect collection, filters, and sorting
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**INT-08 — Connect home page product reads.**
+**PROD-FIX-07 — Add pagination and cap `limit`.**
 
-Why: it is the next Phase 3 item, and its blocker (`PROD-FIX-06`) is now resolved. The home page still renders `src/data/products.js`.
+Why: `INT-09` (catalog filtering/sorting) depends on it. `GET /api/products/all-products` currently has an unbounded `limit` and returns no pagination metadata, so the catalog cannot page safely.
 
-**Definition of done:** the home page, new arrivals, featured collection, and slider read published products through TanStack Query; loading, empty, and error states render; component tests mock the API.
+**Definition of done:** `page`/`pageSize` are supported with safe defaults, `pageSize` is capped, responses include `total`, `page`, `pageSize`, and `totalPages`, and tests cover defaults, a custom page, and an oversized `limit`.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: it is the next Phase 3 item, and its blocker (`PROD-FIX-06`) is now resolve
 
 # Task index by priority
 
-- **P0:** INT-08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P0:** INT-09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/07/08, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
