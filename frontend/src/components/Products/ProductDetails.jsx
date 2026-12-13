@@ -3,6 +3,9 @@ import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
 import ProductGrid from "./ProductGrid";
+import Loader from "@/components/Common/Loader";
+import ErrorState from "@/components/Common/ErrorState";
+import EmptyState from "@/components/Common/EmptyState";
 import { useProduct, useSimilarProducts } from "@/hooks/useProducts";
 
 const ProductDetails = () => {
@@ -70,7 +73,7 @@ const ProductDetails = () => {
       {similarProducts.length > 0 ? (
         <ProductGrid products={similarProducts} />
       ) : (
-        <p className="text-center text-lg">No similar products available</p>
+        <EmptyState message="No similar products available" />
       )}
     </div>
   );
@@ -78,9 +81,7 @@ const ProductDetails = () => {
   if (isPending) {
     return (
       <div className="container mx-auto mt-10">
-        <p role="status" className="text-center text-slate-600">
-          Loading product…
-        </p>
+        <Loader message="Loading product…" />
       </div>
     );
   }
@@ -91,23 +92,14 @@ const ProductDetails = () => {
     return (
       <div className="container mx-auto mt-10">
         {isError && (
-          <div role="alert" className="text-center">
-            <p className="text-xl font-semibold">
-              {notFound
+          <ErrorState
+            message={
+              notFound
                 ? "Sorry, no product available"
-                : "Unable to load this product right now."}
-            </p>
-
-            {!notFound && (
-              <Button
-                variant="outline"
-                className="mt-4"
-                onClick={() => refetch()}
-              >
-                Try again
-              </Button>
-            )}
-          </div>
+                : "Unable to load this product right now."
+            }
+            onRetry={notFound ? undefined : () => refetch()}
+          />
         )}
 
         {similarSection("Products you may like")}

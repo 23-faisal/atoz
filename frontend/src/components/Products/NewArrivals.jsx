@@ -1,4 +1,7 @@
 import { useNewArrivals } from "@/hooks/useProducts";
+import Loader from "@/components/Common/Loader";
+import ErrorState from "@/components/Common/ErrorState";
+import EmptyState from "@/components/Common/EmptyState";
 import Slider from "../Common/Slider";
 
 const NewArrivals = () => {
@@ -17,22 +20,12 @@ const NewArrivals = () => {
       {/* scrollable content */}
 
       <div className="container mx-auto w-full  ">
-        {isPending && (
-          <p role="status" className="text-center text-slate-600">
-            Loading new arrivals…
-          </p>
-        )}
+        {isPending && <Loader message="Loading new arrivals…" />}
 
-        {isError && (
-          <p role="alert" className="text-center text-red-500">
-            Unable to load new arrivals right now.
-          </p>
-        )}
+        {isError && <ErrorState message="Unable to load new arrivals right now." />}
 
         {!isPending && !isError && newArrivals.length === 0 && (
-          <p className="text-center text-slate-600">
-            No new arrivals yet. Check back soon.
-          </p>
+          <EmptyState message="No new arrivals yet. Check back soon." />
         )}
 
         {!isPending && !isError && newArrivals.length > 0 && (

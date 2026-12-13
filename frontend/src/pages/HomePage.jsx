@@ -1,4 +1,7 @@
 import Hero from "@/components/Layout/Hero";
+import ErrorState from "@/components/Common/ErrorState";
+import EmptyState from "@/components/Common/EmptyState";
+import Loader from "@/components/Common/Loader";
 import FeaturedCollection from "@/components/Products/FeaturedCollection";
 import FeatureSection from "@/components/Products/FeatureSection";
 import GenderBasedCollection from "@/components/Products/GenderBasedCollection";
@@ -27,23 +30,20 @@ const HomePage = () => {
         </h1>
 
         {bestSellersQuery.isPending && (
-          <p role="status" className="text-center text-slate-600">
-            Loading best sellers…
-          </p>
+          <Loader message="Loading best sellers…" />
         )}
 
         {bestSellersQuery.isError && (
-          <p role="alert" className="text-center text-red-500">
-            Unable to load best sellers right now.
-          </p>
+          <ErrorState
+            message="Unable to load best sellers right now."
+            onRetry={() => bestSellersQuery.refetch()}
+          />
         )}
 
         {!bestSellersQuery.isPending &&
           !bestSellersQuery.isError &&
           bestSellers.length === 0 && (
-            <p className="text-center text-slate-600">
-              No best sellers yet. Check back soon.
-            </p>
+            <EmptyState message="No best sellers yet. Check back soon." />
           )}
 
         {!bestSellersQuery.isPending &&
@@ -57,23 +57,20 @@ const HomePage = () => {
         </h2>
 
         {womenProductsQuery.isPending && (
-          <p role="status" className="text-center text-slate-600">
-            Loading women&apos;s products…
-          </p>
+          <Loader message="Loading women&apos;s products…" />
         )}
 
         {womenProductsQuery.isError && (
-          <p role="alert" className="text-center text-red-500">
-            Unable to load women&apos;s products right now.
-          </p>
+          <ErrorState
+            message="Unable to load women&apos;s products right now."
+            onRetry={() => womenProductsQuery.refetch()}
+          />
         )}
 
         {!womenProductsQuery.isPending &&
           !womenProductsQuery.isError &&
           womenProducts.length === 0 && (
-            <p className="text-center text-slate-600">
-              No products to show yet.
-            </p>
+            <EmptyState message="No products to show yet." />
           )}
 
         {!womenProductsQuery.isPending &&

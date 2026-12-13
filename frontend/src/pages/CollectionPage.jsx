@@ -3,7 +3,9 @@ import { useParams, useSearchParams } from "react-router-dom";
 import SortOptions from "@/components/Products/SortOptions";
 import ProductGrid from "@/components/Products/ProductGrid";
 import FilterSidebar from "@/components/Products/FilterSidebar";
-import { Button } from "@/components/ui/button";
+import ErrorState from "@/components/Common/ErrorState";
+import EmptyState from "@/components/Common/EmptyState";
+import Loader from "@/components/Common/Loader";
 import { useProducts } from "@/hooks/useProducts";
 import { buildProductQuery } from "@/lib/productQuery";
 
@@ -44,27 +46,17 @@ const CollectionPage = () => {
 
         {/* Product Grid */}
 
-        {isPending && (
-          <p role="status" className="text-center text-slate-600 my-10">
-            Loading products…
-          </p>
-        )}
+        {isPending && <Loader message="Loading products…" />}
 
         {isError && (
-          <div role="alert" className="text-center my-10">
-            <p className="text-red-500 mb-4">
-              Unable to load products right now.
-            </p>
-            <Button variant="outline" onClick={() => refetch()}>
-              Try again
-            </Button>
-          </div>
+          <ErrorState
+            message="Unable to load products right now."
+            onRetry={() => refetch()}
+          />
         )}
 
         {!isPending && !isError && products.length === 0 && (
-          <p className="text-center text-slate-600 my-10">
-            No products match these filters.
-          </p>
+          <EmptyState message="No products match these filters." />
         )}
 
         {!isPending && !isError && products.length > 0 && (
