@@ -18,7 +18,7 @@ const GenderBasedCollection = () => {
               Women's Collection
             </h2>
             <Link
-              to="/collection/all?gender=women"
+              to="/collections/all?gender=Women"
               className="text-slate-900 underline "
             >
               Shop Now
@@ -39,7 +39,7 @@ const GenderBasedCollection = () => {
               Men's Collection
             </h2>
             <Link
-              to="/collection/all?gender=men"
+              to="/collections/all?gender=Men"
               className="text-slate-900 underline "
             >
               Shop Now

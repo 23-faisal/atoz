@@ -8,6 +8,13 @@ import {
 } from "@/components/ui/select";
 import { useSearchParams } from "react-router-dom";
 
+// Labels must match the backend sort direction (see getAllProduct.controller.js).
+const SORT_OPTIONS = [
+  { value: "default", label: "Default" },
+  { value: "priceAsc", label: "Price: Low To High" },
+  { value: "priceDesc", label: "Price: High To Low" },
+];
+
 const SortOptions = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -16,9 +23,17 @@ const SortOptions = () => {
 
   const handleSortChange = (value) => {
     const newParams = new URLSearchParams(searchParams);
-    newParams.set("sort", value); // Update the 'sort' param
-    setSearchParams(newParams); // Update the URL
-    console.log("Selected sort option:", value);
+
+    if (value === "default") {
+      newParams.delete("sort");
+    } else {
+      newParams.set("sort", value);
+    }
+
+    // A new sort order invalidates the current page.
+    newParams.delete("page");
+
+    setSearchParams(newParams, { replace: true });
   };
 
   return (
@@ -29,9 +44,11 @@ const SortOptions = () => {
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
-            <SelectItem value="default">Default</SelectItem>
-            <SelectItem value="priceAsc">Price: High To Low</SelectItem>
-            <SelectItem value="priceDesc">Price: Low To High</SelectItem>
+            {SORT_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
           </SelectGroup>
         </SelectContent>
       </Select>

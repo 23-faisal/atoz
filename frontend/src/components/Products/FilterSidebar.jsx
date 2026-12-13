@@ -1,12 +1,12 @@
 import React, { useEffect, useState, useMemo, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { FaFilter } from "react-icons/fa";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
+import { MAX_PRICE } from "@/lib/productQuery";
 
 const FilterSidebar = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const sidebarRef = useRef(null);
   const backdropRef = useRef(null); // To handle backdrop click
@@ -19,7 +19,7 @@ const FilterSidebar = () => {
     material: [],
     brand: [],
     minPrice: 0,
-    maxPrice: 100,
+    maxPrice: MAX_PRICE,
   });
 
   const categories = useMemo(() => ["Top Wear", "Bottom Wear"], []);
@@ -31,7 +31,10 @@ const FilterSidebar = () => {
   // Close the sidebar when clicking outside of it or on the backdrop
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (sidebarRef.current && !sidebarRef.current.contains(event.target) && !backdropRef.current.contains(event.target)) {
+      const clickedInsideSidebar = sidebarRef.current?.contains(event.target);
+      const clickedOnBackdrop = backdropRef.current?.contains(event.target);
+
+      if (!clickedInsideSidebar && !clickedOnBackdrop) {
         setOpen(false); // Close sidebar if the click is outside
       }
     };
@@ -44,40 +47,59 @@ const FilterSidebar = () => {
   const handleFilterChange = (e) => {
     const { name, value, checked, type } = e.target;
 
-    setFilters((prev) => {
-      let newFilters = { ...prev };
+    const newFilters = { ...filters };
 
-      if (name === "color") {
-        // Toggle color selection
-        newFilters.color = newFilters.color === value ? "" : value;
-      } else if (type === "checkbox") {
-        // Handle checkbox selection (size, material, brand)
-        newFilters[name] = checked
-          ? [...(newFilters[name] || []), value]
-          : newFilters[name].filter((item) => item !== value);
-      } else {
-        // Handle radio buttons and other inputs
-        newFilters[name] = value;
-      }
+    if (name === "color") {
+      // Toggle color selection
+      newFilters.color = newFilters.color === value ? "" : value;
+    } else if (type === "checkbox") {
+      // Handle checkbox selection (size, material, brand)
+      newFilters[name] = checked
+        ? [...(newFilters[name] || []), value]
+        : (newFilters[name] || []).filter((item) => item !== value);
+    } else {
+      // Handle radio buttons and other inputs
+      newFilters[name] = value;
+    }
 
-      updateURLParams(newFilters);
-      return newFilters;
-    });
+    setFilters(newFilters);
+    updateURLParams(newFilters);
   };
 
   const updateURLParams = (newFilters) => {
-    const params = new URLSearchParams();
+    // Keep unrelated params (such as `sort`) so the URL stays shareable.
+    const params = new URLSearchParams(searchParams);
 
-    Object.keys(newFilters).forEach((key) => {
-      if (Array.isArray(newFilters[key]) && newFilters[key].length > 0) {
-        params.set(key, newFilters[key].join(","));
-      } else if (newFilters[key]) {
+    ["category", "gender", "color"].forEach((key) => {
+      if (newFilters[key]) {
         params.set(key, newFilters[key]);
+      } else {
+        params.delete(key);
       }
     });
 
-    setSearchParams(params);
-    navigate(`?${params.toString()}`);
+    ["size", "material", "brand"].forEach((key) => {
+      const values = newFilters[key] || [];
+
+      if (values.length > 0) {
+        params.set(key, values.join(","));
+      } else {
+        params.delete(key);
+      }
+    });
+
+    const maxPrice = Number(newFilters.maxPrice);
+
+    if (Number.isFinite(maxPrice) && maxPrice > 0 && maxPrice < MAX_PRICE) {
+      params.set("maxPrice", String(maxPrice));
+    } else {
+      params.delete("maxPrice");
+    }
+
+    // Any filter change invalidates the current page.
+    params.delete("page");
+
+    setSearchParams(params, { replace: true });
   };
 
   useEffect(() => {
@@ -91,7 +113,7 @@ const FilterSidebar = () => {
       material: params.material ? params.material.split(",") : [],
       brand: params.brand ? params.brand.split(",") : [],
       minPrice: params.minPrice ? Number(params.minPrice) : 0,
-      maxPrice: params.maxPrice ? Number(params.maxPrice) : 100,
+      maxPrice: params.maxPrice ? Number(params.maxPrice) : MAX_PRICE,
     });
   }, [searchParams]);
 
@@ -226,7 +248,8 @@ const FilterSidebar = () => {
               type="range"
               name="maxPrice"
               min={0}
-              max={100}
+              max={MAX_PRICE}
+              step={100}
               value={filters.maxPrice}
               onChange={handleFilterChange}
               className="w-full h-2 bg-gray-300 rounded-lg appearance-none cursor-pointer"
@@ -234,7 +257,7 @@ const FilterSidebar = () => {
             <div className="flex justify-between text-slate-600 mt-2">
               <span>$0</span>
               <span>${filters.maxPrice}</span>
-              <span>$100</span>
+              <span>${MAX_PRICE}</span>
             </div>
           </div>
         </div>
