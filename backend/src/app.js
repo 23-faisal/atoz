@@ -53,11 +53,18 @@ app.use((req, res, next) => {
 app.use((err, req, res, _next) => {
   const statusCode = err.statusCode || 500;
   const message = err.message || "Internal Server Error";
-  res.status(statusCode).json({
+  const payload = {
     success: false,
     message,
-    stack: process.env.NODE_ENV === "production" ? null : err.stack,
-  });
+  };
+
+  if (err.details) {
+    payload.details = err.details;
+  }
+
+  payload.stack = process.env.NODE_ENV === "production" ? null : err.stack;
+
+  res.status(statusCode).json(payload);
 });
 
 export default app;

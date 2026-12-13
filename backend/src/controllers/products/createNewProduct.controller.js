@@ -1,5 +1,5 @@
 import Product from "../../models/product.model.js";
-import errorHandler from "../../utils/errorHandler.js";
+import { normalizeError } from "../../utils/errorHandler.js";
 import productSchema from "../../validator/productSchema.validator.js";
 
 const createNewProduct = async (req, res, next) => {
@@ -20,12 +20,7 @@ const createNewProduct = async (req, res, next) => {
       product: newProduct,
     });
   } catch (error) {
-    next(
-      errorHandler(
-        error.statusCode || 500,
-        error.message || "Internal Server Error"
-      )
-    );
+    next(normalizeError(error));
   }
 };
 

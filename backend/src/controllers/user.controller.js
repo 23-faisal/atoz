@@ -2,7 +2,7 @@ import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import "dotenv/config";
 import jwt from "jsonwebtoken";
-import errorHandler from "../utils/errorHandler.js";
+import { normalizeError } from "../utils/errorHandler.js";
 
 // @desc    Register user
 // @route   POST /api/users/register
@@ -71,7 +71,7 @@ const registerUser = async (req, res, next) => {
         token,
       });
   } catch (error) {
-    next(errorHandler(error.statusCode, error.message));
+    next(normalizeError(error));
   }
 };
 
@@ -139,7 +139,7 @@ const loginUser = async (req, res, next) => {
         token,
       });
   } catch (error) {
-    next(errorHandler(error.statusCode, error.message));
+    next(normalizeError(error));
   }
 };
 
@@ -167,7 +167,7 @@ const getUserProfile = async (req, res, next) => {
       },
     });
   } catch (error) {
-    next(errorHandler(error.statusCode, error.message));
+    next(normalizeError(error));
   }
 };
 

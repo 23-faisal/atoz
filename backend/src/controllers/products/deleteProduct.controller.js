@@ -1,5 +1,5 @@
 import Product from "../../models/product.model.js";
-import errorHandler from "../../utils/errorHandler.js";
+import { normalizeError } from "../../utils/errorHandler.js";
 
 const deleteProduct = async (req, res, next) => {
   try {
@@ -30,7 +30,7 @@ const deleteProduct = async (req, res, next) => {
       message: "Product deleted successfully",
     });
   } catch (error) {
-    next(errorHandler(500, "Internal Server Error"));
+    next(normalizeError(error));
   }
 };
 

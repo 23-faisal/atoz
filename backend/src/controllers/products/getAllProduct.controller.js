@@ -1,5 +1,5 @@
 import Product from "../../models/product.model.js";
-import errorHandler from "../../utils/errorHandler.js";
+import { normalizeError } from "../../utils/errorHandler.js";
 
 // @desc    Get all products
 // @route   GET /api/v1/products
@@ -106,12 +106,7 @@ const getAllProducts = async (req, res, next) => {
       products,
     });
   } catch (error) {
-    next(
-      errorHandler(
-        error.statusCode || 500,
-        error.message || "Internal Server Error"
-      )
-    );
+    next(normalizeError(error));
   }
 };
 

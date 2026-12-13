@@ -1,5 +1,5 @@
 import Product from "../../models/product.model.js";
-import errorHandler from "../../utils/errorHandler.js";
+import errorHandler, { normalizeError } from "../../utils/errorHandler.js";
 
 const getBestSellerProduct = async (req, res, next) => {
   try {
@@ -17,12 +17,7 @@ const getBestSellerProduct = async (req, res, next) => {
       bestSellerProduct,
     });
   } catch (error) {
-    next(
-      errorHandler(
-        error.statusCode || 500,
-        error.message || "Internal server error"
-      )
-    );
+    next(normalizeError(error));
   }
 };
 

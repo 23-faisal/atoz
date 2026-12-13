@@ -1,4 +1,4 @@
-import errorHandler from "../../utils/errorHandler.js";
+import { normalizeError } from "../../utils/errorHandler.js";
 import Product from "../../models/product.model.js";
 
 const getNewArrivalsProduct = async (req, res, next) => {
@@ -22,12 +22,7 @@ const getNewArrivalsProduct = async (req, res, next) => {
       newArrivals,
     });
   } catch (error) {
-    next(
-      errorHandler(
-        error.statusCode || 500,
-        error.message || "Internal server error"
-      )
-    );
+    next(normalizeError(error));
   }
 };
 

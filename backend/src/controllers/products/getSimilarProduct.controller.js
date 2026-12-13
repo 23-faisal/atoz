@@ -1,5 +1,5 @@
 import Product from "../../models/product.model.js";
-import errorHandler from "../../utils/errorHandler.js";
+import { normalizeError } from "../../utils/errorHandler.js";
 
 const getSimilarProduct = async (req, res, next) => {
   const { id } = req.params;
@@ -25,12 +25,7 @@ const getSimilarProduct = async (req, res, next) => {
       similarProduct,
     });
   } catch (error) {
-    next(
-      errorHandler(
-        error.statusCode || 500,
-        error.message || "Internal server error"
-      )
-    );
+    next(normalizeError(error));
   }
 };
 

@@ -1,10 +1,14 @@
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
+
+process.env.JWT_SECRET = "test-jwt-secret";
+process.env.SALT_ROUNDS = "4";
 
 // Use the locally cached MongoDB binary when available so tests run offline.
 const mongoVersion = process.env.MONGOMS_VERSION || "8.2.6";
@@ -18,6 +22,8 @@ const cachedBinary = path.join(
 let app;
 let mongo;
 let Product;
+let User;
+let adminToken;
 
 const ownerId = new mongoose.Types.ObjectId();
 
@@ -82,6 +88,19 @@ beforeAll(async () => {
 
   ({ default: app } = await import("../src/app.js"));
   ({ default: Product } = await import("../src/models/product.model.js"));
+  ({ default: User } = await import("../src/models/user.model.js"));
+
+  const admin = await User.create({
+    name: "Test Admin",
+    email: "admin@atoz.com",
+    password: "hashed-password",
+    role: "admin",
+  });
+  adminToken = jwt.sign(
+    { _id: admin._id, role: admin.role },
+    process.env.JWT_SECRET,
+    { expiresIn: "1h" }
+  );
 }, 120000);
 
 afterAll(async () => {
@@ -253,5 +272,80 @@ describe("GET /api/products/similar-product/:id", () => {
       success: false,
       message: "Product not found",
     });
+  });
+});
+
+describe("Error handling", () => {
+  it("returns 400 with field details for an invalid product payload", async () => {
+    const response = await request(app)
+      .post("/api/products/create-product")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ name: "Incomplete product" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toBe("Validation failed");
+    expect(Array.isArray(response.body.details)).toBe(true);
+    expect(response.body.details.map((detail) => detail.field)).toEqual(
+      expect.arrayContaining([
+        "description",
+        "price",
+        "countInStock",
+        "category",
+        "sku",
+        "sizes",
+        "colors",
+        "collections",
+        "images",
+      ])
+    );
+  });
+
+  it.each([
+    [
+      "an invalid email",
+      { name: "Bad Email", email: "not-an-email", password: "secret123" },
+      "Validation failed",
+      "email",
+    ],
+    [
+      "missing required fields",
+      { email: "missing@example.com", password: "secret123" },
+      "Please provide all required fields",
+      null,
+    ],
+  ])(
+    "returns 400 for %s",
+    async (_label, payload, expectedMessage, field) => {
+      const response = await request(app)
+        .post("/api/users/register")
+        .send(payload);
+
+      expect(response.status).toBe(400);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe(expectedMessage);
+
+      if (field) {
+        expect(response.body.details).toEqual(
+          expect.arrayContaining([expect.objectContaining({ field })])
+        );
+      }
+    }
+  );
+
+  it("keeps unexpected server errors as 500", async () => {
+    const findSpy = vi.spyOn(Product, "find").mockImplementation(() => {
+      throw new Error("database exploded");
+    });
+
+    try {
+      const response = await request(app).get("/api/products/all-products");
+
+      expect(response.status).toBe(500);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe("Internal Server Error");
+    } finally {
+      findSpy.mockRestore();
+    }
   });
 });

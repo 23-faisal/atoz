@@ -1,4 +1,4 @@
-import errorHandler from "../../utils/errorHandler.js";
+import errorHandler, { normalizeError } from "../../utils/errorHandler.js";
 import productSchema from "../../validator/productSchema.validator.js";
 import Product from "../../models/product.model.js";
 
@@ -34,12 +34,7 @@ const editProduct = async (req, res, next) => {
       product: updatedProduct,
     });
   } catch (error) {
-    next(
-      errorHandler(
-        error.statusCode || 500,
-        error.message || "Internal Server Error"
-      )
-    );
+    next(normalizeError(error));
   }
 };
 
