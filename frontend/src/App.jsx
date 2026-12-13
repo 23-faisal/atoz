@@ -15,6 +15,7 @@ import AdminUserManagement from "./pages/AdminUserManagement";
 import AdminProductsManagement from "./pages/AdminProductsManagement";
 import AdminEditProductPage from "./pages/AdminEditProductPage";
 import AdminOrderManagementPage from "./pages/AdminOrderManagementPage";
+import ProtectedRoute from "./components/Common/ProtectedRoute";
 
 function App() {
   return (
@@ -26,7 +27,9 @@ function App() {
             <Route index element={<HomePage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
-            <Route path="profile" element={<ProfilePage />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="profile" element={<ProfilePage />} />
+            </Route>
             <Route
               path="collections/:collection"
               element={<CollectionPage />}
@@ -37,16 +40,18 @@ function App() {
           </Route>
 
           {/* admin layout */}
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route index element={<AdminHomePage />} />
-            <Route path="users" element={<AdminUserManagement />} />
-            <Route path="products" element={<AdminProductsManagement />} />
-            <Route
-              path="products/:productId/edit"
-              element={<AdminEditProductPage />}
-            />
-            <Route path="orders" element={<AdminOrderManagementPage />} />
-            <Route path="shop" element={<div>Shop </div>} />
+          <Route element={<ProtectedRoute requireAdmin />}>
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route index element={<AdminHomePage />} />
+              <Route path="users" element={<AdminUserManagement />} />
+              <Route path="products" element={<AdminProductsManagement />} />
+              <Route
+                path="products/:productId/edit"
+                element={<AdminEditProductPage />}
+              />
+              <Route path="orders" element={<AdminOrderManagementPage />} />
+              <Route path="shop" element={<div>Shop </div>} />
+            </Route>
           </Route>
         </Routes>
 
