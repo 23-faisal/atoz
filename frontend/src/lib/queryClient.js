@@ -1,0 +1,80 @@
+import { QueryClient } from "@tanstack/react-query";
+import { ApiError } from "./api.js";
+
+/**
+ * Retry policy shared by every query.
+ *
+ * Client errors (4xx) will not succeed on retry, so fail fast. Network
+ * failures (status 0) and server errors (5xx) get two extra attempts.
+ *
+ * @param {number} failureCount
+ * @param {unknown} error
+ * @returns {boolean}
+ */
+export const shouldRetry = (failureCount, error) => {
+  if (
+    error instanceof ApiError &&
+    error.status >= 400 &&
+    error.status < 500
+  ) {
+    return false;
+  }
+
+  return failureCount < 2;
+};
+
+/**
+ * Build a fresh query client with the project defaults.
+ *
+ * @returns {QueryClient}
+ */
+export const createQueryClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: {
+        // Product/catalog data changes slowly; one minute avoids refetch storms.
+        staleTime: 60_000,
+        gcTime: 5 * 60_000,
+        retry: shouldRetry,
+        refetchOnWindowFocus: false,
+      },
+      mutations: {
+        // Writes should surface errors immediately instead of retrying blindly.
+        retry: false,
+      },
+    },
+  });
+
+export const queryClient = createQueryClient();
+
+/**
+ * Central query keys.
+ *
+ * Conventions:
+ * - top-level key is the domain (`auth`, `products`, `cart`, `orders`),
+ * - list keys include their filters so different views cache separately,
+ * - detail keys include the resource id.
+ *
+ * Keeping them here prevents typo-driven cache misses across the app.
+ */
+export const queryKeys = {
+  auth: {
+    profile: ["auth", "profile"],
+  },
+  products: {
+    all: (filters = {}) => ["products", "list", filters],
+    detail: (productId) => ["products", "detail", productId],
+    similar: (productId) => ["products", "similar", productId],
+    bestSellers: ["products", "best-sellers"],
+    newArrivals: ["products", "new-arrivals"],
+  },
+  cart: {
+    root: ["cart"],
+  },
+  orders: {
+    all: ["orders"],
+    detail: (orderId) => ["orders", orderId],
+  },
+};
+
+export default queryClient;
