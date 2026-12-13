@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 1 in progress — `PROD-FIX-01` and `PROD-FIX-02` done.
+> **Session status:** Phase 0 P0 complete; Phase 1 in progress — `PROD-FIX-01`, `PROD-FIX-02`, and `PROD-FIX-03` done.
 
 ## Status legend
 
@@ -21,14 +21,14 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 15 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 18 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 2 smoke tests passing |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 (Backend Correctness) is in progress: `PROD-FIX-01` and `PROD-FIX-02` are done; `PROD-FIX-03` is next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 (Backend Correctness) is in progress: `PROD-FIX-01`, `PROD-FIX-02`, and `PROD-FIX-03` are done; `ERR-01` is next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -234,7 +234,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** TOOL-01.
 - **Acceptance criteria:** unknown id yields one 404; valid id yields up to 4 related products.
 - **Testing:** integration tests for both cases.
-- **Status:** `TODO`
+- **Status:** `DONE` — 404 and success responses return immediately, so `product` is never dereferenced when missing; 3 integration tests cover related products, the 4-item cap, and the 404; commit `d4e9c59`.
 
 ### ERR-01 — Map validation errors to 400
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PROD-FIX-03 — Return after 404 in similar-products.**
+**ERR-01 — Map validation errors to 400.**
 
-Why: it is the next P0 backend correctness bug. `getSimilarProduct.controller.js` has the same missing `return` after its 404, then reads `product.gender`/`product.category` from `null`.
+Why: it is the next P0 correctness item. Zod validation failures are currently reported as `500`, so clients receive a server-error status for invalid input.
 
-**Definition of done:** unknown ids return exactly one 404; valid ids return up to four related products, both covered by integration tests.
+**Definition of done:** invalid product/register payloads return `400` with a clear message, unknown errors remain `500`, and table-driven integration tests cover both paths.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: it is the next P0 backend correctness bug. `getSimilarProduct.controller.js
 
 # Task index by priority
 
-- **P0:** PROD-FIX-03, ERR-01, AUTH-01/02/03, INT-01/02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P0:** ERR-01, AUTH-01/02/03, INT-01/02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/06/07, AUTH-04/05, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
