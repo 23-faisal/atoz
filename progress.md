@@ -23,12 +23,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (54 tests: smoke, CORS, bootstrap, product reads/filters/published visibility, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (71 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home page sections). |
+| Automated tests | **Backend:** Vitest + Supertest (61 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (71 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home page sections). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-08` complete and the `PROD-FIX-06` prerequisite is done; `PROD-FIX-07` is required before catalog filtering (`INT-09`).
+**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-08` complete; `PROD-FIX-06`/`07` prerequisites are done; `INT-09` (collection, filters, sorting) next.
 
 ---
 
@@ -170,7 +170,7 @@ The backend and frontend are two disconnected applications that happen to live i
 | POST | `/api/products/create-product` | Bearer + admin | `createNewProduct` | Zod validated |
 | PUT | `/api/products/edit-product/:id` | Bearer + admin | `editProduct` | Full replace + Zod |
 | DELETE | `/api/products/delete-product/:id` | Bearer + admin | `deleteProduct` | Hard delete |
-| GET | `/api/products/all-products` | Public | `getAllProducts` | Filters + sort + limit |
+| GET | `/api/products/all-products` | Public | `getAllProducts` | Filters + sort + `page`/`pageSize` |
 | GET | `/api/products/best-seller` | Public | `getBestSellerProduct` | Top 4 by rating |
 | GET | `/api/products/new-arrivals` | Public | `getNewArrivalsProduct` | Latest 8 by `createdAt` |
 | GET | `/api/products/similar-product/:id` | Public | `getSimilarProduct` | Same gender + category, limit 4 |
@@ -501,10 +501,10 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Wire catalog filtering and product details** (`INT-09`/`INT-10`) once pagination exists (`PROD-FIX-07`). Home page reads are already live (`INT-08`).
+1. **Wire catalog filtering and product details** (`INT-09`/`INT-10`). Home page reads and pagination are already live (`INT-08`, `PROD-FIX-07`).
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
-4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`07`/`08`) can land alongside the above.
+4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`08`) can land alongside the above.
 
 ---
 
