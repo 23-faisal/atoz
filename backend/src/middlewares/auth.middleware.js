@@ -4,50 +4,40 @@ import User from "../models/user.model.js";
 
 const authMiddleware = async (req, res, next) => {
   try {
+    const cookieToken = req.cookies?.token;
+    const authHeader = req.headers.authorization;
 
-    const authHeader = req.headers["authorization"];
-   
+    let token;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({
-        success: false,
-        message: "Authorization header missing or malformed",
-      });
+    if (cookieToken) {
+      token = cookieToken;
+    } else if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.slice("Bearer ".length).trim();
     }
-
-    const token = authHeader && authHeader.split(" ")[1];
-
-    
 
     if (!token) {
       return res.status(401).json({
         success: false,
-        message: "Token missing",
+        message: "Authentication required",
       });
     }
 
-    // verify token
-
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-    // check if the user exists
-
     const user = await User.findById(decoded._id);
 
     if (!user) {
-      return res.status(403).json({
+      return res.status(401).json({
         success: false,
-        message: "Unauthorized, user not found",
+        message: "Unauthorized",
       });
     }
 
     req.user = user;
-    next();
+    return next();
   } catch (error) {
-    console.error("Auth error:", error.message);
-    return res.status(403).json({
+    return res.status(401).json({
       success: false,
-      message: "Unauthorized",
+      message: "Invalid or expired token",
     });
   }
 };
