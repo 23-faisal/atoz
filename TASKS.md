@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 in progress (`INT-01`..`INT-11`); `PROD-FIX-06`/`07` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 in progress (`INT-01`..`INT-12`); `PROD-FIX-06`/`07` done.
 
 ## Status legend
 
@@ -23,12 +23,12 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 61 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 102 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 106 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) is **complete**. Phase 3 (Frontend Integration) is in progress: `INT-01`..`INT-11` done, `INT-12` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) is **complete**. Phase 3 (Frontend Integration) is in progress: `INT-01`..`INT-12` done, `INT-13` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -482,7 +482,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** INT-09.
 - **Acceptance criteria:** searching updates results; empty query is handled.
 - **Testing:** test query → API call and result render.
-- **Status:** `TODO`
+- **Status:** `DONE` — the search form navigates to `/collections/all?search=<term>`, trims whitespace, drops empty queries, and its close button no longer submits; added labelled controls; 4 component tests; commit `9e9e1b2`.
 
 ### INT-13 — Add shared loading/error/empty states
 - **Priority:** P1
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**INT-12 — Connect the search bar.**
+**INT-13 — Add shared loading/error/empty states.**
 
-Why: it is the next Phase 3 item. `SearchBar` still logs to the console, and the close button also submits the form.
+Why: it is the next Phase 3 item. Home, catalog, and product details each hand-roll their own status messages, so wording and behaviour drift.
 
-**Definition of done:** submitting a term navigates to the catalog with a `search` param that drives the API query, empty/whitespace queries are handled, and tests cover submit, trimming, and the non-submitting close button.
+**Definition of done:** reusable `Loader`, `ErrorState` (with optional retry), and `EmptyState` components exist, the data-driven pages use them, and behaviour tests cover each component.
 
 ---
 
@@ -1052,5 +1052,5 @@ Why: it is the next Phase 3 item. `SearchBar` still logs to the console, and the
 # Task index by priority
 
 - **P0:** INT-10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, INT-12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, INT-13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.

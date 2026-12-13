@@ -23,12 +23,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (61 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (102 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls). |
+| Automated tests | **Backend:** Vitest + Supertest (61 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (106 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-11` complete; `PROD-FIX-06`/`07` prerequisites are done; `INT-12` (search bar) next.
+**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-12` complete; `PROD-FIX-06`/`07` prerequisites are done; `INT-13` (shared states) next.
 
 ---
 
@@ -289,7 +289,7 @@ No frontend 404/catch-all route.
 | F13 | Medium | `SortOptions.jsx:33-34` | Labels are swapped: `priceAsc` says "High To Low" but means ascending. |
 | F14 | Medium | `Navbar.jsx` | Most nav links (`Women`, `Top wear`, `bottom wear`) go to `/`; Admin button is always visible to everyone. |
 | F15 | Medium | `Header.jsx:1,15` | Imports `CartDrawer` but never renders it (Navbar does); dead import. |
-| F16 | Low | `SearchBar.jsx` | Search only `console.log`s; unused `Cross` import. |
+| F16 | ~~Low~~ | `SearchBar.jsx` | **Fixed** — search navigates to the catalog (INT-12). |
 | F17 | Low | `HomePage.jsx` | Imports unused `ProductDetails`/`FeaturedCollection` ordering is fine but `ProductDetails` is reused as a "best sellers" block without an id. |
 | F18 | Low | `package.json` | `zustand` installed but unused; no state management despite cart/auth needs. |
 | F19 | Low | Frontend | No loading/error/empty states tied to real requests; only artificial timeouts. |
@@ -307,21 +307,21 @@ Legend: ✅ Done · 🟡 Partial/Stubbed · 🔴 Missing
 
 | Feature | Backend | Frontend UI | Frontend Wiring | Overall |
 |---|---|---|---|---|
-| User registration | ✅ | ✅ | 🔴 | 🟡 |
-| User login | ✅ | ✅ | 🔴 | 🟡 |
-| JWT auth (cookie) | 🟡 (cookie set, not read) | 🔴 | 🔴 | 🔴 |
-| Auth-guarded routes | 🟡 (API only) | 🔴 | 🔴 | 🔴 |
-| User profile | ✅ | ✅ | 🔴 | 🟡 |
-| Logout | 🔴 | 🟡 | 🔴 | 🔴 |
+| User registration | ✅ | ✅ | ✅ | ✅ |
+| User login | ✅ | ✅ | ✅ | ✅ |
+| JWT auth (cookie + bearer) | ✅ | n/a | ✅ | ✅ |
+| Auth-guarded routes | ✅ | ✅ | ✅ | ✅ |
+| User profile | ✅ | ✅ | ✅ | ✅ |
+| Logout | ✅ | ✅ | ✅ | ✅ |
 | Product CRUD (admin) | ✅ | ✅ | 🔴 | 🟡 |
-| Product listing | ✅ | ✅ | 🔴 | 🟡 |
-| Product details | ✅ | ✅ | 🔴 | 🟡 |
-| Search | ✅ (API) | 🟡 (UI) | 🔴 | 🔴 |
-| Filtering | 🟡 (3 broken fields) | ✅ (UI) | 🔴 | 🔴 |
-| Sorting | ✅ | ✅ | 🔴 | 🔴 |
-| New arrivals | ✅ | ✅ | 🔴 | 🟡 |
-| Best sellers | ✅ | ✅ | 🔴 | 🟡 |
-| Similar products | ✅ | 🟡 (local) | 🔴 | 🟡 |
+| Product listing | ✅ | ✅ | ✅ | ✅ |
+| Product details | ✅ | ✅ | ✅ | ✅ |
+| Search | ✅ | ✅ | ✅ | ✅ |
+| Filtering | ✅ | ✅ | ✅ | ✅ |
+| Sorting | ✅ | ✅ | ✅ | ✅ |
+| New arrivals | ✅ | ✅ | ✅ | ✅ |
+| Best sellers | ✅ | ✅ | ✅ | ✅ |
+| Similar products | ✅ | ✅ | ✅ | ✅ |
 | Cart | 🔴 (model only) | ✅ | 🔴 | 🔴 |
 | Checkout | 🔴 | ✅ | 🔴 | 🔴 |
 | Orders | 🔴 | ✅ | 🔴 | 🔴 |
@@ -502,7 +502,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Connect the search bar** (`INT-12`), then shared loading/error states (`INT-13`). Home, catalog, and product detail reads are already live.
+1. **Add shared loading/error/empty states** (`INT-13`). Home, catalog, detail, and search are all API-driven now.
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
 4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`08`) can land alongside the above.
