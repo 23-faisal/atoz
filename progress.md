@@ -12,9 +12,9 @@
 
 AtoZ is a full-stack e-commerce project split into a **Node/Express + MongoDB REST API** (`backend/`) and a **React 19 + Vite storefront & admin UI** (`frontend/`).
 
-The project is in an **early, frontend-first prototype stage**. The backend has a real, working foundation for **users, authentication, and products** (CRUD + filtering + sorting). The frontend is a **polished, fully mocked UI shell**: every screen renders, but **no screen calls the backend**. Products, cart, checkout, orders, profile, and the entire admin dashboard are powered by hard-coded arrays, `setTimeout` simulations, and `console.log` handlers.
+The project is in an **integration phase**. The backend has a real, working foundation for **users, authentication, and products** (CRUD + filtering + sorting + published-only public reads). The frontend now has an **API client, TanStack Query setup, auth store, session bootstrap, route guards, and wired login/register/profile pages**. Products, cart, checkout, orders, and the admin dashboard still render mock data.
 
-**Bottom line:** the two halves have never been connected. The single highest-value next step is to build the missing integration layer (API client + auth/cart state) and then implement the backend domains (cart routes, orders, payments, reviews) the UI already pretends to have.
+**Bottom line:** authentication is connected end to end. The next highest-value step is wiring product reads, then implementing the backend domains the UI still pretends to have (cart, orders, payments).
 
 ### Snapshot
 
@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (49 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (53 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile). |
+| Automated tests | **Backend:** Vitest + Supertest (54 tests: smoke, CORS, bootstrap, product reads/filters/published visibility, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (53 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-07` complete; `PROD-FIX-06` is required before product reads (`INT-08`).
+**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-07` complete and the `PROD-FIX-06` prerequisite is done; `INT-08` (home product reads) next.
 
 ---
 
@@ -500,7 +500,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Hide unpublished products** (`PROD-FIX-06`) — a prerequisite for product reads; then wire the home page (`INT-08`) and catalog (`INT-09`/`INT-10`).
+1. **Wire the home page product reads** (`INT-08`), then collection/filters/sorting (`INT-09`/`INT-10`). Draft products are already hidden server-side (`PROD-FIX-06`).
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
 4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`07`/`08`) can land alongside the above.
