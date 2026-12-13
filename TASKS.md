@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** `TOOL-01` and `TOOL-02` complete — backend tests and lint passing.
+> **Session status:** `TOOL-01`, `TOOL-02`, and `TOOL-03` complete — backend and frontend tests/lint passing.
 
 ## Status legend
 
@@ -20,14 +20,14 @@
 | Backend start | `cd backend && npm start` | works once deps + `.env` exist |
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
-| Frontend lint | `cd frontend && npm run lint` | available |
+| Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 2 smoke tests passing |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | — | **no test script, no test files** |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 2 smoke tests passing |
 | TypeScript | — | not configured (JS only) |
-| `node_modules` | — | **not installed** in either app |
+| `node_modules` | — | installed locally in both apps (gitignored) |
 
-> `TOOL-01` and `TOOL-02` are complete, so backend changes can now be tested and linted. Remaining Phase 0 tooling: `TOOL-03` (frontend tests).
+> `TOOL-01`, `TOOL-02`, and `TOOL-03` are complete. Remaining Phase 0 P0 work: `DOC-01` (env example), `SEC-01` (CORS), `DB-01` (connect before listen).
 
 ## Verified status snapshot
 
@@ -109,7 +109,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** none.
 - **Acceptance criteria:** `npm test` runs and passes; `npm run build` still passes.
 - **Testing:** run test + build.
-- **Status:** `TODO`
+- **Status:** `DONE` — `npm test` passes 2/2, `npm run build` passes, `npm run lint` exits 0; commit `2376018`.
 
 ### TOOL-04 — Add CI pipeline
 - **Priority:** P1
@@ -120,6 +120,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Acceptance criteria:** workflow defined for push/PR to `main`; runs all checks.
 - **Testing:** validate YAML; run equivalent commands locally.
 - **Status:** `TODO`
+
+### TOOL-05 — Resolve pre-existing frontend lint errors
+- **Priority:** P1
+- **Module:** Tooling
+- **Objective:** Add Node globals for root config files and remove unused checkout state so `npm run lint` exits 0.
+- **Likely files:** `frontend/eslint.config.js`, `frontend/src/components/Cart/CheckOut.jsx`.
+- **Dependencies:** TOOL-03.
+- **Acceptance criteria:** `npm run lint` exits 0; tests and build still pass.
+- **Testing:** lint + test + build.
+- **Status:** `DONE` — fixed during TOOL-03 verification; lint exits 0 (1 pre-existing warning), tests 2/2, build passes; commit `9766f7d`.
 
 ### DOC-01 — Add backend `.env.example`
 - **Priority:** P0
@@ -1021,11 +1031,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**TOOL-03 — Add frontend test harness.**
+**DOC-01 — Add backend `.env.example`.**
 
-Why: the backend now has tests and lint, but the frontend still has no test runner. `AGENTS.md` requires tests for every change, and all upcoming frontend integration work depends on this.
+Why: it is the next Phase 0 P0 item, and it unblocks `SEC-01` (CORS allowlist) by documenting `CLIENT_URL` and the other required variables.
 
-**Definition of done:** `cd frontend && npm test` runs a passing component smoke test, and `npm run build` still passes.
+**Definition of done:** `backend/.env.example` lists every env var referenced in backend source with safe placeholders.
 
 ---
 
@@ -1041,5 +1051,5 @@ Why: the backend now has tests and lint, but the frontend still has no test runn
 # Task index by priority
 
 - **P0:** TOOL-01, TOOL-02, TOOL-03, DOC-01, SEC-01, DB-01, PROD-FIX-01/02/03, ERR-01, AUTH-01/02/03, INT-01/02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
-- **P1:** TOOL-04, DOC-03, SEC-02, SEC-03, PROD-FIX-04/05/06/07, AUTH-04/05, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
+- **P1:** TOOL-04, TOOL-05, DOC-03, SEC-02, SEC-03, PROD-FIX-04/05/06/07, AUTH-04/05, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.

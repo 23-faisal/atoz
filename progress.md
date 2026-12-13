@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (2 smoke tests passing). **Frontend:** none. |
-| Linting | **Backend:** ESLint flat config (`npm run lint`, exits 0). **Frontend:** ESLint present, not enforced in CI. |
+| Automated tests | **Backend:** Vitest + Supertest (2 smoke tests). **Frontend:** Vitest + Testing Library (2 smoke tests). |
+| Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Frontend README is the default Vite template; no root README, no API docs, no `.env.example` |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 0 — Tooling & safety. `TOOL-01` and `TOOL-02` complete; `TOOL-03` next.
+**Current phase:** Phase 0 — Tooling & safety. `TOOL-01`, `TOOL-02`, `TOOL-03` complete; `DOC-01` next.
 
 ---
 
@@ -82,7 +82,7 @@ atoz/
         └── assets/
 ```
 
-There is **no root README**, **no `docker-compose`**, **no CI config**, **no `.env.example`**, and **no frontend test setup**. The backend now has a Vitest + Supertest harness (`backend/tests/`).
+There is **no root README**, **no `docker-compose`**, **no CI config**, and **no `.env.example`**. Both apps now have test harnesses (backend: Vitest + Supertest; frontend: Vitest + Testing Library).
 
 ---
 
@@ -123,7 +123,7 @@ Alias `@/* → src/*` via `jsconfig.json` + `vite.config.js`.
 - No Axios / fetch layer, no React Query / SWR, no API client.
 - No file upload / Cloudinary / S3 (images are URL strings only).
 - No payment SDK (PayPal icon is cosmetic).
-- Backend lint: ESLint flat config added and passing. Frontend linter exists but is not enforced in CI.
+- Backend and frontend lint pass. Frontend has one pre-existing `react-refresh` warning. Not yet enforced in CI.
 - Backend tests: Vitest + Supertest added (smoke only); no database integration tests yet.
 
 ---
