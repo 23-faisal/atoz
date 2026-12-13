@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (49 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (37 tests: smoke, API client, query client/provider, auth store, session bootstrap). |
+| Automated tests | **Backend:** Vitest + Supertest (49 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (43 tests: smoke, API client, query client/provider, auth store, session bootstrap, protected routes). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-03` complete; `INT-04` (protected routes) next.
+**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-04` complete; `INT-05` (login page) next.
 
 ---
 
@@ -386,7 +386,7 @@ Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will
 - [ ] Fetch products in `HomePage`, `CollectionPage`, `ProductDetails`, `NewArrivals`, `Slider`.
 - [ ] Wire search, filters, and sorting to `/api/products/all-products` query params.
 - [x] Fix B2/B3 filter field names and the B4/B5 missing `return`s.
-- [ ] Add protected-route wrappers for `/profile` and `/admin/*`.
+- [x] Add protected-route wrappers for `/profile` and `/admin/*`.
 
 ### Phase 3 — Cart (P0)
 - [ ] Implement backend cart routes/controllers using the existing model (add/update/remove/clear/get).
@@ -500,7 +500,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Add protected routes** (`INT-04`), then wire login/register/profile (`INT-05`..`INT-07`). The API client, TanStack Query, auth store, and session bootstrap are done.
+1. **Connect the login page** (`INT-05`), then register and profile (`INT-06`/`INT-07`). The API client, TanStack Query, auth store, session bootstrap, and route guards are done.
 2. **Wire product reads** (home, collection, details) and make filters/sort real.
 3. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 4. Only then build **orders → checkout → payments**.
