@@ -16,6 +16,7 @@ import AdminProductsManagement from "./pages/AdminProductsManagement";
 import AdminEditProductPage from "./pages/AdminEditProductPage";
 import AdminOrderManagementPage from "./pages/AdminOrderManagementPage";
 import ProtectedRoute from "./components/Common/ProtectedRoute";
+import NotFoundPage from "./pages/NotFoundPage";
 
 function App() {
   return (
@@ -37,6 +38,7 @@ function App() {
             <Route path="checkout" element={<CheckOutPage />} />
             {/* Route for product details page with dynamic productId */}
             <Route path="product/:productId" element={<ProductDetails />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
 
           {/* admin layout */}
@@ -51,6 +53,7 @@ function App() {
               />
               <Route path="orders" element={<AdminOrderManagementPage />} />
               <Route path="shop" element={<div>Shop </div>} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Route>
         </Routes>
