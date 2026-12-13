@@ -23,12 +23,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (61 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (113 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states). |
+| Automated tests | **Backend:** Vitest + Supertest (61 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (120 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-13` complete; `PROD-FIX-06`/`07` prerequisites are done; `INT-14` (mock data cleanup) next.
+**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-15` complete; `PROD-FIX-06`/`07` prerequisites are done; `INT-16` (admin sidebar) next.
 
 ---
 
@@ -278,7 +278,7 @@ No frontend 404/catch-all route.
 | F2 | High | `LoginPage.jsx:40-43`, `RegisterPage.jsx:45-49` | Auth is simulated; never contacts `/api/users/login|register`. |
 | F3 | High | `RegisterPage.jsx` | Field is `username`, backend expects `name`; schema/controller mismatch. |
 | F4 | High | `AdminSidebar.jsx:28-34` (and all NavLinks) | `className` uses `${({ isActive }) => ...}` inside a template literal, so a **function source string is rendered**; active states never work. |
-| F5 | High | `GenderBasedCollection.jsx:21,42`; `Navbar.jsx` | Links point to `/collection/all` (singular) while the route is `/collections/:collection` (plural) → broken navigation. |
+| F5 | ~~High~~ | `GenderBasedCollection.jsx:21,42`; `Navbar.jsx` | **Fixed** (INT-09, INT-15) — links target `/collections/all` with filters. |
 | F6 | High | `CollectionPage.jsx:7-14` | Ignores the `:collection` param and URL filters/sort; always shows all 20 local products. |
 | F7 | High | `CartContent.jsx` | Hard-coded cart; quantity and delete buttons have no handlers; badge hard-coded to `4`. |
 | F8 | High | `ProfilePage.jsx` | No auth check; hard-coded user; logout does nothing. |
@@ -287,7 +287,7 @@ No frontend 404/catch-all route.
 | F11 | Medium | `AdminEditProductPage.jsx` | Uses hard-coded product, ignores `useParams`; `sizes`/`colors` registered as text but Zod expects arrays → form would fail validation; file input not processed. |
 | F12 | Medium | `AdminUserManagement.jsx:23` | Role enum includes `editor`/`moderator`, but backend only allows `customer`/`admin`. |
 | F13 | Medium | `SortOptions.jsx:33-34` | Labels are swapped: `priceAsc` says "High To Low" but means ascending. |
-| F14 | Medium | `Navbar.jsx` | Most nav links (`Women`, `Top wear`, `bottom wear`) go to `/`; Admin button is always visible to everyone. |
+| F14 | Medium | `Navbar.jsx` | **Partly fixed** (INT-15) — nav links carry real filters; Admin is still visible to everyone (INT-18). |
 | F15 | Medium | `Header.jsx:1,15` | Imports `CartDrawer` but never renders it (Navbar does); dead import. |
 | F16 | ~~Low~~ | `SearchBar.jsx` | **Fixed** — search navigates to the catalog (INT-12). |
 | F17 | Low | `HomePage.jsx` | Imports unused `ProductDetails`/`FeaturedCollection` ordering is fine but `ProductDetails` is reused as a "best sellers" block without an id. |
@@ -502,7 +502,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Remove the now-unused mock product fixture** (`INT-14`). Home, catalog, detail, and search are all API-driven.
+1. **Fix admin sidebar active states** (`INT-16`), then add the frontend 404 route (`INT-17`) and auth-aware navbar (`INT-18`).
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
 4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`08`) can land alongside the above.
