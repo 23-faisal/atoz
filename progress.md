@@ -23,12 +23,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (61 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (93 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog pages, filter/sort controls). |
+| Automated tests | **Backend:** Vitest + Supertest (61 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (102 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-09` complete; `PROD-FIX-06`/`07` prerequisites are done; `INT-10` (product details) next.
+**Current phase:** Phase 3 (Frontend Integration). `INT-01`..`INT-11` complete; `PROD-FIX-06`/`07` prerequisites are done; `INT-12` (search bar) next.
 
 ---
 
@@ -255,14 +255,14 @@ No frontend 404/catch-all route.
 
 | Screen | Visual | Data | Actions |
 |---|---|---|---|
-| Home (hero, gender collections, new arrivals, best sellers, featured) | ✅ | 🟡 local `products.js` | links partly broken |
-| Collection listing | ✅ | 🟡 local, `setTimeout` 1s | filters/sort update URL only, **not applied** |
-| Product details | ✅ | 🟡 local lookup by `_id` | add-to-cart = toast only |
+| Home (hero, gender collections, new arrivals, best sellers, featured) | ✅ | ✅ API (new arrivals, best sellers, women's picks) | collection links fixed |
+| Collection listing | ✅ | ✅ API (filters/sort/pagination query) | sidebar/sort drive the URL and the query |
+| Product details | ✅ | ✅ API (product + similar) | add-to-cart = toast only (cart API pending) |
 | Cart drawer | ✅ | 🔴 hard-coded 4 items | +/−/delete = no handlers |
 | Checkout | ✅ | 🔴 mock orders | submit = toast; PayPal = decorative |
-| Login | ✅ | 🔴 `console.log` + 2s delay | no API call |
-| Register | ✅ | 🔴 `console.log` + toast | no API call; sends `username` not `name` |
-| Profile | ✅ | 🔴 hard-coded "John Doe" | logout = `console.log` |
+| Login | ✅ | ✅ `authStore.login` → API | redirects to the intended page; inline errors |
+| Register | ✅ | ✅ `authStore.register` → API | sends `name`; inline errors; redirects home |
+| Profile | ✅ | ✅ session user | logout calls the API and redirects to login |
 | My Orders | ✅ | 🔴 mock array | none |
 | Admin dashboard | ✅ | 🔴 mock orders/metrics | none |
 | Admin products | ✅ | 🔴 mock 3 products | delete = toast |
@@ -385,7 +385,7 @@ Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will
 - [x] Replace `LoginPage` / `RegisterPage` mocks with real calls; align `username` → `name`.
 - [x] Fetch products in `HomePage` and `NewArrivals`/`Slider` via TanStack Query.
 - [x] Fetch products in `CollectionPage`.
-- [ ] Fetch products in `ProductDetails`.
+- [x] Fetch products in `ProductDetails`.
 - [x] Wire search, filters, and sorting to `/api/products/all-products` query params.
 - [x] Fix B2/B3 filter field names and the B4/B5 missing `return`s.
 - [x] Add protected-route wrappers for `/profile` and `/admin/*`.
@@ -502,7 +502,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Wire product details** (`INT-10`). Home and catalog reads are already live (`INT-08`, `INT-09`).
+1. **Connect the search bar** (`INT-12`), then shared loading/error states (`INT-13`). Home, catalog, and product detail reads are already live.
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
 4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`08`) can land alongside the above.
