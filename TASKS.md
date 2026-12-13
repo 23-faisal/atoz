@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; `AUTH-01`..`AUTH-04` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete — `AUTH-01`..`AUTH-05` done.
 
 ## Status legend
 
@@ -21,14 +21,14 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 45 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 49 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 2 smoke tests passing |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correctness fixes are done. Phase 2 (Auth) is in progress: `AUTH-01`..`AUTH-04` are done; `AUTH-05` is next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correctness fixes are done. Phase 2 (Auth) is **complete**: `AUTH-01`..`AUTH-05` done. Next up: Phase 3 (Frontend Integration) — `INT-01`. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -348,7 +348,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** AUTH-02, AUTH-03.
 - **Acceptance criteria:** full happy path plus duplicate-email and bad-password paths pass.
 - **Testing:** the task is tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — end-to-end test covers register → profile → logout → login → profile → logout, plus duplicate-email, wrong-password, and unknown-email branches; 4 flow tests added; commit `fe8ec11`.
 
 ---
 
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**AUTH-05 — Add auth flow tests.**
+**INT-01 — Create the API client.**
 
-Why: it is the last Phase 2 item. The individual pieces are covered, but there is no single end-to-end test proving register → login → profile → logout works together.
+Why: it is the first Phase 3 item. Every frontend feature currently reads mock data; a single typed fetch wrapper (base URL from `VITE_API_URL`, `credentials: "include"`, JSON + error handling) is the foundation for wiring the real backend.
 
-**Definition of done:** one integration test walks the full happy path, plus duplicate-email and wrong-password branches, all against in-memory MongoDB.
+**Definition of done:** `frontend/src/lib/api.js` is the only place that configures the base URL, components no longer call `fetch` directly, and unit tests cover success, non-2xx, and network failure.
 
 ---
 
@@ -1052,5 +1052,5 @@ Why: it is the last Phase 2 item. The individual pieces are covered, but there i
 # Task index by priority
 
 - **P0:** INT-01/02/03/04/05/06/07/08/09/10, CART-BE-01..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/06/07, AUTH-05, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/06/07, INT-11/12/13/14/15, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.

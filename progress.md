@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (45 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, authorization codes, in-memory MongoDB). **Frontend:** Vitest + Testing Library (2 smoke tests). |
+| Automated tests | **Backend:** Vitest + Supertest (49 tests: smoke, CORS, bootstrap, product reads/filters, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (2 smoke tests). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Auth hardening. `AUTH-01`..`AUTH-04` complete; `AUTH-05` next.
+**Current phase:** Phase 2 (Auth) complete. Starting Phase 3 (Frontend Integration); `INT-01` next.
 
 ---
 
@@ -500,12 +500,11 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Document and test the 401/403 auth contract** (`AUTH-04`), then add the end-to-end auth flow test (`AUTH-05`).
-2. **Create the frontend API client + `authStore`**, then wire login/register/profile.
-3. **Wire product reads** (home, collection, details) and make filters/sort real.
-4. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
-5. Only then build **orders → checkout → payments**.
-6. Phase 0 tooling/documentation is done; P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product P1 fixes (`PROD-FIX-04`..`07`) can land alongside the above.
+1. **Create the frontend API client** (`INT-01`), set up TanStack Query (`INT-01A`), then the `authStore` and wire login/register/profile.
+2. **Wire product reads** (home, collection, details) and make filters/sort real.
+3. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
+4. Only then build **orders → checkout → payments**.
+5. Phase 0 tooling/documentation is done; P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product P1 fixes (`PROD-FIX-04`..`07`) can land alongside the above.
 
 ---
 
