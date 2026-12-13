@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
@@ -7,24 +6,13 @@ import { toast } from "sonner";
 import { FaPaypal } from "react-icons/fa";
 
 const CheckOut = () => {
-  const navigate = useNavigate();
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm();
 
-  const [checkoutId, setCheckoutId] = useState(true);
-
-  const [shippingAddress, setShippingAddress] = useState({
-    firstName: "",
-    lastName: "",
-    address: "",
-    city: "",
-    postalCode: "",
-    country: "",
-    phone: "",
-  });
+  const [checkoutId] = useState(true);
 
   const mockOrders = [
     {
