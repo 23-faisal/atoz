@@ -28,7 +28,7 @@ const getAllProducts = async (req, res, next) => {
     // filter logic
 
     if (collection && collection.toLowerCase() !== "all") {
-      query.collection = collection;
+      query.collections = collection;
     }
 
     if (category && category.toLowerCase() !== "all") {
@@ -42,11 +42,11 @@ const getAllProducts = async (req, res, next) => {
     }
 
     if (size && size.toLowerCase() !== "all") {
-      query.size = { $in: size.split(",") };
+      query.sizes = { $in: size.split(",") };
     }
 
     if (color && color.toLowerCase() !== "all") {
-      query.color = { $in: [color] };
+      query.colors = { $in: [color] };
     }
 
     if (gender && gender.toLowerCase() !== "all") {
