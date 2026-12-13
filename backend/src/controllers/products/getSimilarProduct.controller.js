@@ -7,7 +7,7 @@ const getSimilarProduct = async (req, res, next) => {
     const product = await Product.findById(id);
 
     if (!product) {
-      res.status(404).json({
+      return res.status(404).json({
         success: false,
         message: "Product not found",
       });
@@ -19,7 +19,7 @@ const getSimilarProduct = async (req, res, next) => {
       category: product.category,
     }).limit(4);
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Similar product found successfully",
       similarProduct,

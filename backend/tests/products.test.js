@@ -176,3 +176,82 @@ describe("GET /api/products/:id", () => {
     });
   });
 });
+
+describe("GET /api/products/similar-product/:id", () => {
+  it("returns related products and excludes the current product", async () => {
+    const product = await Product.findOne({ sku: "TEST-SUMMER-SHIRT" });
+    await Product.create({
+      name: "Summer Linen Shirt Slim",
+      description: "Slim-fit version of the linen shirt.",
+      price: 1300,
+      countInStock: 8,
+      sku: "TEST-SUMMER-SHIRT-SLIM",
+      category: product.category,
+      brand: product.brand,
+      sizes: ["S", "M"],
+      colors: ["Red"],
+      collections: product.collections,
+      gender: product.gender,
+      isPublished: true,
+      user: ownerId,
+    });
+
+    const response = await request(app).get(
+      `/api/products/similar-product/${product._id}`
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.similarProduct).toHaveLength(1);
+    expect(response.body.similarProduct[0].name).toBe(
+      "Summer Linen Shirt Slim"
+    );
+    expect(
+      response.body.similarProduct.some(
+        (item) => item._id === product._id.toString()
+      )
+    ).toBe(false);
+  });
+
+  it("returns at most four related products", async () => {
+    const product = await Product.findOne({ sku: "TEST-WINTER-COAT" });
+
+    await Product.create(
+      Array.from({ length: 5 }, (_, index) => ({
+        name: `Winter Coat Variant ${index + 1}`,
+        description: "Related winter coat.",
+        price: 4000 + index,
+        countInStock: 2,
+        sku: `TEST-WINTER-COAT-VARIANT-${index + 1}`,
+        category: product.category,
+        brand: product.brand,
+        sizes: ["L"],
+        colors: ["Black"],
+        collections: product.collections,
+        gender: product.gender,
+        isPublished: true,
+        user: ownerId,
+      }))
+    );
+
+    const response = await request(app).get(
+      `/api/products/similar-product/${product._id}`
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.similarProduct).toHaveLength(4);
+  });
+
+  it("returns exactly one 404 for an unknown id", async () => {
+    const unknownId = new mongoose.Types.ObjectId();
+
+    const response = await request(app).get(
+      `/api/products/similar-product/${unknownId}`
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      success: false,
+      message: "Product not found",
+    });
+  });
+});
