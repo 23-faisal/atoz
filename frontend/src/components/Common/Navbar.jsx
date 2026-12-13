@@ -30,25 +30,25 @@ const Navbar = () => {
         {/* center - Navigation Links */}
         <div className="hidden md:flex space-x-6">
           <Link
-            to="/collections/all"
+            to="/collections/all?gender=Men"
             className="text-slate-700 hover:text-black text-sm font-medium uppercase"
           >
             Men
           </Link>
           <Link
-            to="/"
+            to="/collections/all?gender=Women"
             className="text-slate-700 hover:text-black text-sm font-medium uppercase"
           >
             Women
           </Link>
           <Link
-            to="/"
+            to="/collections/all?category=Top%20Wear"
             className="text-slate-700 hover:text-black text-sm font-medium uppercase"
           >
             Top wear
           </Link>
           <Link
-            to="/"
+            to="/collections/all?category=Bottom%20Wear"
             className="text-slate-700 hover:text-black text-sm font-medium uppercase"
           >
             bottom wear
@@ -61,7 +61,8 @@ const Navbar = () => {
             Admin
           </Link>
           <Link
-            to="/"
+            to="/profile"
+            aria-label="Your profile"
             className="text-slate-700 hover:text-black text-sm font-medium uppercase"
           >
             <CgProfile className="w-6 h-6 " />
@@ -110,31 +111,38 @@ const Navbar = () => {
           <nav className="space-y-4 p-4  ">
             <Link
               onClick={mobileNavbarToggle}
-              to="/collections/all"
+              to="/collections/all?gender=Men"
               className="uppercase  block text-slate-700 "
             >
               MEN
             </Link>
             <Link
               onClick={mobileNavbarToggle}
-              to="/"
+              to="/collections/all?gender=Women"
               className="uppercase block text-slate-700 "
             >
               women
             </Link>
             <Link
               onClick={mobileNavbarToggle}
-              to="/"
+              to="/collections/all?category=Top%20Wear"
               className="uppercase block text-slate-700 "
             >
               top wear
             </Link>
             <Link
               onClick={mobileNavbarToggle}
-              to="/"
+              to="/collections/all?category=Bottom%20Wear"
               className="uppercase block text-slate-700 "
             >
               bottom wear
+            </Link>
+            <Link
+              onClick={mobileNavbarToggle}
+              to="/profile"
+              className="uppercase block text-slate-700 "
+            >
+              profile
             </Link>
           </nav>
         </div>

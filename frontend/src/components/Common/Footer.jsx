@@ -37,22 +37,34 @@ const Footer = () => {
           <h3 className="text-lg text-slate-800 mb-4  ">Shop</h3>
           <ul className="space-y-2 text-slate-600">
             <li>
-              <Link to="/" className="hover:text-slate-500 transition-colors ">
+              <Link
+                to="/collections/all?gender=Men&category=Top%20Wear"
+                className="hover:text-slate-500 transition-colors "
+              >
                 Men's Top wear
               </Link>
             </li>
             <li>
-              <Link to="/" className="hover:text-slate-500 transition-colors ">
+              <Link
+                to="/collections/all?gender=Men&category=Bottom%20Wear"
+                className="hover:text-slate-500 transition-colors "
+              >
                 Men's Bottom wear
               </Link>
             </li>
             <li>
-              <Link to="/" className="hover:text-slate-500 transition-colors ">
+              <Link
+                to="/collections/all?gender=Women&category=Top%20Wear"
+                className="hover:text-slate-500 transition-colors "
+              >
                 Women's Top wear
               </Link>
             </li>
             <li>
-              <Link to="/" className="hover:text-slate-500 transition-colors ">
+              <Link
+                to="/collections/all?gender=Women&category=Bottom%20Wear"
+                className="hover:text-slate-500 transition-colors "
+              >
                 Women's Bottom wear
               </Link>
             </li>
