@@ -293,3 +293,74 @@ describe("authorization status codes", () => {
     expect(response.body.message).toBe("Validation failed");
   });
 });
+
+describe("full auth flow", () => {
+  const credentials = {
+    name: "Flow User",
+    email: "flow@example.com",
+    password: "secret123",
+  };
+
+  it("registers, logs in, reads the profile, and logs out", async () => {
+    const agent = request.agent(app);
+
+    const register = await agent.post("/api/users/register").send(credentials);
+    expect(register.status).toBe(201);
+    expect(register.body.success).toBe(true);
+    expect(register.body.user.email).toBe(credentials.email);
+
+    const initialProfile = await agent.get("/api/users/profile");
+    expect(initialProfile.status).toBe(200);
+    expect(initialProfile.body.user.email).toBe(credentials.email);
+
+    const logout = await agent.post("/api/users/logout");
+    expect(logout.status).toBe(200);
+
+    const afterFirstLogout = await agent.get("/api/users/profile");
+    expect(afterFirstLogout.status).toBe(401);
+
+    const login = await agent
+      .post("/api/users/login")
+      .send({ email: credentials.email, password: credentials.password });
+    expect(login.status).toBe(200);
+    expect(login.body.token).toEqual(expect.any(String));
+
+    const profileAfterLogin = await agent.get("/api/users/profile");
+    expect(profileAfterLogin.status).toBe(200);
+    expect(profileAfterLogin.body.user.email).toBe(credentials.email);
+
+    await agent.post("/api/users/logout");
+
+    const afterFinalLogout = await agent.get("/api/users/profile");
+    expect(afterFinalLogout.status).toBe(401);
+  });
+
+  it("rejects a duplicate registration", async () => {
+    const response = await request(app)
+      .post("/api/users/register")
+      .send(credentials);
+
+    expect(response.status).toBe(400);
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toBe("User already exists");
+  });
+
+  it("rejects a login with the wrong password", async () => {
+    const response = await request(app)
+      .post("/api/users/login")
+      .send({ email: credentials.email, password: "wrong-password" });
+
+    expect(response.status).toBe(401);
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toBe("Invalid email or password");
+  });
+
+  it("rejects a login for an unknown email", async () => {
+    const response = await request(app)
+      .post("/api/users/login")
+      .send({ email: "nobody@example.com", password: "secret123" });
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe("Invalid email or password");
+  });
+});
