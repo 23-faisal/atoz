@@ -2,9 +2,11 @@ import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
+import User from "../src/models/user.model.js";
 
 process.env.JWT_SECRET = "test-jwt-secret";
 process.env.SALT_ROUNDS = "4";
@@ -22,6 +24,7 @@ let app;
 let mongo;
 let authCookie;
 let bearerToken;
+let adminToken;
 
 beforeAll(async () => {
   mongo = await MongoMemoryServer.create({
@@ -44,6 +47,18 @@ beforeAll(async () => {
   expect(registerResponse.status).toBe(201);
   authCookie = registerResponse.headers["set-cookie"][0].split(";")[0];
   bearerToken = registerResponse.body.token;
+
+  const admin = await User.create({
+    name: "Admin User",
+    email: "admin@example.com",
+    password: "hashed-password",
+    role: "admin",
+  });
+  adminToken = jwt.sign(
+    { _id: admin._id, role: admin.role },
+    process.env.JWT_SECRET,
+    { expiresIn: "1h" }
+  );
 }, 120000);
 
 afterAll(async () => {
@@ -236,5 +251,45 @@ describe("POST /api/users/login validation", () => {
     expect(response.body.details).toEqual(
       expect.arrayContaining([expect.objectContaining({ field })])
     );
+  });
+});
+
+describe("authorization status codes", () => {
+  const createProduct = (token) => {
+    const req = request(app)
+      .post("/api/products/create-product")
+      .send({ name: "Incomplete product" });
+
+    return token ? req.set("Authorization", `Bearer ${token}`) : req;
+  };
+
+  it("returns 401 for missing credentials on an admin endpoint", async () => {
+    const response = await createProduct();
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe("Authentication required");
+  });
+
+  it("returns 401 for an invalid token on an admin endpoint", async () => {
+    const response = await createProduct("not.a.real.token");
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe("Invalid or expired token");
+  });
+
+  it("returns 403 for an authenticated customer on an admin endpoint", async () => {
+    const response = await createProduct(bearerToken);
+
+    expect(response.status).toBe(403);
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toMatch(/permission/i);
+  });
+
+  it("lets an admin pass the role check", async () => {
+    const response = await createProduct(adminToken);
+
+    // The payload is invalid, so Zod rejects it with 400 — but the role check passed.
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
   });
 });
