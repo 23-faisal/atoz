@@ -23,12 +23,12 @@ The project is in an **early, frontend-first prototype stage**. The backend has 
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (7 tests: smoke, CORS, bootstrap). **Frontend:** Vitest + Testing Library (2 smoke tests). |
+| Automated tests | **Backend:** Vitest + Supertest (13 tests: smoke, CORS, bootstrap, product filters against in-memory MongoDB). **Frontend:** Vitest + Testing Library (2 smoke tests). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 0 — Tooling & safety, P0 complete. Next: Phase 1 — Backend Correctness (`PROD-FIX-01`).
+**Current phase:** Phase 1 — Backend Correctness. `PROD-FIX-01` complete; `PROD-FIX-02` next.
 
 ---
 
@@ -215,7 +215,7 @@ The backend and frontend are two disconnected applications that happen to live i
 | B13 | Low | `deleteProduct.controller.js` / others | Generic catch blocks discard the real error; no logging discipline. |
 | B14 | Low | Whole backend | No API docs and no input sanitization (NoSQL injection surface). A test harness and `.env.example` now exist. |
 
-> **Resolved since this audit:** B9 (connect-before-listen, `DB-01`), B10 (CORS allowlist with credentials, `SEC-01`), and the missing test/env documentation in B14 (`TOOL-01`..`TOOL-03`, `DOC-01`..`DOC-03`). Findings B1–B8 and B11–B13 remain open and are tracked in `TASKS.md`.
+> **Resolved since this audit:** B2 and B3 (product filter field names, `PROD-FIX-01`), B9 (connect-before-listen, `DB-01`), B10 (CORS allowlist with credentials, `SEC-01`), and the missing test/env documentation in B14 (`TOOL-01`..`TOOL-03`, `DOC-01`..`DOC-03`). Findings B1, B4–B8, and B11–B13 remain open and are tracked in `TASKS.md`.
 
 ### 6.6 Security gaps
 - No rate limiting / brute-force protection on login.
@@ -384,7 +384,7 @@ Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will
 - [ ] Replace `LoginPage` / `RegisterPage` mocks with real calls; align `username` → `name`.
 - [ ] Fetch products in `HomePage`, `CollectionPage`, `ProductDetails`, `NewArrivals`, `Slider`.
 - [ ] Wire search, filters, and sorting to `/api/products/all-products` query params.
-- [ ] Fix B2/B3 filter field names and B4/B5 missing returns.
+- [x] Fix B2/B3 filter field names; B4/B5 missing returns remain open.
 - [ ] Add protected-route wrappers for `/profile` and `/admin/*`.
 
 ### Phase 3 — Cart (P0)
@@ -499,7 +499,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Fix backend correctness bugs** B2–B5 (filter field names + missing `return`s) — small, high-impact. Start with `PROD-FIX-01`.
+1. **Fix backend correctness bugs** B4–B5 (missing `return`s) — small, high-impact. Start with `PROD-FIX-02`.
 2. **Unify auth**: read the cookie in `auth.middleware`, add logout, and finish the credentialed CORS flow.
 3. **Create the frontend API client + `authStore`**, then wire login/register/profile.
 4. **Wire product reads** (home, collection, details) and make filters/sort real.
