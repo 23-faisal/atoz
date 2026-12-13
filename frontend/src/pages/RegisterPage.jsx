@@ -4,17 +4,18 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import registerImage from "@/assets/register.webp";
 import { Eye, EyeOff } from "lucide-react/";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import useAuthStore from "@/store/authStore";
 
 const registerSchema = z.object({
-  username: z
+  name: z
     .string()
-    .nonempty("Username is required")
-    .min(3, "Username must be at least 3 characters"),
+    .nonempty("Name is required")
+    .min(3, "Name must be at least 3 characters"),
   email: z
     .string()
     .nonempty("Email is required")
@@ -28,6 +29,14 @@ const registerSchema = z.object({
 
 const RegisterPage = () => {
   const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
+  const registerUser = useAuthStore((state) => state.register);
+  const clearError = useAuthStore((state) => state.clearError);
+  const serverError = useAuthStore((state) => state.error);
+
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
 
   const {
     register,
@@ -42,17 +51,26 @@ const RegisterPage = () => {
     setShowPassword(!showPassword);
   };
 
-  const OnSubmit = async (data) => {
-    console.log("Login Data:", data);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    toast.success("User registered successfully");
+  const onSubmit = async (data) => {
+    try {
+      await registerUser({
+        name: data.name,
+        email: data.email,
+        password: data.password,
+      });
+
+      toast.success("Account created successfully");
+      navigate("/", { replace: true });
+    } catch {
+      // The store exposes the server message through `error`.
+    }
   };
   return (
     <div className=" flex container mx-auto  ">
       <div className="w-full lg:w-1/2 flex-col justify-center items-center p-8 md:p-12 ">
         {/* left side */}
         <form
-          onSubmit={handleSubmit(OnSubmit)}
+          onSubmit={handleSubmit(onSubmit)}
           className="w-full  bg-white p-8 rounded-lg border  border-collapse "
         >
           <div className="flex justify-center mb-6 ">
@@ -60,23 +78,29 @@ const RegisterPage = () => {
           </div>
           <h2 className="text-2xl font-bold text-center mb-6">Hey there! 👋</h2>
           <p className="text-center mb-6 ">
-            Enter your username, email and password to register
+            Enter your name, email and password to register
           </p>
+
+          {serverError && (
+            <p role="alert" className="mb-4 text-sm text-red-500">
+              {serverError}
+            </p>
+          )}
 
           {/* main form  */}
 
           <div className="mb-4 ">
-            <Label className=" font-semibold mb-3">Username</Label>
+            <Label className=" font-semibold mb-3">Name</Label>
             <Input
               type="text"
-              id="username"
+              id="name"
               className="w-full p-2 border rounded"
-              placeholder="Enter your username"
-              {...register("username")}
+              placeholder="Enter your name"
+              {...register("name")}
             />
-            {errors.username && (
+            {errors.name && (
               <p className="my-1 text-sm text-red-500 ">
-                {errors.username.message}
+                {errors.name.message}
               </p>
             )}
           </div>
@@ -130,7 +154,7 @@ const RegisterPage = () => {
             {isSubmitting ? "Please wait..." : "Register"}
           </Button>
           <div className="mt-4 lg:mt-6 flex items-center justify-center gap-2  ">
-            <p className=" text-center text-sm ">Don't have an account?</p>
+            <p className=" text-center text-sm ">Already have an account?</p>
             <Link to="/login" className="text-blue-600 cursor-pointer ">
               Login
             </Link>
