@@ -74,6 +74,7 @@ const orderSchema = new mongoose.Schema(
         default: "pending",
       },
       transactionId: { type: String },
+      reference: { type: String },
       paidAt: { type: Date },
     },
     status: {

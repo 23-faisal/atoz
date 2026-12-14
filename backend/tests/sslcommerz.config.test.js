@@ -78,7 +78,7 @@ describe("loadSslCommerzConfig", () => {
   });
 });
 
-describe("sslcommerz service stub", () => {
+describe("sslcommerz service", () => {
   it("returns the validated configuration", () => {
     expect(getSslCommerzConfig(validEnv())).toMatchObject({
       storeId: "store-1",
@@ -86,9 +86,9 @@ describe("sslcommerz service stub", () => {
     });
   });
 
-  it("does not pretend a checkout session was created", async () => {
+  it("requires an order before starting a session", async () => {
     await expect(createSslCommerzSession()).rejects.toThrow(
-      "SSLCommerz session creation is not implemented yet"
+      "An order is required to start a payment"
     );
   });
 });
