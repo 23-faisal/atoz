@@ -5,12 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/useOrders", () => ({
   useCreateOrder: vi.fn(),
 }));
+vi.mock("@/hooks/usePayments", () => ({
+  useCreatePaymentSession: vi.fn(),
+}));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
 import CheckOut from "@/components/Cart/CheckOut";
 import { useCreateOrder } from "@/hooks/useOrders";
+import { useCreatePaymentSession } from "@/hooks/usePayments";
 import { toast } from "sonner";
 import useAuthStore from "@/store/authStore";
 import useCartStore from "@/store/cartStore";
@@ -38,11 +42,16 @@ const makeCart = (products, totalPrice) => ({
 
 let mutateAsync;
 let fetchCart;
+let startPaymentSession;
+let redirectToGateway;
 
-const renderCheckout = () =>
+const renderCheckout = ({
+  initialEntries = ["/checkout"],
+  redirect = redirectToGateway,
+} = {}) =>
   render(
-    <MemoryRouter>
-      <CheckOut />
+    <MemoryRouter initialEntries={initialEntries}>
+      <CheckOut redirectToGateway={redirect} />
     </MemoryRouter>
   );
 
@@ -72,6 +81,7 @@ const fillShippingAddress = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.sessionStorage.clear();
 
   mutateAsync = vi.fn().mockResolvedValue({
     success: true,
@@ -79,6 +89,18 @@ beforeEach(() => {
   });
   fetchCart = vi.fn().mockResolvedValue(makeCart([], 0));
   useCreateOrder.mockReturnValue({ mutateAsync, isPending: false });
+
+  startPaymentSession = vi.fn().mockResolvedValue({
+    success: true,
+    payment: {
+      orderId: "order-1",
+      gatewayUrl: "https://sandbox.sslcommerz.com/EasyCheckOut/test",
+    },
+  });
+  useCreatePaymentSession.mockReturnValue({
+    mutateAsync: startPaymentSession,
+  });
+  redirectToGateway = vi.fn();
 
   useAuthStore.setState(
     {
@@ -189,5 +211,113 @@ describe("CheckOut", () => {
 
     expect(screen.getByText("Your cart is empty.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Place Order" })).toBeDisabled();
+  });
+
+  it("creates an SSLCommerz order, starts a session, and redirects", async () => {
+    renderCheckout();
+
+    fillShippingAddress();
+    fireEvent.click(
+      screen.getByRole("radio", { name: /pay online/i })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Place Order" }));
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ payment: { method: "sslcommerz" } })
+      )
+    );
+
+    await waitFor(() =>
+      expect(startPaymentSession).toHaveBeenCalledWith("order-1")
+    );
+    expect(redirectToGateway).toHaveBeenCalledWith(
+      "https://sandbox.sslcommerz.com/EasyCheckOut/test"
+    );
+    expect(
+      window.sessionStorage.getItem("atoz:pending-payment-order")
+    ).toBe("order-1");
+  });
+
+  it("keeps the order and offers a retry when the session fails", async () => {
+    mutateAsync.mockResolvedValue({
+      success: true,
+      order: {
+        _id: "order-1",
+        totalPrice: 2500,
+        payment: { method: "sslcommerz", status: "pending" },
+      },
+    });
+    startPaymentSession.mockRejectedValue(
+      new Error("Could not start the payment session")
+    );
+    renderCheckout();
+
+    fillShippingAddress();
+    fireEvent.click(screen.getByRole("radio", { name: /pay online/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Place Order" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not start the payment session"
+    );
+    expect(redirectToGateway).not.toHaveBeenCalled();
+    expect(screen.getByText("Order placed")).toBeInTheDocument();
+
+    startPaymentSession.mockResolvedValue({
+      payment: {
+        gatewayUrl: "https://sandbox.sslcommerz.com/EasyCheckOut/test",
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pay now" }));
+
+    await waitFor(() =>
+      expect(redirectToGateway).toHaveBeenCalledWith(
+        "https://sandbox.sslcommerz.com/EasyCheckOut/test"
+      )
+    );
+  });
+
+  it("shows the success message when the gateway returns successfully", async () => {
+    window.sessionStorage.setItem("atoz:pending-payment-order", "order-1");
+
+    renderCheckout({ initialEntries: ["/checkout?payment=success"] });
+
+    expect(screen.getByText("Payment received")).toBeInTheDocument();
+    expect(
+      screen.getByText(/your payment has been submitted/i)
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        window.sessionStorage.getItem("atoz:pending-payment-order")
+      ).toBeNull()
+    );
+  });
+
+  it("shows a failure message and retries the stored order", async () => {
+    window.sessionStorage.setItem("atoz:pending-payment-order", "order-9");
+
+    renderCheckout({ initialEntries: ["/checkout?payment=failed"] });
+
+    expect(screen.getByText("Payment not completed")).toBeInTheDocument();
+    expect(screen.getByText(/did not go through/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Try payment again" }));
+
+    await waitFor(() =>
+      expect(startPaymentSession).toHaveBeenCalledWith("order-9")
+    );
+    expect(redirectToGateway).toHaveBeenCalledWith(
+      "https://sandbox.sslcommerz.com/EasyCheckOut/test"
+    );
+  });
+
+  it("explains a cancelled payment", () => {
+    renderCheckout({ initialEntries: ["/checkout?payment=cancelled"] });
+
+    expect(screen.getByText("Payment not completed")).toBeInTheDocument();
+    expect(screen.getByText(/you cancelled the payment/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Try payment again" })
+    ).not.toBeInTheDocument();
   });
 });

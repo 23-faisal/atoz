@@ -1,25 +1,74 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import EmptyState from "../Common/EmptyState";
 import { useCreateOrder } from "@/hooks/useOrders";
+import { useCreatePaymentSession } from "@/hooks/usePayments";
 import useAuthStore from "@/store/authStore";
 import useCartStore from "@/store/cartStore";
 
+const PENDING_PAYMENT_KEY = "atoz:pending-payment-order";
+
+const readPendingPaymentOrder = () => {
+  try {
+    return window.sessionStorage.getItem(PENDING_PAYMENT_KEY);
+  } catch {
+    return null;
+  }
+};
+
+const rememberPendingPaymentOrder = (orderId) => {
+  try {
+    window.sessionStorage.setItem(PENDING_PAYMENT_KEY, orderId);
+  } catch {
+    // Private browsing can block storage; the flow still works in this tab.
+  }
+};
+
+const clearPendingPaymentOrder = () => {
+  try {
+    window.sessionStorage.removeItem(PENDING_PAYMENT_KEY);
+  } catch {
+    // Nothing to clean up when storage is unavailable.
+  }
+};
+
 const formatPrice = (value) => `$ ${Number(value || 0).toLocaleString()}`;
 
-const CheckOut = () => {
+const CheckOut = ({
+  redirectToGateway = (url) => window.location.assign(url),
+}) => {
   const user = useAuthStore((state) => state.user);
   const products = useCartStore((state) => state.cart.products);
   const totalPrice = useCartStore((state) => state.cart.totalPrice);
   const fetchCart = useCartStore((state) => state.fetchCart);
 
   const { mutateAsync } = useCreateOrder();
+  const { mutateAsync: startPaymentSession } = useCreatePaymentSession();
+  const [searchParams] = useSearchParams();
+
+  const [paymentMethod, setPaymentMethod] = useState("cod");
   const [placedOrder, setPlacedOrder] = useState(null);
   const [submitError, setSubmitError] = useState("");
+  const [paymentError, setPaymentError] = useState("");
+  const [isStartingPayment, setIsStartingPayment] = useState(false);
+  const [pendingOrderId, setPendingOrderId] = useState(readPendingPaymentOrder);
+
+  // The gateway returns with `?payment=success|failed|cancelled`.
+  const paymentReturnStatus = searchParams.get("payment");
+
+  useEffect(() => {
+    if (paymentReturnStatus !== "success") {
+      return;
+    }
+
+    // The IPN confirms the payment; the browser no longer needs the order id.
+    clearPendingPaymentOrder();
+    setPendingOrderId(null);
+  }, [paymentReturnStatus]);
 
   const {
     register,
@@ -27,6 +76,30 @@ const CheckOut = () => {
     reset,
     formState: { errors, isSubmitting },
   } = useForm();
+
+  const startPayment = async (orderId) => {
+    setPaymentError("");
+    setIsStartingPayment(true);
+
+    try {
+      const session = await startPaymentSession(orderId);
+      const gatewayUrl = session?.payment?.gatewayUrl;
+
+      if (!gatewayUrl) {
+        throw new Error("The payment provider did not return a checkout URL");
+      }
+
+      rememberPendingPaymentOrder(orderId);
+      setPendingOrderId(orderId);
+      redirectToGateway(gatewayUrl);
+    } catch (error) {
+      const message = error?.message || "Could not start the online payment";
+      setPaymentError(message);
+      toast.error(message);
+    } finally {
+      setIsStartingPayment(false);
+    }
+  };
 
   const onSubmit = async (data) => {
     setSubmitError("");
@@ -41,11 +114,11 @@ const CheckOut = () => {
           postalCode: data.postalCode,
           country: data.country,
         },
-        // SSLCommerz is added in Phase 6; orders are cash on delivery for now.
-        payment: { method: "cod" },
+        payment: { method: paymentMethod },
       });
 
-      setPlacedOrder(payload?.order ?? null);
+      const order = payload?.order ?? null;
+      setPlacedOrder(order);
       toast.success("Order placed successfully!");
       reset();
 
@@ -53,6 +126,10 @@ const CheckOut = () => {
       await fetchCart().catch(() => {
         // The order succeeded; a stale badge is not worth an error.
       });
+
+      if (order && paymentMethod === "sslcommerz") {
+        await startPayment(order._id);
+      }
     } catch (error) {
       const message = error?.message || "Could not place your order";
       setSubmitError(message);
@@ -60,7 +137,81 @@ const CheckOut = () => {
     }
   };
 
+  if (paymentReturnStatus === "success") {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="mx-auto max-w-xl rounded-lg bg-white p-6 text-center shadow-md">
+          <h2 className="mb-4 text-2xl font-bold uppercase">
+            Payment received
+          </h2>
+          <p className="mb-6 text-slate-600" role="status">
+            Thank you! Your payment has been submitted to SSLCommerz. Your
+            order will show as paid in your order history once the gateway
+            confirms it.
+          </p>
+          <div className="flex flex-col items-center gap-3">
+            <Link className="text-blue-700 underline" to="/profile">
+              View my orders
+            </Link>
+            <Link className="text-blue-700 underline" to="/">
+              Continue shopping
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    paymentReturnStatus === "failed" ||
+    paymentReturnStatus === "cancelled"
+  ) {
+    const wasCancelled = paymentReturnStatus === "cancelled";
+
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="mx-auto max-w-xl rounded-lg bg-white p-6 text-center shadow-md">
+          <h2 className="mb-4 text-2xl font-bold uppercase">
+            Payment not completed
+          </h2>
+          <p className="mb-4 text-slate-600" role="alert">
+            {wasCancelled
+              ? "You cancelled the payment. Your order is still waiting for payment."
+              : "The payment did not go through. Your order is still waiting for payment."}
+          </p>
+
+          {paymentError && (
+            <p className="mb-4 text-sm text-red-500">{paymentError}</p>
+          )}
+
+          {pendingOrderId && (
+            <Button
+              className="mb-4 w-full"
+              disabled={isStartingPayment}
+              onClick={() => startPayment(pendingOrderId)}
+            >
+              {isStartingPayment ? "Starting payment…" : "Try payment again"}
+            </Button>
+          )}
+
+          <div className="flex flex-col items-center gap-3">
+            <Link className="text-blue-700 underline" to="/profile">
+              View my orders
+            </Link>
+            <Link className="text-blue-700 underline" to="/">
+              Continue shopping
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (placedOrder) {
+    const orderNeedsPayment =
+      placedOrder.payment?.method === "sslcommerz" &&
+      placedOrder.payment?.status !== "paid";
+
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="mx-auto max-w-xl rounded-lg bg-white p-6 text-center shadow-md">
@@ -72,12 +223,40 @@ const CheckOut = () => {
             Order ID:{" "}
             <span className="font-mono">{placedOrder._id}</span>
           </p>
-          <p className="mb-6">
+          <p className="mb-2">
             Total:{" "}
             <span className="font-semibold">
               {formatPrice(placedOrder.totalPrice)}
             </span>
           </p>
+          <p className="mb-6 text-sm text-slate-500">
+            Payment:{" "}
+            {placedOrder.payment?.method === "sslcommerz"
+              ? "Online (SSLCommerz)"
+              : "Cash on delivery"}
+          </p>
+
+          {orderNeedsPayment && (
+            <div className="mb-6">
+              {paymentError && (
+                <p role="alert" className="mb-3 text-sm text-red-500">
+                  {paymentError}
+                </p>
+              )}
+              <Button
+                className="w-full"
+                disabled={isStartingPayment}
+                onClick={() => startPayment(placedOrder._id)}
+              >
+                {isStartingPayment ? "Starting payment…" : "Pay now"}
+              </Button>
+              <p className="mt-2 text-sm text-slate-500">
+                Your order is saved. You can finish the payment whenever you
+                are ready.
+              </p>
+            </div>
+          )}
+
           <Link className="text-blue-700 underline" to="/">
             Continue shopping
           </Link>
@@ -207,9 +386,35 @@ const CheckOut = () => {
                 placeholder="Phone"
               />
               {errors.phone && (
-                <p className="text-sm text-red-500">{errors.phone.message}</p>
+                <p className="text-sm text-red-500">
+                  {errors.phone.message}
+                </p>
               )}
             </div>
+
+            <fieldset className="mb-4">
+              <legend className="mb-2 text-lg font-semibold">Payment</legend>
+              <label className="mb-2 flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="cod"
+                  checked={paymentMethod === "cod"}
+                  onChange={() => setPaymentMethod("cod")}
+                />
+                <span>Cash on delivery</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  value="sslcommerz"
+                  checked={paymentMethod === "sslcommerz"}
+                  onChange={() => setPaymentMethod("sslcommerz")}
+                />
+                <span>Pay online (card, bKash, Nagad via SSLCommerz)</span>
+              </label>
+            </fieldset>
 
             {submitError && (
               <p role="alert" className="mb-4 text-sm text-red-500">
@@ -226,8 +431,9 @@ const CheckOut = () => {
                 {isSubmitting ? "Placing order…" : "Place Order"}
               </Button>
               <p className="mt-2 text-sm text-slate-500">
-                Cash on delivery. Shipping and taxes are calculated by the
-                server.
+                {paymentMethod === "sslcommerz"
+                  ? "You will be redirected to SSLCommerz to pay securely. Your order is saved first."
+                  : "Cash on delivery. Shipping and taxes are calculated by the server."}
               </p>
             </div>
           </form>
