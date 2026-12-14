@@ -23,12 +23,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (172 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (184 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
+| Automated tests | **Backend:** Vitest + Supertest (189 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (184 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 6 (Payments). `PAY-01` (validated SSLCommerz configuration) is done; `PAY-02` (payment sessions) is next.
+**Current phase:** Phase 6 (Payments). `PAY-01`/`02` (configuration and session creation) are done; `PAY-03` (IPN confirmation) is next.
 
 ---
 
@@ -474,11 +474,11 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 |---|---|---|
 | Backend — auth & users | 85% | Cookie + bearer auth, logout, validation complete; no password reset/verification |
 | Backend — products | 80% | CRUD + published-only reads + pagination; owner/SKU/response-shape fixes remain |
-| Backend — cart/orders/payments | 60% | Cart + order lifecycle done; payment config validated, sessions/callbacks absent |
+| Backend — cart/orders/payments | 65% | Cart + order lifecycle + payment sessions done; IPN confirmation absent |
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 84% | Auth, product, cart, checkout, order history, and admin orders wired; payments not built |
 | Integration (end-to-end) | 66% | Auth, product, cart, checkout, order history, and admin order flows reach the backend; payments do not |
-| Testing / CI / docs | 62% | 356 automated tests (172 backend + 184 frontend); no CI yet (`TOOL-04`) |
+| Testing / CI / docs | 64% | 373 automated tests (189 backend + 184 frontend); no CI yet (`TOOL-04`) |
 | **Overall project** | **~50%** | Storefront discovery + auth connected end to end; commerce domains pending |
 
 ### Milestone tracker
@@ -502,7 +502,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Continue Phase 6 (Payments)**: `PAY-02` (create a payment session for an order), then IPN confirmation and the checkout payment button. `ORDER-FE-04` (confirmation page) stays P2.
+1. **Continue Phase 6 (Payments)**: `PAY-03` (verify IPN and mark orders paid), then the checkout payment button (`PAY-04`). `ORDER-FE-04` (confirmation page) stays P2.
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
 4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`08`) can land alongside the above.
