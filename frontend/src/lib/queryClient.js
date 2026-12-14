@@ -76,6 +76,10 @@ export const queryKeys = {
     adminAll: ["orders", "admin", "all"],
     detail: (orderId) => ["orders", orderId],
   },
+  admin: {
+    usersRoot: ["admin", "users"],
+    users: (filters = {}) => ["admin", "users", filters],
+  },
 };
 
 export default queryClient;

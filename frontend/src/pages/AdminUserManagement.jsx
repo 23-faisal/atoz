@@ -1,205 +1,246 @@
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
-
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import EmptyState from "@/components/Common/EmptyState";
+import ErrorState from "@/components/Common/ErrorState";
+import Loader from "@/components/Common/Loader";
+import {
+  useAdminUsers,
+  useDeleteUser,
+  useUpdateUserRole,
+} from "@/hooks/useAdminUsers";
 
-// Zod schema for validation
-const schema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters."),
-  email: z.string().email("Invalid email address."),
-  password: z.string().min(6, "Password must be at least 6 characters."),
-  role: z.enum(["customer", "admin", "editor", "moderator"], {
-    errorMap: () => ({ message: "Please select a role." }),
-  }),
-});
-
-const users = [
-  {
-    _id: "648d1a2b1234567890abcdef0",
-    name: "John Doe",
-    email: "john@example.com",
-    role: "admin",
-  },
+const ROLES = [
+  { value: "customer", label: "Customer" },
+  { value: "admin", label: "Admin" },
 ];
 
 const AdminUserManagement = () => {
+  const [page, setPage] = useState(1);
+  const [role, setRole] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [busyUserId, setBusyUserId] = useState(null);
+
   const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    setValue,
-    watch,
-    reset,
-  } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      name: "",
-      email: "",
-      password: "",
-      role: "customer",
-    },
-  });
+    data,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useAdminUsers({ page, role, search });
+  const { mutateAsync: changeRole } = useUpdateUserRole();
+  const { mutateAsync: removeUser } = useDeleteUser();
 
-  const onSubmit = (data) => {
-    console.log("Form submitted:", data);
-    reset();
-    toast.success("User added successfully!");
+  const users = data?.users ?? [];
+  const total = data?.total ?? 0;
+  const currentPage = data?.page ?? page;
+  const totalPages = data?.totalPages ?? 0;
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    setPage(1);
+    setSearch(searchInput.trim());
   };
 
-  const selectedRole = watch("role");
-
-  const handleRoleChange = (userId, newRole) => {
-    console.log("User Id:", userId, ", New Role: ", newRole);
-    toast.success(`Role changed to ${newRole} for user `);
+  const handleRoleFilter = (event) => {
+    setPage(1);
+    setRole(event.target.value);
   };
 
-  const handleDeleteUser = (userId) => {
-    if (window.confirm("Are you sure you want to delete this user?")) {
-      console.log("User deleted:", userId);
-      toast.success("User deleted successfully!");
+  const handleRoleChange = async (user, newRole) => {
+    if (newRole === user.role) {
+      return;
+    }
+
+    setBusyUserId(user._id);
+
+    try {
+      await changeRole({ userId: user._id, role: newRole });
+      toast.success(`${user.name} is now ${newRole}`);
+    } catch (err) {
+      toast.error(err?.message || "Could not change the role");
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
+  const handleDelete = async (user) => {
+    const confirmed = window.confirm(
+      `Delete ${user.name}? This cannot be undone.`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setBusyUserId(user._id);
+
+    try {
+      await removeUser(user._id);
+      toast.success("User deleted successfully");
+      // Deleting the only row on a later page would leave an empty view.
+      if (users.length === 1 && currentPage > 1) {
+        setPage(currentPage - 1);
+      }
+    } catch (err) {
+      toast.error(err?.message || "Could not delete the user");
+    } finally {
+      setBusyUserId(null);
     }
   };
 
   return (
-    <div className="max-w-7xl mx-auto p-2 md:p-6">
-      <h1 className="text-2xl md:text-3xl font-bold mb-6">User Management</h1>
+    <div className="mx-auto max-w-7xl p-2 md:p-6">
+      <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-2xl font-bold md:text-3xl">User Management</h1>
+        <p className="text-sm text-slate-500">
+          {total} {total === 1 ? "user" : "users"}
+        </p>
+      </div>
 
-      {/* Add a new user form */}
-      <div className="p-6 rounded-lg mb-6">
-        <h2 className="text-lg font-semibold mb-4">Add New User</h2>
+      <form
+        className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end"
+        onSubmit={handleSearch}
+      >
+        <div className="flex flex-col gap-1">
+          <label htmlFor="admin-user-search" className="text-sm font-medium">
+            Search
+          </label>
+          <Input
+            id="admin-user-search"
+            type="search"
+            placeholder="Name or email"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+          />
+        </div>
 
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <div className="mb-4 flex flex-col gap-2">
-            <Label>Name</Label>
-            <Input type="text" placeholder="John Doe" {...register("name")} />
-            {errors.name && (
-              <span className="text-sm text-red-500">
-                {errors.name.message}
-              </span>
-            )}
-          </div>
-
-          <div className="mb-4 flex flex-col gap-2">
-            <Label>Email</Label>
-            <Input
-              type="email"
-              placeholder="john@example.com"
-              {...register("email")}
-            />
-            {errors.email && (
-              <span className="text-sm text-red-500">
-                {errors.email.message}
-              </span>
-            )}
-          </div>
-
-          <div className="mb-4 flex flex-col gap-2">
-            <Label>Password</Label>
-            <Input
-              type="password"
-              placeholder="password must be at least 6 characters"
-              {...register("password")}
-            />
-            {errors.password && (
-              <span className="text-sm text-red-500">
-                {errors.password.message}
-              </span>
-            )}
-          </div>
-
-          <div className="mb-4 flex flex-col gap-2">
-            <Label>Role</Label>
-            <Select
-              value={selectedRole}
-              onValueChange={(value) => setValue("role", value)}
-            >
-              <SelectTrigger className="w-[180px]">
-                <SelectValue   />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value="customer">Customer</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
-                  <SelectItem value="editor">Editor</SelectItem>
-                  <SelectItem value="moderator">Moderator</SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            {errors.role && (
-              <span className="text-sm text-red-500">
-                {errors.role.message}
-              </span>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            className="px-4 py-2 bg-green-500 hover:bg-green-600 active:bg-green-700 rounded mt-4 text-white"
+        <div className="flex flex-col gap-1">
+          <label htmlFor="admin-user-role" className="text-sm font-medium">
+            Role
+          </label>
+          <select
+            id="admin-user-role"
+            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm"
+            value={role}
+            onChange={handleRoleFilter}
           >
-            Add User
-          </button>
-        </form>
-      </div>
-
-      {/* User List */}
-
-      <div className="overflow-x-auto shadow-md sm:rounded-lg">
-        <table className="min-w-full text-left text-slate-500">
-          <thead>
-            <tr className="bg-gray-100 text-xs uppercase text-gray-700">
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user._id} className="border-b hover:bg-slate-100 ">
-                <td className="p-4 font-medium text-gray-900 whitespace-nowrap">
-                  {user.name}
-                </td>
-                <td className="p-4 font-medium text-gray-900 whitespace-nowrap">
-                  {user.email}
-                </td>
-                <td className="p-4 font-medium text-gray-900 whitespace-nowrap">
-                  <select
-                    value={user.role}
-                    onChange={(e) => handleRoleChange(user._id, e.target.value)}
-                  >
-                    <option value="customer">Customer</option>
-                    <option value="admin">Admin</option>
-                    <option value="editor">Editor</option>
-                    <option value="moderator">Moderator</option>
-                  </select>
-                </td>
-                <td className="p-4 font-medium text-gray-900 whitespace-nowrap">
-                  <Button
-                    onClick={() => handleDeleteUser(user._id)}
-                    variant="destructive"
-                  >
-                    Delete
-                  </Button>
-                </td>
-              </tr>
+            <option value="">All roles</option>
+            {ROLES.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </select>
+        </div>
 
-      {/*  */}
+        <Button type="submit" variant="outline">
+          Search
+        </Button>
+      </form>
+
+      {isPending && <Loader message="Loading users…" />}
+
+      {isError && (
+        <ErrorState
+          message={error?.message || "Could not load users"}
+          onRetry={refetch}
+        />
+      )}
+
+      {!isPending && !isError && users.length === 0 && (
+        <EmptyState message="No users found." />
+      )}
+
+      {!isPending && !isError && users.length > 0 && (
+        <>
+          <div className="overflow-x-auto shadow-md sm:rounded-lg">
+            <table className="min-w-full text-left text-slate-500">
+              <thead>
+                <tr className="bg-gray-100 text-xs uppercase text-gray-700">
+                  <th className="px-4 py-3">Name</th>
+                  <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">Role</th>
+                  <th className="px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((user) => {
+                  const isBusy = busyUserId === user._id;
+
+                  return (
+                    <tr
+                      key={user._id}
+                      className="border-b hover:bg-slate-100"
+                    >
+                      <td className="whitespace-nowrap p-4 font-medium text-gray-900">
+                        {user.name}
+                      </td>
+                      <td className="whitespace-nowrap p-4 font-medium text-gray-900">
+                        {user.email}
+                      </td>
+                      <td className="whitespace-nowrap p-4">
+                        <select
+                          aria-label={`Role for ${user.name}`}
+                          className="h-9 rounded-md border border-slate-300 bg-white px-2 text-sm"
+                          value={user.role}
+                          disabled={isBusy}
+                          onChange={(event) =>
+                            handleRoleChange(user, event.target.value)
+                          }
+                        >
+                          {ROLES.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="whitespace-nowrap p-4">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          aria-label={`Delete ${user.name}`}
+                          disabled={isBusy}
+                          onClick={() => handleDelete(user)}
+                        >
+                          {isBusy ? "Working…" : "Delete"}
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
+            <p className="text-sm text-slate-500">
+              Page {currentPage} of {Math.max(totalPages, 1)}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((previous) => Math.max(previous - 1, 1))}
+              >
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage((previous) => previous + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

@@ -1,0 +1,17 @@
+import { api } from "@/lib/api.js";
+
+/**
+ * Admin-only API calls.
+ *
+ * Every endpoint is protected by the backend's auth + admin middleware; these
+ * helpers never decide permissions on the client.
+ */
+
+export const getAdminUsers = (query = {}) =>
+  api.get("/admin/users", { query });
+
+export const updateAdminUserRole = (userId, role) =>
+  api.patch(`/admin/users/${userId}/role`, { role });
+
+export const deleteAdminUser = (userId) =>
+  api.delete(`/admin/users/${userId}`);
