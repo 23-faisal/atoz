@@ -72,6 +72,16 @@ process exits with a non-zero status.
 | `MONGO_URI`   | Yes      | MongoDB connection string.                                         |
 | `JWT_SECRET`  | Yes      | Secret used to sign and verify JWTs.                               |
 | `SALT_ROUNDS` | Yes      | bcrypt salt rounds used when hashing passwords.                    |
+| `SSLCZ_STORE_ID` | Yes   | SSLCommerz store id (sandbox by default).                          |
+| `SSLCZ_STORE_PASSWD` | Yes | SSLCommerz store password.                                     |
+| `SSLCZ_IS_SANDBOX` | No  | `true` (default) uses the gateway sandbox; `false` uses live.      |
+| `SSLCZ_SUCCESS_URL` | Yes | Absolute URL the gateway redirects to after a successful payment. |
+| `SSLCZ_FAIL_URL` | Yes    | Absolute URL the gateway redirects to after a failed payment.      |
+| `SSLCZ_CANCEL_URL` | Yes  | Absolute URL the gateway redirects to when payment is cancelled.   |
+| `SSLCZ_IPN_URL` | Yes     | Absolute URL for SSLCommerz instant payment notifications.         |
+
+Payment configuration is validated during server startup, so a missing or
+malformed value stops the process before it accepts requests.
 
 Never commit the real `.env` file. Commit only `.env.example`.
 

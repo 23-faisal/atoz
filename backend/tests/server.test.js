@@ -39,4 +39,24 @@ describe("startServer", () => {
 
     expect(listen).not.toHaveBeenCalled();
   });
+
+  it("validates payment configuration before connecting", async () => {
+    const connect = vi.fn();
+    const listen = vi.fn();
+    const validatePaymentConfig = vi.fn(() => {
+      throw new Error("SSLCZ_STORE_ID is required");
+    });
+
+    await expect(
+      startServer({
+        connect,
+        serverApp: { listen },
+        port: 4321,
+        validatePaymentConfig,
+      })
+    ).rejects.toThrow("SSLCZ_STORE_ID is required");
+
+    expect(connect).not.toHaveBeenCalled();
+    expect(listen).not.toHaveBeenCalled();
+  });
 });
