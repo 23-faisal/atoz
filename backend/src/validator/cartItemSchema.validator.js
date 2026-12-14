@@ -14,4 +14,12 @@ export const addCartItemSchema = z.object({
     .default(1),
 });
 
+export const updateCartItemSchema = z.object({
+  quantity: z
+    .number({ invalid_type_error: "Quantity must be a number" })
+    .int("Quantity must be a whole number")
+    .min(1, "Quantity must be at least 1")
+    .max(99, "Quantity must be at most 99"),
+});
+
 export default addCartItemSchema;

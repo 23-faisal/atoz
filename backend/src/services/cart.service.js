@@ -145,6 +145,56 @@ export const addItemToCart = async ({
 };
 
 /**
+ * Change the quantity of an existing cart line.
+ *
+ * The line must belong to the owner's cart, and the new quantity may not exceed
+ * the product's available stock. Removing a line is handled separately by the
+ * delete endpoint; a quantity of zero is rejected here.
+ */
+export const updateCartItemQuantity = async ({
+  user,
+  guestId,
+  lineId,
+  quantity,
+}) => {
+  const owner = resolveCartOwner({ user, guestId });
+  const cart = await Cart.findOne(owner);
+
+  if (!cart) {
+    throw errorHandler(404, "Cart not found");
+  }
+
+  const item = cart.products.find(
+    (line) => String(line._id) === String(lineId)
+  );
+
+  if (!item) {
+    throw errorHandler(404, "Cart item not found");
+  }
+
+  const product = await Product.findById(item.productId);
+
+  if (!product) {
+    throw errorHandler(404, "Product not found");
+  }
+
+  if (product.countInStock <= 0) {
+    throw errorHandler(400, "This product is out of stock");
+  }
+
+  if (quantity > product.countInStock) {
+    throw errorHandler(
+      400,
+      `Only ${product.countInStock} item(s) are available`
+    );
+  }
+
+  item.quantity = quantity;
+
+  return cart;
+};
+
+/**
  * Refresh every line from the current product data and recompute the total.
  *
  * Product names, images, and prices are snapshots, so they must not be trusted

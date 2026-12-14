@@ -16,8 +16,7 @@ const cartItemSchema = new mongoose.Schema(
       type: Number,
       default: 1,
     },
-  },
-  { _id: false }
+  }
 );
 
 const cartSchema = new mongoose.Schema(

@@ -354,3 +354,126 @@ describe("POST /api/cart/items", () => {
     );
   });
 });
+
+const updateCartItem = (lineId, body, headers = {}) =>
+  request(app)
+    .patch(`/api/cart/items/${lineId}`)
+    .set(headers)
+    .send(body);
+
+const addLine = async (headers, overrides = {}) => {
+  const response = await addCartItem(itemBody(overrides), headers);
+
+  return response.body.cart.products[0]._id;
+};
+
+describe("PATCH /api/cart/items/:lineId", () => {
+  it("updates a guest line and recalculates the total", async () => {
+    const headers = { "x-guest-id": "guest-update" };
+    const lineId = await addLine(headers, { quantity: 2 });
+
+    const response = await updateCartItem(lineId, { quantity: 5 }, headers);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.cart.products).toHaveLength(1);
+    expect(response.body.cart.products[0].quantity).toBe(5);
+    expect(response.body.cart.totalPrice).toBe(5000);
+
+    const stored = await Cart.findOne({ guestId: "guest-update" });
+    expect(stored.products[0].quantity).toBe(5);
+    expect(stored.totalPrice).toBe(5000);
+  });
+
+  it("updates a line in the authenticated user's cart", async () => {
+    const headers = { Authorization: `Bearer ${customerToken}` };
+    const lineId = await addLine(headers);
+
+    const response = await updateCartItem(lineId, { quantity: 3 }, headers);
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.user).toBe(customer._id.toString());
+    expect(response.body.cart.products[0].quantity).toBe(3);
+    expect(response.body.cart.totalPrice).toBe(3000);
+  });
+
+  it("rejects a quantity above available stock", async () => {
+    const headers = { "x-guest-id": "guest-update-stock" };
+    const lineId = await addLine(headers, { quantity: 2 });
+
+    const response = await updateCartItem(lineId, { quantity: 11 }, headers);
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Only 10 item(s) are available");
+
+    const stored = await Cart.findOne({ guestId: "guest-update-stock" });
+    expect(stored.products[0].quantity).toBe(2);
+    expect(stored.totalPrice).toBe(2000);
+  });
+
+  it("rejects a non-positive quantity", async () => {
+    const headers = { "x-guest-id": "guest-update-zero" };
+    const lineId = await addLine(headers);
+
+    for (const quantity of [0, -1]) {
+      const response = await updateCartItem(lineId, { quantity }, headers);
+
+      expect(response.status).toBe(400);
+      expect(response.body.message).toBe("Validation failed");
+    }
+  });
+
+  it("returns 404 for a line that does not exist", async () => {
+    const headers = { "x-guest-id": "guest-update-missing" };
+    await addLine(headers);
+
+    const response = await updateCartItem(
+      new mongoose.Types.ObjectId().toString(),
+      { quantity: 2 },
+      headers
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Cart item not found");
+  });
+
+  it("returns 404 when the owner has no cart", async () => {
+    const response = await updateCartItem(
+      new mongoose.Types.ObjectId().toString(),
+      { quantity: 2 },
+      { "x-guest-id": "guest-update-no-cart" }
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Cart not found");
+  });
+
+  it("does not allow updating another owner's line", async () => {
+    const lineId = await addLine({ "x-guest-id": "guest-owner-a" });
+    await addLine({ "x-guest-id": "guest-owner-b" });
+
+    const response = await updateCartItem(
+      lineId,
+      { quantity: 4 },
+      { "x-guest-id": "guest-owner-b" }
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Cart item not found");
+
+    const stored = await Cart.findOne({ guestId: "guest-owner-a" });
+    expect(stored.products[0].quantity).toBe(1);
+  });
+
+  it("requires a cart owner", async () => {
+    const response = await updateCartItem(
+      new mongoose.Types.ObjectId().toString(),
+      { quantity: 2 }
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "A user or guest id is required to identify a cart"
+    );
+  });
+});
