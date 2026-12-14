@@ -23,12 +23,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (162 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (176 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
+| Automated tests | **Backend:** Vitest + Supertest (162 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (184 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 5 (Orders). `ORDER-BE-01`..`05` and `ORDER-FE-01`/`02` (checkout and order history) are done; `ORDER-FE-03` (admin order management) is next.
+**Current phase:** Phase 5 (Orders) is **complete**. Phase 6 (Payments) starts with `PAY-01` (SSLCommerz configuration).
 
 ---
 
@@ -476,9 +476,9 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Backend — products | 80% | CRUD + published-only reads + pagination; owner/SKU/response-shape fixes remain |
 | Backend — cart/orders/payments | 55% | Cart + order lifecycle (create/read/admin/atomic stock) done; payments absent |
 | Frontend — UI/UX | 85% | All screens built and responsive |
-| Frontend — data & state | 80% | Auth, product, cart, checkout, and order history wired; admin order management still mocked |
-| Integration (end-to-end) | 62% | Auth, product, cart, checkout, and order-history flows reach the backend; admin order UI and payments do not |
-| Testing / CI / docs | 60% | 338 automated tests (162 backend + 176 frontend); no CI yet (`TOOL-04`) |
+| Frontend — data & state | 84% | Auth, product, cart, checkout, order history, and admin orders wired; payments not built |
+| Integration (end-to-end) | 66% | Auth, product, cart, checkout, order history, and admin order flows reach the backend; payments do not |
+| Testing / CI / docs | 61% | 346 automated tests (162 backend + 184 frontend); no CI yet (`TOOL-04`) |
 | **Overall project** | **~50%** | Storefront discovery + auth connected end to end; commerce domains pending |
 
 ### Milestone tracker
@@ -502,7 +502,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Continue Phase 5 (Orders)**: `ORDER-FE-03` (connect admin order management), then the P2 order confirmation page.
+1. **Start Phase 6 (Payments)**: `PAY-01` (SSLCommerz configuration), then session creation and callbacks. `ORDER-FE-04` (confirmation page) stays P2.
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
 4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`08`) can land alongside the above.
