@@ -7,9 +7,11 @@ import Loader from "@/components/Common/Loader";
 import ErrorState from "@/components/Common/ErrorState";
 import EmptyState from "@/components/Common/EmptyState";
 import { useProduct, useSimilarProducts } from "@/hooks/useProducts";
+import useCartStore from "@/store/cartStore";
 
 const ProductDetails = () => {
   const { productId } = useParams();
+  const addItem = useCartStore((state) => state.addItem);
   const {
     data: product,
     isPending,
@@ -44,7 +46,7 @@ const ProductDetails = () => {
     }
   };
 
-  const handleAddToCart = (e) => {
+  const handleAddToCart = async (e) => {
     e.preventDefault();
     if (!selectedColor || !selectedSize) {
       toast.error(
@@ -55,15 +57,34 @@ const ProductDetails = () => {
       );
       return;
     }
+
     setIsButtonDisable(true);
 
-    // The cart backend is not implemented yet (CART-BE-01..05).
-    setTimeout(() => {
+    try {
+      await addItem({
+        productId: product._id,
+        name: product.name,
+        image: firstImageUrl,
+        price: product.discountPrice ?? product.price,
+        size: selectedSize,
+        color: selectedColor,
+        quantity,
+      });
+
       toast.success("Product added to the cart successfully!", {
         duration: 2000,
       });
+      setQuantity(1);
+    } catch (error) {
+      toast.error(
+        error?.message || "Could not add this product to the cart",
+        {
+          duration: 3000,
+        }
+      );
+    } finally {
       setIsButtonDisable(false);
-    }, 1000);
+    }
   };
 
   const similarSection = (title) => (
@@ -213,6 +234,7 @@ const ProductDetails = () => {
             <div className="flex items-center space-x-4 mt-2">
               <button
                 type="button"
+                aria-label="Decrease quantity"
                 onClick={() => handleQuantityChange("minus")}
                 className={`h-8 w-8 rounded bg-slate-200 text-lg border ${
                   quantity < 2 ? "opacity-50 cursor-not-allowed" : ""
@@ -223,6 +245,7 @@ const ProductDetails = () => {
               <span className="text-lg">{quantity}</span>
               <button
                 type="button"
+                aria-label="Increase quantity"
                 onClick={() => handleQuantityChange("plus")}
                 className="h-8 w-8 rounded bg-slate-200 text-lg border"
               >
