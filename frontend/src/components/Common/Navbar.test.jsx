@@ -3,8 +3,27 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Navbar from "@/components/Common/Navbar";
 import useAuthStore from "@/store/authStore";
+import useCartStore from "@/store/cartStore";
 
 const initialState = useAuthStore.getState();
+const cartInitialState = useCartStore.getState();
+
+const makeCart = (products = [], totalPrice = 0) => ({
+  _id: "cart-1",
+  products,
+  totalPrice,
+});
+
+const makeLine = (overrides = {}) => ({
+  _id: "line-1",
+  productId: "product-1",
+  name: "Cart Shirt",
+  price: 1000,
+  size: "M",
+  color: "Red",
+  quantity: 1,
+  ...overrides,
+});
 
 const customer = {
   _id: "user-1",
@@ -29,6 +48,14 @@ const hrefs = (matcher) =>
 
 beforeEach(() => {
   useAuthStore.setState(initialState, true);
+  useCartStore.setState(
+    {
+      ...cartInitialState,
+      cart: makeCart(),
+      fetchCart: vi.fn().mockResolvedValue(makeCart()),
+    },
+    true
+  );
 });
 
 describe("Navbar links", () => {
@@ -123,5 +150,38 @@ describe("Navbar auth state", () => {
 
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+  });
+});
+
+describe("Navbar cart", () => {
+  it("loads the cart when it mounts", async () => {
+    const fetchCart = vi.fn().mockResolvedValue(makeCart());
+    useCartStore.setState({ fetchCart });
+
+    renderNavbar();
+
+    await waitFor(() => expect(fetchCart).toHaveBeenCalledTimes(1));
+  });
+
+  it("shows the total quantity in the cart badge", () => {
+    useCartStore.setState({
+      cart: makeCart(
+        [
+          makeLine({ _id: "line-1", quantity: 2 }),
+          makeLine({ _id: "line-2", quantity: 1 }),
+        ],
+        3000
+      ),
+    });
+
+    renderNavbar();
+
+    expect(screen.getByTestId("cart-count")).toHaveTextContent("3");
+  });
+
+  it("hides the badge when the cart is empty", () => {
+    renderNavbar();
+
+    expect(screen.queryByTestId("cart-count")).not.toBeInTheDocument();
   });
 });

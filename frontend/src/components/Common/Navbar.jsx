@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { CgProfile } from "react-icons/cg";
 import { IoBagOutline, IoClose } from "react-icons/io5";
@@ -8,16 +8,31 @@ import { toast } from "sonner";
 import SearchBar from "./SearchBar";
 import CartDrawer from "../Layout/CartDrawer";
 import useAuthStore from "@/store/authStore";
+import useCartStore from "@/store/cartStore";
 
 const Navbar = () => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const fetchCart = useCartStore((state) => state.fetchCart);
+  const cartCount = useCartStore((state) =>
+    state.cart.products.reduce(
+      (total, item) => total + Number(item.quantity || 0),
+      0
+    )
+  );
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileNavbarOpen, setMobileNavbarOpen] = useState(false);
 
   const isAdmin = user?.role === "admin";
+  const userId = user?._id;
+
+  useEffect(() => {
+    fetchCart().catch(() => {
+      // The store records the error; the drawer surfaces it when opened.
+    });
+  }, [fetchCart, userId]);
 
   const mobileNavbarToggle = () => {
     setMobileNavbarOpen(!mobileNavbarOpen);
@@ -129,9 +144,14 @@ const Navbar = () => {
             className="relative"
           >
             <IoBagOutline className="h-6 w-6  text-slate-700" />
-            <span className="absolute  -top-1 bg-hello-red  px-2  rounded-full  ">
-              {4}
-            </span>
+            {cartCount > 0 && (
+              <span
+                data-testid="cart-count"
+                className="absolute  -top-1 bg-hello-red  px-2  rounded-full  "
+              >
+                {cartCount}
+              </span>
+            )}
           </button>
 
           {/* search */}

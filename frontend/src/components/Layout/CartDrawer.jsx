@@ -2,11 +2,17 @@ import { CgClose } from "react-icons/cg";
 import { Button } from "../ui/button";
 import CartContent from "../Cart/CartContent";
 import { useNavigate } from "react-router-dom";
+import useCartStore from "@/store/cartStore";
 
 const CartDrawer = ({ toggleCartDrawer, drawerOpen }) => {
   const navigate = useNavigate();
+  const hasItems = useCartStore((state) => state.cart.products.length > 0);
 
   const handleCheckout = () => {
+    if (!hasItems) {
+      return;
+    }
+
     // close the cart drawer
     toggleCartDrawer();
     // navigate to checkout page
@@ -34,7 +40,7 @@ const CartDrawer = ({ toggleCartDrawer, drawerOpen }) => {
 
       {/* checkout button fixed at the bottom  */}
       <div className="p-4  bg-white sticky bottom-0">
-        <Button onClick={handleCheckout} className="w-full ">
+        <Button onClick={handleCheckout} className="w-full" disabled={!hasItems}>
           Checkout{" "}
         </Button>
         <p className="text-sm tracking-tighter text-slate-500 mt-2 text-center  ">
