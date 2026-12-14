@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { api } from "@/lib/api.js";
+import { getStoredGuestId } from "@/lib/guestId.js";
 
 const extractUser = (payload) => payload?.user ?? null;
 
@@ -28,7 +29,13 @@ export const createAuthStore = (client = api) =>
       set({ loading: true, error: null });
 
       try {
-        const payload = await client.post("/users/login", credentials);
+        const guestId = getStoredGuestId();
+        const payload = guestId
+          ? await client.post("/users/login", credentials, {
+              headers: { "x-guest-id": guestId },
+            })
+          : await client.post("/users/login", credentials);
+
         const user = extractUser(payload);
         set({ user, loading: false, initialized: true });
         return user;

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
+import { GUEST_ID_STORAGE_KEY } from "@/lib/guestId";
 import { createAuthStore } from "@/store/authStore";
 
 const testUser = {
@@ -15,6 +16,7 @@ let client;
 let store;
 
 beforeEach(() => {
+  window.localStorage.removeItem(GUEST_ID_STORAGE_KEY);
   client = makeClient();
   store = createAuthStore(client);
 });
@@ -75,6 +77,22 @@ describe("login", () => {
       loading: false,
       error: "Invalid email or password",
     });
+  });
+
+  it("sends the stored guest cart id so the backend can merge it", async () => {
+    window.localStorage.setItem(GUEST_ID_STORAGE_KEY, "guest-42");
+    client.post.mockResolvedValue({ success: true, user: testUser });
+
+    await store.getState().login({
+      email: "test@example.com",
+      password: "secret123",
+    });
+
+    expect(client.post).toHaveBeenCalledWith(
+      "/users/login",
+      { email: "test@example.com", password: "secret123" },
+      { headers: { "x-guest-id": "guest-42" } }
+    );
   });
 });
 

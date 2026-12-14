@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { api } from "@/lib/api.js";
 import { createCartApi } from "@/api/cart.js";
+import { resolveGuestId } from "@/lib/guestId.js";
 
-export const GUEST_ID_STORAGE_KEY = "atoz:guest-id";
+export { GUEST_ID_STORAGE_KEY, resolveGuestId } from "@/lib/guestId.js";
 
 const createEmptyCart = () => ({ products: [], totalPrice: 0 });
 
@@ -32,37 +33,6 @@ const normalizeCart = (cart) => ({
 });
 
 const extractCart = (payload) => normalizeCart(payload?.cart);
-
-const defaultGenerateGuestId = () => {
-  if (globalThis.crypto?.randomUUID) {
-    return globalThis.crypto.randomUUID();
-  }
-
-  return `guest-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-};
-
-/**
- * Read the persisted guest id, creating one on first visit.
- *
- * A stable id lets visitors keep a cart between page loads before signing in.
- */
-export const resolveGuestId = (storage, generateGuestId) => {
-  try {
-    const stored = storage?.getItem(GUEST_ID_STORAGE_KEY);
-
-    if (stored) {
-      return stored;
-    }
-
-    const generated = generateGuestId();
-    storage?.setItem(GUEST_ID_STORAGE_KEY, generated);
-    return generated;
-  } catch {
-    // Storage can be unavailable in private browsing; the cart still works
-    // for the current page session.
-    return generateGuestId();
-  }
-};
 
 const runMutation = async (set, get, optimisticUpdate, request) => {
   const previous = get().cart;
@@ -107,8 +77,7 @@ export const createCartStore = (client = api, options = {}) => {
       : typeof localStorage !== "undefined"
         ? localStorage
         : null;
-  const generateGuestId = options.generateGuestId || defaultGenerateGuestId;
-  const guestId = resolveGuestId(storage, generateGuestId);
+  const guestId = resolveGuestId(storage, options.generateGuestId);
 
   return create((set, get) => ({
     cart: createEmptyCart(),

@@ -7,6 +7,7 @@ import {
   loginSchema,
   registerSchema,
 } from "../validator/userSchema.validator.js";
+import { mergeGuestCart } from "../services/cart.service.js";
 
 // @desc    Register user
 // @route   POST /api/users/register
@@ -96,6 +97,16 @@ const loginUser = async (req, res, next) => {
         success: false,
         message: "Invalid email or password",
       });
+    }
+
+    try {
+      // Visitors keep the lines they added before signing in.
+      await mergeGuestCart({
+        user: user._id,
+        guestId: req.get("x-guest-id"),
+      });
+    } catch {
+      // A cart merge problem must never block authentication.
     }
 
     const token = jwt.sign(

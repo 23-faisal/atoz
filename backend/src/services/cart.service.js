@@ -233,6 +233,85 @@ export const clearCart = async ({ user, guestId }) => {
 };
 
 /**
+ * Merge a guest cart into the logged-in user's cart.
+ *
+ * Matching product+size+color lines are combined, new lines are added, and
+ * quantities are capped at available stock. A missing user cart adopts the
+ * guest cart; the guest cart is removed once its lines have been merged.
+ */
+export const mergeGuestCart = async ({ user, guestId } = {}) => {
+  const normalizedGuestId =
+    typeof guestId === "string" ? guestId.trim() : "";
+
+  if (!user || !normalizedGuestId) {
+    return null;
+  }
+
+  const guestCart = await Cart.findOne({ guestId: normalizedGuestId });
+
+  if (!guestCart) {
+    return null;
+  }
+
+  const userCart = await Cart.findOne({ user });
+
+  if (!userCart) {
+    guestCart.user = user;
+    guestCart.guestId = undefined;
+
+    await recalculateCartTotals(guestCart);
+    await guestCart.save();
+
+    return guestCart;
+  }
+
+  const products = await Product.find({
+    _id: { $in: guestCart.products.map((line) => line.productId) },
+  });
+  const productsById = new Map(
+    products.map((product) => [String(product._id), product])
+  );
+
+  guestCart.products.forEach((guestLine) => {
+    const product = productsById.get(String(guestLine.productId));
+    const stock = Number(product?.countInStock ?? 0);
+
+    if (!product || stock <= 0) {
+      return;
+    }
+
+    const existingItem = userCart.products.find(
+      (line) =>
+        String(line.productId) === String(guestLine.productId) &&
+        normalizeVariant(line.size) === normalizeVariant(guestLine.size) &&
+        normalizeVariant(line.color) === normalizeVariant(guestLine.color)
+    );
+    const guestQuantity = toQuantity(guestLine.quantity);
+
+    if (existingItem) {
+      existingItem.quantity = Math.min(
+        toQuantity(existingItem.quantity) + guestQuantity,
+        stock
+      );
+      return;
+    }
+
+    userCart.products.push({
+      productId: guestLine.productId,
+      size: guestLine.size,
+      color: guestLine.color,
+      quantity: Math.min(guestQuantity, stock),
+    });
+  });
+
+  await recalculateCartTotals(userCart);
+  await userCart.save();
+  await guestCart.deleteOne();
+
+  return userCart;
+};
+
+/**
  * Refresh every line from the current product data and recompute the total.
  *
  * Product names, images, and prices are snapshots, so they must not be trusted

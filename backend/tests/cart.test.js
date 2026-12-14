@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
@@ -26,7 +27,10 @@ let Product;
 let User;
 let customer;
 let customerToken;
+let buyer;
 let product;
+
+const buyerPassword = "secret123";
 
 const ownerId = new mongoose.Types.ObjectId();
 
@@ -54,6 +58,13 @@ beforeAll(async () => {
     process.env.JWT_SECRET,
     { expiresIn: "1h" }
   );
+
+  buyer = await User.create({
+    name: "Cart Buyer",
+    email: "cart-buyer@atoz.com",
+    password: bcrypt.hashSync(buyerPassword, 4),
+    role: "customer",
+  });
 
   product = await Product.create({
     name: "Cart Route Shirt",
@@ -634,5 +645,189 @@ describe("DELETE /api/cart", () => {
     expect(response.body.message).toBe(
       "A user or guest id is required to identify a cart"
     );
+  });
+});
+
+const loginBuyer = (headers = {}) =>
+  request(app)
+    .post("/api/users/login")
+    .set(headers)
+    .send({ email: "cart-buyer@atoz.com", password: buyerPassword });
+
+const getUserCart = (token) =>
+  request(app).get("/api/cart").set("Authorization", `Bearer ${token}`);
+
+describe("guest cart merge on login", () => {
+  it("merges matching lines into the user cart without duplicating them", async () => {
+    await Cart.create({
+      guestId: "guest-merge",
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 2,
+        },
+      ],
+    });
+    await Cart.create({
+      user: buyer._id,
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 1,
+        },
+      ],
+    });
+
+    const loginResponse = await loginBuyer({ "x-guest-id": "guest-merge" });
+
+    expect(loginResponse.status).toBe(200);
+
+    const response = await getUserCart(loginResponse.body.token);
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.products).toHaveLength(1);
+    expect(response.body.cart.products[0].quantity).toBe(3);
+    expect(response.body.cart.totalPrice).toBe(3000);
+    expect(await Cart.countDocuments({ guestId: "guest-merge" })).toBe(0);
+  });
+
+  it("adds guest-only variants alongside existing user lines", async () => {
+    await Cart.create({
+      guestId: "guest-merge-variants",
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 1,
+        },
+        {
+          productId: product._id,
+          size: "L",
+          color: "Blue",
+          quantity: 2,
+        },
+      ],
+    });
+    await Cart.create({
+      user: buyer._id,
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 1,
+        },
+      ],
+    });
+
+    const loginResponse = await loginBuyer({
+      "x-guest-id": "guest-merge-variants",
+    });
+    const response = await getUserCart(loginResponse.body.token);
+
+    expect(response.body.cart.products).toHaveLength(2);
+    expect(
+      response.body.cart.products.find((line) => line.size === "M").quantity
+    ).toBe(2);
+    expect(
+      response.body.cart.products.find((line) => line.size === "L").quantity
+    ).toBe(2);
+    expect(response.body.cart.totalPrice).toBe(4000);
+  });
+
+  it("adopts the guest cart when the user has no cart", async () => {
+    await Cart.create({
+      guestId: "guest-merge-new-user",
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 2,
+        },
+      ],
+    });
+
+    const loginResponse = await loginBuyer({
+      "x-guest-id": "guest-merge-new-user",
+    });
+    const response = await getUserCart(loginResponse.body.token);
+
+    expect(response.body.cart.user).toBe(buyer._id.toString());
+    expect(response.body.cart.products).toHaveLength(1);
+    expect(response.body.cart.totalPrice).toBe(2000);
+    expect(
+      await Cart.countDocuments({ guestId: "guest-merge-new-user" })
+    ).toBe(0);
+    expect(await Cart.countDocuments({ user: buyer._id })).toBe(1);
+  });
+
+  it("caps merged quantities at available stock", async () => {
+    await Cart.create({
+      guestId: "guest-merge-stock",
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 6,
+        },
+      ],
+    });
+    await Cart.create({
+      user: buyer._id,
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 6,
+        },
+      ],
+    });
+
+    const loginResponse = await loginBuyer({
+      "x-guest-id": "guest-merge-stock",
+    });
+    const response = await getUserCart(loginResponse.body.token);
+
+    expect(response.body.cart.products[0].quantity).toBe(10);
+    expect(response.body.cart.totalPrice).toBe(10000);
+  });
+
+  it("leaves the user cart untouched when no guest id is sent", async () => {
+    await Cart.create({
+      user: buyer._id,
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 2,
+        },
+      ],
+    });
+
+    const loginResponse = await loginBuyer();
+    const response = await getUserCart(loginResponse.body.token);
+
+    expect(response.body.cart.products).toHaveLength(1);
+    expect(response.body.cart.products[0].quantity).toBe(2);
+    expect(await Cart.countDocuments()).toBe(1);
+  });
+
+  it("still logs in when the guest id has no cart", async () => {
+    const loginResponse = await loginBuyer({
+      "x-guest-id": "guest-with-no-cart",
+    });
+
+    expect(loginResponse.status).toBe(200);
+    expect(loginResponse.body.token).toBeTruthy();
+    expect(await Cart.countDocuments()).toBe(0);
   });
 });
