@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs) in progress — `ADMIN-BE-01`/`02` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs) in progress — `ADMIN-BE-01`..`03` done.
 
 ## Status legend
 
@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 225 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 233 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 190 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -808,7 +808,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ADMIN-BE-02.
 - **Acceptance criteria:** guards enforced; related data handled.
 - **Testing:** guard tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — `DELETE /api/admin/users/:id` requires the admin role, rejects self-deletion and last-admin deletion, returns 404 for malformed/unknown ids, clears only the target user's cart, and preserves order history; 8 deletion tests (28 admin-user tests total); commit `881715c`.
 
 ### ADMIN-BE-04 — Dashboard metrics
 - **Priority:** P2
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ADMIN-BE-03 — Delete a user safely.**
+**ADMIN-FE-01 — Connect user management.**
 
-Why: the user-management UI needs a delete action, and deleting an account must not strand carts or remove the last admin.
+Why: all three user-management endpoints now exist, and the admin users page still shows hardcoded data.
 
-**Definition of done:** an admin-only delete endpoint refuses self-deletion and last-admin deletion, clears the user's cart, and returns 404 for unknown ids; tests cover each guard and the cart cleanup.
+**Definition of done:** the page lists real users with pagination, changes roles through `PATCH /api/admin/users/:id/role`, deletes through `DELETE /api/admin/users/:id`, and shows loading/empty/error states plus the backend's last-admin errors. "Add user" stays out of scope until an admin create-user endpoint exists; record it as a new backend task.
 
 ---
 
@@ -1051,7 +1051,7 @@ Why: the user-management UI needs a delete action, and deleting an account must 
 
 # Task index by priority
 
-- **P1:** ADMIN-FE-01 (needs `ADMIN-BE-03`).
+- **P1:** ADMIN-FE-01.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, ADMIN-FE-02/03, TEST-01.
-- **Next:** ADMIN-BE-03, which unblocks ADMIN-FE-01.
+- **P1 (new):** an admin create-user endpoint, needed for the "add user" action.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
