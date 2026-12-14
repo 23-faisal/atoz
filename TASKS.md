@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) **complete** (`ORDER-BE-01`..`05`, `ORDER-FE-01`..`03`); Phase 6 (Payments) next.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) **complete**; Phase 6 (Payments) in progress — `PAY-01` done.
 
 ## Status legend
 
@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 162 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 172 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 184 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout, order history, admin orders) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -744,7 +744,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-02.
 - **Acceptance criteria:** config is validated at startup; sandbox/live is selectable by env; no secrets committed.
 - **Testing:** config validation test (missing keys fail fast).
-- **Status:** `TODO`
+- **Status:** `DONE` — SSLCommerz env keys are documented in `.env.example`/`README`, a Zod schema validates them, startup aborts before connecting when configuration is incomplete, sandbox is the safe default and `SSLCZ_IS_SANDBOX=false` selects live, and the service stub refuses to fake a session; 10 tests; commit `205eec6`.
 
 ### PAY-02 — Create payment intent/session
 - **Priority:** P1
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PAY-01 — Add SSLCommerz configuration.**
+**PAY-02 — Create a payment session for an order.**
 
-Why: Phase 5 is complete, and payments are the next P1 domain; credentials must live in configuration before any session code is written.
+Why: configuration is ready, but checkout still has no way to start an SSLCommerz payment.
 
-**Definition of done:** `backend/.env.example` documents the sandbox/live SSLCommerz keys and callback URLs, a payment service reads and validates the configuration without exposing secrets, and configuration tests cover the sandbox/live selection and missing credentials.
+**Definition of done:** an authenticated endpoint creates a payment session for one of the customer's orders, takes the amount from the stored order (never the client), stores the provider reference, and validates the provider response; mocked-provider tests cover success, foreign orders, already-paid orders, and provider failures.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: Phase 5 is complete, and payments are the next P1 domain; credentials must 
 
 # Task index by priority
 
-- **P1:** PAY-01.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
+- **P1:** PAY-02.
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, PAY-02..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
