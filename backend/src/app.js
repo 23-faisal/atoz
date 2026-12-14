@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import userRouter from "./routes/user.route.js";
 import productsRouter from "./routes/product.route.js";
+import cartRouter from "./routes/cart.route.js";
 import errorHandler from "./utils/errorHandler.js";
 
 const app = express();
@@ -44,6 +45,9 @@ app.use("/api/users", userRouter);
 
 // @api/products
 app.use("/api/products", productsRouter);
+
+// @api/cart
+app.use("/api/cart", cartRouter);
 
 // 404 error handler
 app.use((req, res, next) => {

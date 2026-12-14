@@ -1,19 +1,11 @@
 import jwt from "jsonwebtoken";
 import "dotenv/config";
 import User from "../models/user.model.js";
+import { getAuthToken } from "../utils/authToken.js";
 
 const authMiddleware = async (req, res, next) => {
   try {
-    const cookieToken = req.cookies?.token;
-    const authHeader = req.headers.authorization;
-
-    let token;
-
-    if (cookieToken) {
-      token = cookieToken;
-    } else if (authHeader && authHeader.startsWith("Bearer ")) {
-      token = authHeader.slice("Bearer ".length).trim();
-    }
+    const token = getAuthToken(req);
 
     if (!token) {
       return res.status(401).json({
