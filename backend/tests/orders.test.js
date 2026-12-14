@@ -25,6 +25,8 @@ let Product;
 let User;
 let customer;
 let customerToken;
+let otherCustomer;
+let otherToken;
 let product;
 let discountedProduct;
 
@@ -64,6 +66,18 @@ beforeAll(async () => {
   });
   customerToken = jwt.sign(
     { _id: customer._id, role: customer.role },
+    process.env.JWT_SECRET,
+    { expiresIn: "1h" }
+  );
+
+  otherCustomer = await User.create({
+    name: "Other Order Customer",
+    email: "other-order-customer@atoz.com",
+    password: "hashed-password",
+    role: "customer",
+  });
+  otherToken = jwt.sign(
+    { _id: otherCustomer._id, role: otherCustomer.role },
     process.env.JWT_SECRET,
     { expiresIn: "1h" }
   );
@@ -279,5 +293,122 @@ describe("POST /api/orders", () => {
     expect(response.status).toBe(400);
     expect(response.body.message).toBe("Validation failed");
     expect(await Order.countDocuments()).toBe(0);
+  });
+});
+
+const createOrderFor = (userId, overrides = {}) =>
+  Order.create({
+    user: userId,
+    items: [
+      {
+        productId: product._id,
+        name: "Order Shirt",
+        image: "https://example.com/order-shirt.jpg",
+        price: 1000,
+        size: "M",
+        color: "Red",
+        quantity: 1,
+      },
+    ],
+    shippingAddress,
+    itemsPrice: 1000,
+    shippingPrice: 0,
+    taxPrice: 0,
+    totalPrice: 1000,
+    ...overrides,
+  });
+
+const getMyOrders = (token = customerToken) =>
+  request(app)
+    .get("/api/orders")
+    .set("Authorization", `Bearer ${token}`);
+
+const getOrder = (orderId, token = customerToken) =>
+  request(app)
+    .get(`/api/orders/${orderId}`)
+    .set("Authorization", `Bearer ${token}`);
+
+describe("GET /api/orders", () => {
+  it("requires authentication", async () => {
+    const response = await request(app).get("/api/orders");
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe("Authentication required");
+  });
+
+  it("returns an empty list for a customer with no orders", async () => {
+    const response = await getMyOrders();
+
+    expect(response.status).toBe(200);
+    expect(response.body.orders).toEqual([]);
+    expect(response.body.count).toBe(0);
+  });
+
+  it("returns only the customer's orders, newest first", async () => {
+    const first = await createOrderFor(customer._id, { totalPrice: 1000 });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const second = await createOrderFor(customer._id, { totalPrice: 2000 });
+    const other = await createOrderFor(otherCustomer._id);
+
+    const response = await getMyOrders();
+
+    expect(response.status).toBe(200);
+    expect(response.body.count).toBe(2);
+    expect(response.body.orders.map((order) => order._id)).toEqual([
+      second._id.toString(),
+      first._id.toString(),
+    ]);
+    expect(
+      response.body.orders.some((order) => order._id === other._id.toString())
+    ).toBe(false);
+
+    const otherResponse = await getMyOrders(otherToken);
+    expect(otherResponse.body.orders.map((order) => order._id)).toEqual([
+      other._id.toString(),
+    ]);
+  });
+});
+
+describe("GET /api/orders/:id", () => {
+  it("returns one of the customer's orders", async () => {
+    const order = await createOrderFor(customer._id);
+
+    const response = await getOrder(order._id);
+
+    expect(response.status).toBe(200);
+    expect(response.body.order._id).toBe(order._id.toString());
+    expect(response.body.order.items).toHaveLength(1);
+  });
+
+  it("does not expose another customer's order", async () => {
+    const other = await createOrderFor(otherCustomer._id);
+
+    const response = await getOrder(other._id);
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Order not found");
+  });
+
+  it("returns 404 for an unknown order", async () => {
+    const response = await getOrder(new mongoose.Types.ObjectId().toString());
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Order not found");
+  });
+
+  it("returns 404 for a malformed order id", async () => {
+    const response = await getOrder("not-an-id");
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Order not found");
+  });
+
+  it("requires authentication", async () => {
+    const order = await createOrderFor(customer._id);
+
+    const response = await request(app).get(`/api/orders/${order._id}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe("Authentication required");
   });
 });
