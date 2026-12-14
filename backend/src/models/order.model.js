@@ -86,6 +86,10 @@ const orderSchema = new mongoose.Schema(
     shippingPrice: { type: Number, required: true, min: 0, default: 0 },
     taxPrice: { type: Number, required: true, min: 0, default: 0 },
     totalPrice: { type: Number, required: true, min: 0, default: 0 },
+    // Track whether this order took units out of stock, and whether those
+    // units have been returned. This keeps cancellation idempotent.
+    stockReserved: { type: Boolean, default: false },
+    stockRestored: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

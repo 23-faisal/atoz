@@ -7,6 +7,8 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 
+import { reserveStock } from "../src/services/order.service.js";
+
 process.env.JWT_SECRET = "test-jwt-secret";
 
 const mongoVersion = process.env.MONGOMS_VERSION || "8.2.6";
@@ -142,6 +144,12 @@ afterAll(async () => {
 beforeEach(async () => {
   await Cart.deleteMany({});
   await Order.deleteMany({});
+  // Stock is mutated by reservations, so restore the fixtures each time.
+  await Product.updateOne({ _id: product._id }, { countInStock: 10 });
+  await Product.updateOne(
+    { _id: discountedProduct._id },
+    { countInStock: 5 }
+  );
 });
 
 const postOrder = (body, token = customerToken) =>
@@ -583,5 +591,84 @@ describe("PATCH /api/orders/:id/status", () => {
 
     expect(response.status).toBe(404);
     expect(response.body.message).toBe("Order not found");
+  });
+});
+
+describe("order stock reservation", () => {
+  it("decrements stock when an order is created", async () => {
+    await seedCart([line({ quantity: 2 })]);
+
+    const response = await postOrder(orderBody());
+
+    expect(response.status).toBe(201);
+    expect(response.body.order.stockReserved).toBe(true);
+    expect(response.body.order.stockRestored).toBe(false);
+    expect((await Product.findById(product._id)).countInStock).toBe(8);
+  });
+
+  it("restores stock exactly once when an order is cancelled", async () => {
+    await seedCart([line({ quantity: 3 })]);
+    const created = await postOrder(orderBody());
+
+    expect((await Product.findById(product._id)).countInStock).toBe(7);
+
+    const cancelled = await updateStatus(created.body.order._id, "cancelled");
+
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.order.stockRestored).toBe(true);
+    expect((await Product.findById(product._id)).countInStock).toBe(10);
+
+    const again = await updateStatus(created.body.order._id, "cancelled");
+
+    expect(again.status).toBe(200);
+    expect((await Product.findById(product._id)).countInStock).toBe(10);
+  });
+
+  it("does not restore stock for an order that never reserved it", async () => {
+    const order = await createOrderFor(customer._id);
+
+    const cancelled = await updateStatus(order._id, "cancelled");
+
+    expect(cancelled.status).toBe(200);
+    expect((await Product.findById(product._id)).countInStock).toBe(10);
+  });
+
+  it("prevents two concurrent orders from selling the same unit", async () => {
+    await Product.updateOne({ _id: product._id }, { countInStock: 1 });
+    await seedCart([line({ quantity: 1 })]);
+    await Cart.create({
+      user: otherCustomer._id,
+      products: [line({ quantity: 1 })],
+      totalPrice: 0,
+    });
+
+    const [first, second] = await Promise.all([
+      postOrder(orderBody(), customerToken),
+      postOrder(orderBody(), otherToken),
+    ]);
+    const statuses = [first.status, second.status].sort((a, b) => a - b);
+
+    expect(statuses).toEqual([201, 400]);
+    expect((await Product.findById(product._id)).countInStock).toBe(0);
+    expect(await Order.countDocuments()).toBe(1);
+  });
+
+  it("rolls back earlier reservations when a later line fails", async () => {
+    const items = [
+      { productId: product._id, name: "Order Shirt", quantity: 2 },
+      {
+        productId: discountedProduct._id,
+        name: "Order Discounted Shirt",
+        quantity: 99,
+      },
+    ];
+
+    await expect(reserveStock(items)).rejects.toThrow(
+      "Only 5 item(s) of Order Discounted Shirt are available"
+    );
+    expect((await Product.findById(product._id)).countInStock).toBe(10);
+    expect((await Product.findById(discountedProduct._id)).countInStock).toBe(
+      5
+    );
   });
 });

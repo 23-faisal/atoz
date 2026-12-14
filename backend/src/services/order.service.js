@@ -16,6 +16,68 @@ export const ALLOWED_STATUS_TRANSITIONS = {
 const roundCurrency = (value) => Math.round(value * 100) / 100;
 
 /**
+ * Take units out of stock atomically for every order item.
+ *
+ * Each `findOneAndUpdate` only decrements when enough stock is still present,
+ * so two concurrent checkouts cannot buy the same unit. If any line fails, the
+ * lines reserved before it are returned before the error is re-thrown.
+ */
+export const reserveStock = async (items = []) => {
+  const reserved = [];
+
+  try {
+    for (const item of items) {
+      const product = await Product.findOneAndUpdate(
+        {
+          _id: item.productId,
+          countInStock: { $gte: item.quantity },
+        },
+        { $inc: { countInStock: -item.quantity } },
+        { new: true }
+      );
+
+      if (!product) {
+        const current = await Product.findById(item.productId);
+        const available = Math.max(Number(current?.countInStock ?? 0), 0);
+
+        throw errorHandler(
+          400,
+          `Only ${available} item(s) of ${item.name} are available`
+        );
+      }
+
+      reserved.push(item);
+    }
+  } catch (error) {
+    await releaseStock(reserved);
+    throw error;
+  }
+
+  return reserved;
+};
+
+/**
+ * Return previously reserved units to the catalogue.
+ *
+ * Missing products are skipped by `bulkWrite` (no document matches), which is
+ * the safest outcome if a product was deleted after an order was placed.
+ */
+export const releaseStock = async (items = []) => {
+  if (!items.length) {
+    return;
+  }
+
+  await Product.bulkWrite(
+    items.map((item) => ({
+      updateOne: {
+        filter: { _id: item.productId },
+        update: { $inc: { countInStock: item.quantity } },
+      },
+    }))
+  );
+};
+
+/**
  * Build an order from the user's stored cart.
  *
  * Prices, names, and stock always come from the catalogue; anything the client
@@ -85,19 +147,30 @@ export const createOrderFromCart = async ({
   const taxPrice = 0;
   const totalPrice = roundCurrency(itemsPrice + shippingPrice + taxPrice);
 
-  const order = await Order.create({
-    user,
-    items,
-    shippingAddress,
-    payment: {
-      method: paymentMethod,
-      status: "pending",
-    },
-    itemsPrice,
-    shippingPrice,
-    taxPrice,
-    totalPrice,
-  });
+  const reserved = await reserveStock(items);
+
+  let order;
+
+  try {
+    order = await Order.create({
+      user,
+      items,
+      shippingAddress,
+      payment: {
+        method: paymentMethod,
+        status: "pending",
+      },
+      itemsPrice,
+      shippingPrice,
+      taxPrice,
+      totalPrice,
+      stockReserved: true,
+    });
+  } catch (error) {
+    // Never keep units reserved for an order that was not saved.
+    await releaseStock(reserved);
+    throw error;
+  }
 
   cart.products = [];
   cart.totalPrice = 0;
@@ -133,6 +206,11 @@ export const updateOrderStatus = async ({ orderId, status }) => {
       400,
       `Cannot change order status from ${order.status} to ${status}`
     );
+  }
+
+  if (status === "cancelled" && order.stockReserved && !order.stockRestored) {
+    await releaseStock(order.items);
+    order.stockRestored = true;
   }
 
   order.status = status;
