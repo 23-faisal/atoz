@@ -37,6 +37,18 @@ const normalizeError = (error) => {
     return errorHandler(400, "Validation failed", details);
   }
 
+  // A unique index rejected the write; that is a conflict, not a server error.
+  if (error?.code === 11000) {
+    const fields = Object.keys(error.keyPattern || error.keyValue || {});
+    const field = fields[0] || "value";
+
+    return errorHandler(
+      409,
+      `A record with this ${field} already exists`,
+      [{ field, message: `${field} is already in use` }]
+    );
+  }
+
   const statusCode = error?.statusCode || 500;
 
   // Do not leak internal failure details to clients.

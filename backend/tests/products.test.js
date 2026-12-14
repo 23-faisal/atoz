@@ -515,3 +515,52 @@ describe("product list pagination", () => {
     expect(response.body.total).toBe(seedProducts.length);
   });
 });
+
+describe("Duplicate SKU conflicts", () => {
+  const duplicatePayload = {
+    name: "Duplicate Shirt",
+    description: "Tries to reuse an existing SKU.",
+    price: 1000,
+    countInStock: 2,
+    category: "Shirts",
+    sku: "TEST-SUMMER-SHIRT",
+    sizes: ["M"],
+    colors: ["Red"],
+    collections: "Summer",
+    images: [{ url: "https://example.com/duplicate.jpg" }],
+  };
+
+  it("returns 409 when creating a product with an existing SKU", async () => {
+    const response = await request(app)
+      .post("/api/products/create-product")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(duplicatePayload);
+
+    expect(response.status).toBe(409);
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toBe(
+      "A record with this sku already exists"
+    );
+    expect(response.body.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: "sku" })])
+    );
+    expect(await Product.countDocuments({ sku: duplicatePayload.sku })).toBe(1);
+  });
+
+  it("returns 409 when editing a product to an existing SKU", async () => {
+    const existing = await Product.findOne({ sku: "TEST-CLASSIC-TEE" });
+
+    const response = await request(app)
+      .put(`/api/products/edit-product/${existing._id}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ ...duplicatePayload, name: "Edited Tee" });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe(
+      "A record with this sku already exists"
+    );
+    expect((await Product.findById(existing._id)).sku).toBe(
+      "TEST-CLASSIC-TEE"
+    );
+  });
+});
