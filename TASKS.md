@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs) in progress — `ADMIN-BE-01` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs) in progress — `ADMIN-BE-01`/`02` done.
 
 ## Status legend
 
@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 216 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 225 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 190 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -798,7 +798,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ADMIN-BE-01.
 - **Acceptance criteria:** invalid roles rejected; last-admin guard works.
 - **Testing:** tests for valid/invalid/last-admin.
-- **Status:** `TODO`
+- **Status:** `DONE` — `PATCH /api/admin/users/:id/role` validates the enum, returns 404 for malformed/unknown ids, treats same-role updates as no-ops, refuses to demote the only admin, and returns only public fields; 9 role tests added (20 admin-user tests total); commit `f0c30a0`.
 
 ### ADMIN-BE-03 — Delete user safely
 - **Priority:** P2
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ADMIN-BE-02 — Update user role.**
+**ADMIN-BE-03 — Delete a user safely.**
 
-Why: admins can list users but cannot promote or demote them, which blocks the user-management UI.
+Why: the user-management UI needs a delete action, and deleting an account must not strand carts or remove the last admin.
 
-**Definition of done:** an admin-only endpoint changes a user's role within `customer|admin`, rejects unknown roles, refuses to demote the last admin, and returns the updated public user; tests cover success, invalid roles, foreign/unknown users, and the last-admin guard.
+**Definition of done:** an admin-only delete endpoint refuses self-deletion and last-admin deletion, clears the user's cart, and returns 404 for unknown ids; tests cover each guard and the cart cleanup.
 
 ---
 
@@ -1051,6 +1051,7 @@ Why: admins can list users but cannot promote or demote them, which blocks the u
 
 # Task index by priority
 
-- **P1:** ADMIN-BE-02.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, ADMIN-FE-01/02/03, TEST-01.
+- **P1:** ADMIN-FE-01 (needs `ADMIN-BE-03`).
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, ADMIN-FE-02/03, TEST-01.
+- **Next:** ADMIN-BE-03, which unblocks ADMIN-FE-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.

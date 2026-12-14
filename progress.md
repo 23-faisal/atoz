@@ -23,12 +23,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (216 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (190 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
+| Automated tests | **Backend:** Vitest + Supertest (225 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (190 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 7 (Admin APIs). `ADMIN-BE-01` (admin-only user list) is done; `ADMIN-BE-02` (update user role) is next.
+**Current phase:** Phase 7 (Admin APIs). `ADMIN-BE-01`/`02` (user list and role updates) are done; `ADMIN-BE-03` (safe user deletion) is next.
 
 ---
 
@@ -473,13 +473,13 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 | Layer | Estimate | Basis |
 |---|---|---|
-| Backend — auth & users | 88% | Cookie + bearer auth, logout, validation, admin user listing done; no password reset/verification |
+| Backend — auth & users | 90% | Cookie + bearer auth, logout, validation, admin user listing/roles done; no password reset/verification |
 | Backend — products | 80% | CRUD + published-only reads + pagination; owner/SKU/response-shape fixes remain |
 | Backend — cart/orders/payments | 72% | Cart + order lifecycle + payment sessions + IPN confirmation done |
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 88% | Auth, product, cart, checkout, payments, order history, and admin orders wired |
 | Integration (end-to-end) | 74% | Auth, product, cart, checkout, payments, order history, and admin order flows reach the backend |
-| Testing / CI / docs | 69% | 406 automated tests (216 backend + 190 frontend); no CI yet (`TOOL-04`) |
+| Testing / CI / docs | 70% | 415 automated tests (225 backend + 190 frontend); no CI yet (`TOOL-04`) |
 | **Overall project** | **~50%** | Storefront discovery + auth connected end to end; commerce domains pending |
 
 ### Milestone tracker
@@ -503,7 +503,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Continue Phase 7 (Admin APIs)**: `ADMIN-BE-02` (update user role with a last-admin guard). `ORDER-FE-04` (confirmation page) stays P2.
+1. **Continue Phase 7 (Admin APIs)**: `ADMIN-BE-03` (safe user deletion, which unblocks `ADMIN-FE-01`). `ORDER-FE-04` (confirmation page) stays P2.
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
 4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`08`) can land alongside the above.
