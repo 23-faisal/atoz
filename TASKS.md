@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) in progress — `ORDER-BE-01` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) in progress — `ORDER-BE-01`/`02` done.
 
 ## Status legend
 
@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 127 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 136 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 164 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -660,7 +660,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-01, CART-BE-06.
 - **Acceptance criteria:** client-sent prices are ignored; insufficient stock → 400; order persists.
 - **Testing:** tests for happy path, tampered price, insufficient stock.
-- **Status:** `TODO`
+- **Status:** `DONE` — `POST /api/orders` is authenticated, rebuilds items and totals from the stored cart and current catalogue prices, validates stock, ignores client prices, persists the order, and clears the cart; 9 integration tests; commit `6f7baf6`.
 
 ### ORDER-BE-03 — List and fetch my orders
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ORDER-BE-02 — Create an order from the cart.**
+**ORDER-BE-03 — List and fetch my orders.**
 
-Why: the order schema exists, but checkout still cannot turn a cart into a real order.
+Why: customers can now create orders but cannot see them, so order history is the next P0 step.
 
-**Definition of done:** `POST /api/orders` requires authentication, builds items from the server-side cart (ignoring client prices), validates stock, computes totals server-side, persists the order, and clears the cart; integration tests cover the happy path, tampered prices, an empty cart, and insufficient stock.
+**Definition of done:** `GET /api/orders` returns only the authenticated user's orders (newest first) and `GET /api/orders/:id` enforces ownership; tests cover empty history, listing, and cross-user access.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: the order schema exists, but checkout still cannot turn a cart into a real 
 
 # Task index by priority
 
-- **P0:** ORDER-BE-02/03.
+- **P0:** ORDER-BE-03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
