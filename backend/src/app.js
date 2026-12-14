@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import userRouter from "./routes/user.route.js";
+import adminRouter from "./routes/admin.route.js";
 import productsRouter from "./routes/product.route.js";
 import cartRouter from "./routes/cart.route.js";
 import ordersRouter from "./routes/order.route.js";
@@ -44,6 +45,9 @@ app.get("/", (req, res) => {
 // API routes
 // @api/users
 app.use("/api/users", userRouter);
+
+// @api/admin
+app.use("/api/admin", adminRouter);
 
 // @api/products
 app.use("/api/products", productsRouter);
