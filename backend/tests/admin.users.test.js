@@ -29,6 +29,7 @@ let mongo;
 let User;
 let admin;
 let adminToken;
+let customer;
 let customerToken;
 
 const signToken = (user) =>
@@ -38,6 +39,13 @@ const signToken = (user) =>
 
 const listUsers = (query = "", token = adminToken) => {
   const agent = request(app).get(`/api/admin/users${query}`);
+  return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
+};
+
+const patchRole = (userId, body, token = adminToken) => {
+  const agent = request(app)
+    .patch(`/api/admin/users/${userId}/role`)
+    .send(body);
   return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
 };
 
@@ -69,7 +77,7 @@ beforeAll(async () => {
   });
   adminToken = signToken(admin);
 
-  const customer = await User.create({
+  customer = await User.create({
     name: "Customer User",
     email: "customer@atoz.com",
     password: "hashed-password",
@@ -85,6 +93,9 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await User.deleteMany({ email: /@seed\.com$/ });
+  // Role tests mutate these accounts; restore them for every test.
+  await User.updateOne({ _id: admin._id }, { role: "admin" });
+  await User.updateOne({ _id: customer._id }, { role: "customer" });
 });
 
 describe("GET /api/admin/users", () => {
@@ -195,5 +206,96 @@ describe("GET /api/admin/users", () => {
 
     expect(response.status).toBe(400);
     expect(response.body.message).toBe("Validation failed");
+  });
+});
+
+describe("PATCH /api/admin/users/:id/role", () => {
+  it("requires authentication", async () => {
+    const response = await patchRole(customer._id, { role: "admin" }, null);
+
+    expect(response.status).toBe(401);
+  });
+
+  it("forbids non-admins", async () => {
+    const response = await patchRole(
+      customer._id,
+      { role: "admin" },
+      customerToken
+    );
+
+    expect(response.status).toBe(403);
+    expect((await User.findById(customer._id)).role).toBe("customer");
+  });
+
+  it("rejects an unknown role", async () => {
+    const response = await patchRole(customer._id, { role: "editor" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+    expect((await User.findById(customer._id)).role).toBe("customer");
+  });
+
+  it("requires a role in the body", async () => {
+    const response = await patchRole(customer._id, {});
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+  });
+
+  it("returns 404 for a malformed or unknown user id", async () => {
+    const malformed = await patchRole("not-an-id", { role: "admin" });
+    const unknown = await patchRole(
+      new mongoose.Types.ObjectId().toString(),
+      { role: "admin" }
+    );
+
+    expect(malformed.status).toBe(404);
+    expect(malformed.body.message).toBe("User not found");
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.message).toBe("User not found");
+  });
+
+  it("promotes a customer to admin without exposing the password", async () => {
+    const response = await patchRole(customer._id, { role: "admin" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toBe("User role updated successfully");
+    expect(response.body.user).toMatchObject({
+      _id: customer._id.toString(),
+      role: "admin",
+      email: "customer@atoz.com",
+    });
+    expect(response.body.user).not.toHaveProperty("password");
+    expect((await User.findById(customer._id)).role).toBe("admin");
+  });
+
+  it("treats setting the current role as a no-op", async () => {
+    const response = await patchRole(customer._id, { role: "customer" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toBe("User role unchanged");
+    expect(response.body.user.role).toBe("customer");
+  });
+
+  it("demotes an admin when another admin remains", async () => {
+    await seedUser({
+      name: "Second Admin",
+      email: "second-admin@seed.com",
+      role: "admin",
+    });
+
+    const response = await patchRole(admin._id, { role: "customer" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.user.role).toBe("customer");
+    expect((await User.findById(admin._id)).role).toBe("customer");
+  });
+
+  it("refuses to remove the last admin", async () => {
+    const response = await patchRole(admin._id, { role: "customer" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Cannot remove the last admin");
+    expect((await User.findById(admin._id)).role).toBe("admin");
   });
 });
