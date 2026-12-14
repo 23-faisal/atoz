@@ -23,12 +23,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (78 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (129 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
+| Automated tests | **Backend:** Vitest + Supertest (92 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (129 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 4 (Cart). `CART-BE-01`/`02` are done; `CART-BE-03` (add item) is next.
+**Current phase:** Phase 4 (Cart). `CART-BE-01`..`03` are done; `CART-BE-04` (update quantity) is next.
 
 ---
 
@@ -474,7 +474,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 |---|---|---|
 | Backend — auth & users | 85% | Cookie + bearer auth, logout, validation complete; no password reset/verification |
 | Backend — products | 80% | CRUD + published-only reads + pagination; owner/SKU/response-shape fixes remain |
-| Backend — cart/orders/payments | 15% | Cart service + `GET /api/cart` done; item mutations, orders, payments absent |
+| Backend — cart/orders/payments | 20% | Cart service + read/add routes done; update/remove, orders, payments absent |
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 55% | Auth + product domains wired (query client, stores, guards); cart/orders/admin still mocked |
 | Integration (end-to-end) | 45% | Auth and product flows reach the backend; cart/checkout/orders/payments do not |
@@ -502,7 +502,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Continue Phase 4 (Cart)**: `CART-BE-03` (`POST /api/cart/items`), then update/remove routes, then the frontend cart store.
+1. **Continue Phase 4 (Cart)**: `CART-BE-04` (`PATCH /api/cart/items/:lineId`), then remove/clear routes, then the frontend cart store.
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
 4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`08`) can land alongside the above.
