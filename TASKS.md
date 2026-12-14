@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) **complete**; Phase 6 (Payments) in progress — `PAY-01`/`02` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) **complete**; Phase 6 (Payments) in progress — `PAY-01`..`03` done.
 
 ## Status legend
 
@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 189 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 205 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 184 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout, order history, admin orders) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -764,7 +764,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** PAY-02.
 - **Acceptance criteria:** forged webhooks rejected; duplicate events are safe.
 - **Testing:** signature + idempotency tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — `POST /api/payments/ipn` matches the order by transaction id, rejects foreign store ids and amount/currency mismatches, exchanges `val_id` with the SSLCommerz validation API before marking the order paid once (duplicates are no-ops), and cancels unpaid orders with a single stock restore on failure; 12 IPN tests plus 4 validation-client tests; commit `91ed6b4`.
 
 ### PAY-04 — Wire the checkout payment button
 - **Priority:** P1
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PAY-03 — Confirm payments via IPN.**
+**PAY-04 — Wire the checkout payment button.**
 
-Why: customers can start a payment but nothing marks the order paid when SSLCommerz confirms it.
+Why: the backend can create sessions and confirm payments, but customers still cannot reach the gateway from the checkout page.
 
-**Definition of done:** a public IPN endpoint validates the gateway's response (including its signature/hash), matches the order by the stored transaction, marks `payment.status`/`paidAt` exactly once, restores stock when a payment is invalid, and rejects forged payloads; tests cover success, duplicate delivery, forged data, and amount mismatch.
+**Definition of done:** checkout calls `POST /api/payments/session` for SSLCommerz orders, redirects to the returned gateway URL, shows a clear success/failure/cancelled state when the customer returns, and never marks an order paid from the redirect alone; component tests mock the API.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: customers can start a payment but nothing marks the order paid when SSLComm
 
 # Task index by priority
 
-- **P1:** PAY-03.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, PAY-03..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
+- **P1:** PAY-04.
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, PAY-04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
