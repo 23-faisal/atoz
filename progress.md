@@ -23,12 +23,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (205 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (184 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
+| Automated tests | **Backend:** Vitest + Supertest (205 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (190 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 6 (Payments). `PAY-01`..`03` (configuration, sessions, IPN confirmation) are done; `PAY-04` (checkout payment button) is next.
+**Current phase:** Phase 6 (Payments) is **complete** (`PAY-01`..`04`). Phase 7 (Admin APIs) starts with `ADMIN-BE-01` (list users).
 
 ---
 
@@ -404,9 +404,10 @@ Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will
 - [ ] Add order status transitions and admin controls.
 
 ### Phase 5 — Payments (P1)
-- [ ] Integrate a provider (Stripe or PayPal) for create-intent/capture.
-- [ ] Add `isPaid`, `paidAt`, payment result fields to orders.
-- [ ] Handle webhooks and idempotency; never trust client-side totals.
+- [x] Integrate SSLCommerz session creation and validation.
+- [x] Add payment status, transaction id, and `paidAt` fields to orders.
+- [x] Handle IPNs with idempotency and server-side validation; never trust client totals.
+- [x] Offer online payment at checkout and handle gateway return states.
 
 ### Phase 6 — Catalog depth (P2)
 - [ ] Reviews (model, routes, aggregate rating, UI).
@@ -476,9 +477,9 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Backend — products | 80% | CRUD + published-only reads + pagination; owner/SKU/response-shape fixes remain |
 | Backend — cart/orders/payments | 72% | Cart + order lifecycle + payment sessions + IPN confirmation done |
 | Frontend — UI/UX | 85% | All screens built and responsive |
-| Frontend — data & state | 84% | Auth, product, cart, checkout, order history, and admin orders wired; payments not built |
-| Integration (end-to-end) | 66% | Auth, product, cart, checkout, order history, and admin order flows reach the backend; payments do not |
-| Testing / CI / docs | 66% | 389 automated tests (205 backend + 184 frontend); no CI yet (`TOOL-04`) |
+| Frontend — data & state | 88% | Auth, product, cart, checkout, payments, order history, and admin orders wired |
+| Integration (end-to-end) | 74% | Auth, product, cart, checkout, payments, order history, and admin order flows reach the backend |
+| Testing / CI / docs | 68% | 395 automated tests (205 backend + 190 frontend); no CI yet (`TOOL-04`) |
 | **Overall project** | **~50%** | Storefront discovery + auth connected end to end; commerce domains pending |
 
 ### Milestone tracker
@@ -502,7 +503,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Finish Phase 6 (Payments)**: `PAY-04` (checkout payment button + return handling). `ORDER-FE-04` (confirmation page) stays P2.
+1. **Start Phase 7 (Admin APIs)**: `ADMIN-BE-01` (admin-only paginated user list), then role updates and the admin UI. `ORDER-FE-04` (confirmation page) stays P2.
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
 4. Phase 0 tooling/documentation is done; remaining P1 hardening (`SEC-02`, `SEC-03`, `TOOL-04`) and product fixes (`PROD-FIX-04`/`05`/`08`) can land alongside the above.
