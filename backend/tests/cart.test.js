@@ -477,3 +477,162 @@ describe("PATCH /api/cart/items/:lineId", () => {
     );
   });
 });
+
+const deleteCartItem = (lineId, headers = {}) =>
+  request(app).delete(`/api/cart/items/${lineId}`).set(headers);
+
+const clearCart = (headers = {}) =>
+  request(app).delete("/api/cart").set(headers);
+
+describe("DELETE /api/cart/items/:lineId", () => {
+  it("removes one line and recalculates the total", async () => {
+    const headers = { "x-guest-id": "guest-remove" };
+    const firstLine = await addLine(headers, { size: "M", color: "Red" });
+    await addLine(headers, { size: "L", color: "Blue", quantity: 2 });
+
+    const response = await deleteCartItem(firstLine, headers);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.cart.products).toHaveLength(1);
+    expect(response.body.cart.products[0].size).toBe("L");
+    expect(response.body.cart.totalPrice).toBe(2000);
+
+    const stored = await Cart.findOne({ guestId: "guest-remove" });
+    expect(stored.products).toHaveLength(1);
+    expect(stored.totalPrice).toBe(2000);
+  });
+
+  it("removes the last line and resets the total", async () => {
+    const headers = { "x-guest-id": "guest-remove-last" };
+    const lineId = await addLine(headers);
+
+    const response = await deleteCartItem(lineId, headers);
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.products).toEqual([]);
+    expect(response.body.cart.totalPrice).toBe(0);
+  });
+
+  it("removes a line from the authenticated user's cart", async () => {
+    const headers = { Authorization: `Bearer ${customerToken}` };
+    const lineId = await addLine(headers);
+
+    const response = await deleteCartItem(lineId, headers);
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.user).toBe(customer._id.toString());
+    expect(response.body.cart.products).toEqual([]);
+  });
+
+  it("returns 404 for a line that does not exist", async () => {
+    const headers = { "x-guest-id": "guest-remove-missing" };
+    await addLine(headers);
+
+    const response = await deleteCartItem(
+      new mongoose.Types.ObjectId().toString(),
+      headers
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Cart item not found");
+  });
+
+  it("returns 404 when the owner has no cart", async () => {
+    const response = await deleteCartItem(
+      new mongoose.Types.ObjectId().toString(),
+      { "x-guest-id": "guest-remove-no-cart" }
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Cart not found");
+  });
+
+  it("does not allow deleting another owner's line", async () => {
+    const lineId = await addLine({ "x-guest-id": "guest-remove-a" });
+    await addLine({ "x-guest-id": "guest-remove-b" });
+
+    const response = await deleteCartItem(lineId, {
+      "x-guest-id": "guest-remove-b",
+    });
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Cart item not found");
+
+    const stored = await Cart.findOne({ guestId: "guest-remove-a" });
+    expect(stored.products).toHaveLength(1);
+  });
+
+  it("requires a cart owner", async () => {
+    const response = await deleteCartItem(
+      new mongoose.Types.ObjectId().toString()
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "A user or guest id is required to identify a cart"
+    );
+  });
+});
+
+describe("DELETE /api/cart", () => {
+  it("clears every line from a guest cart", async () => {
+    const headers = { "x-guest-id": "guest-clear" };
+    await addLine(headers, { size: "M", color: "Red" });
+    await addLine(headers, { size: "L", color: "Blue" });
+
+    const response = await clearCart(headers);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.cart.products).toEqual([]);
+    expect(response.body.cart.totalPrice).toBe(0);
+
+    const stored = await Cart.findOne({ guestId: "guest-clear" });
+    expect(stored.products).toEqual([]);
+    expect(stored.totalPrice).toBe(0);
+  });
+
+  it("clears the authenticated user's cart", async () => {
+    const headers = { Authorization: `Bearer ${customerToken}` };
+    await addLine(headers);
+
+    const response = await clearCart(headers);
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.user).toBe(customer._id.toString());
+    expect(response.body.cart.products).toEqual([]);
+  });
+
+  it("returns an empty cart when there is nothing to clear", async () => {
+    const headers = { "x-guest-id": "guest-clear-empty" };
+
+    const response = await clearCart(headers);
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.products).toEqual([]);
+    expect(response.body.cart.totalPrice).toBe(0);
+    expect(await Cart.countDocuments({ guestId: "guest-clear-empty" })).toBe(1);
+  });
+
+  it("does not clear another owner's cart", async () => {
+    await addLine({ "x-guest-id": "guest-clear-a" });
+
+    const response = await clearCart({ "x-guest-id": "guest-clear-b" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.products).toEqual([]);
+
+    const stored = await Cart.findOne({ guestId: "guest-clear-a" });
+    expect(stored.products).toHaveLength(1);
+  });
+
+  it("requires a cart owner", async () => {
+    const response = await clearCart();
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "A user or guest id is required to identify a cart"
+    );
+  });
+});

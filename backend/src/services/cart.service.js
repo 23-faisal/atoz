@@ -195,6 +195,44 @@ export const updateCartItemQuantity = async ({
 };
 
 /**
+ * Remove a single line from the owner's cart.
+ */
+export const removeCartItem = async ({ user, guestId, lineId }) => {
+  const owner = resolveCartOwner({ user, guestId });
+  const cart = await Cart.findOne(owner);
+
+  if (!cart) {
+    throw errorHandler(404, "Cart not found");
+  }
+
+  const itemIndex = cart.products.findIndex(
+    (line) => String(line._id) === String(lineId)
+  );
+
+  if (itemIndex === -1) {
+    throw errorHandler(404, "Cart item not found");
+  }
+
+  cart.products.splice(itemIndex, 1);
+
+  return cart;
+};
+
+/**
+ * Remove every line from the owner's cart.
+ *
+ * Clearing is idempotent: a missing cart is created and returned empty.
+ */
+export const clearCart = async ({ user, guestId }) => {
+  const cart = await getOrCreateCart({ user, guestId });
+
+  cart.products = [];
+  cart.totalPrice = 0;
+
+  return cart;
+};
+
+/**
  * Refresh every line from the current product data and recompute the total.
  *
  * Product names, images, and prices are snapshots, so they must not be trusted
