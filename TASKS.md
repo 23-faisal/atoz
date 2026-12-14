@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) in progress — `ORDER-BE-01`..`05` and `ORDER-FE-01` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) in progress — `ORDER-BE-01`..`05` and `ORDER-FE-01`/`02` done.
 
 ## Status legend
 
@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 162 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 169 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 176 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout, order history) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -710,7 +710,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-03.
 - **Acceptance criteria:** real data, loading/empty/error states.
 - **Testing:** component test.
-- **Status:** `TODO`
+- **Status:** `DONE` — My Orders now fetches `GET /api/orders`, renders real items, dates, totals, and status badges, and handles loading, empty, error, and retry states; 4 component tests plus 3 hook tests; commit `1de419d`.
 
 ### ORDER-FE-03 — Connect admin order management
 - **Priority:** P1
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ORDER-FE-02 — Connect My Orders.**
+**ORDER-FE-03 — Connect admin order management.**
 
-Why: customers can place orders but the My Orders page still renders sample data.
+Why: admins need to see incoming orders and advance their status from the admin UI.
 
-**Definition of done:** the page fetches `GET /api/orders`, renders the signed-in customer's real orders with status and totals, and handles loading, empty, error, and retry states; component tests cover all four states.
+**Definition of done:** the admin orders page fetches `GET /api/orders/admin/all`, lists real orders with customer and status, and persists status changes through `PATCH /api/orders/:id/status` with loading/empty/error handling; component tests cover listing, a successful status change, and an API failure.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: customers can place orders but the My Orders page still renders sample data
 
 # Task index by priority
 
-- **P1:** ORDER-FE-02.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, ORDER-FE-02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
+- **P1:** ORDER-FE-03.
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, ORDER-FE-03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
