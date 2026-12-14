@@ -3,6 +3,7 @@ import authMiddleware from "../middlewares/auth.middleware.js";
 import isAdmin from "../middlewares/isAdmin.middleware.js";
 import listUsers from "../controllers/admin/listUsers.controller.js";
 import updateUserRole from "../controllers/admin/updateUserRole.controller.js";
+import deleteUser from "../controllers/admin/deleteUser.controller.js";
 
 const adminRouter = Router();
 
@@ -15,5 +16,10 @@ adminRouter.get("/users", authMiddleware, isAdmin, listUsers);
 // @desc change a user's role (admin only)
 
 adminRouter.patch("/users/:id/role", authMiddleware, isAdmin, updateUserRole);
+
+// @api/admin/users/:id
+// @desc delete a user (admin only)
+
+adminRouter.delete("/users/:id", authMiddleware, isAdmin, deleteUser);
 
 export default adminRouter;

@@ -8,6 +8,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
@@ -26,7 +27,9 @@ const cachedBinary = path.join(
 
 let app;
 let mongo;
+let Cart;
 let User;
+let deleteUserController;
 let admin;
 let adminToken;
 let customer;
@@ -49,6 +52,11 @@ const patchRole = (userId, body, token = adminToken) => {
   return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
 };
 
+const deleteUserRequest = (userId, token = adminToken) => {
+  const agent = request(app).delete(`/api/admin/users/${userId}`);
+  return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
+};
+
 const seedUser = (overrides = {}) =>
   User.create({
     name: "Seed User",
@@ -67,7 +75,11 @@ beforeAll(async () => {
   await mongoose.connect(mongo.getUri());
 
   ({ default: app } = await import("../src/app.js"));
+  ({ default: Cart } = await import("../src/models/cart.model.js"));
   ({ default: User } = await import("../src/models/user.model.js"));
+  ({ default: deleteUserController } = await import(
+    "../src/controllers/admin/deleteUser.controller.js"
+  ));
 
   admin = await User.create({
     name: "Admin User",
@@ -297,5 +309,120 @@ describe("PATCH /api/admin/users/:id/role", () => {
     expect(response.status).toBe(400);
     expect(response.body.message).toBe("Cannot remove the last admin");
     expect((await User.findById(admin._id)).role).toBe("admin");
+  });
+});
+
+describe("DELETE /api/admin/users/:id", () => {
+  it("requires authentication", async () => {
+    const response = await deleteUserRequest(customer._id, null);
+
+    expect(response.status).toBe(401);
+    expect(await User.findById(customer._id)).not.toBeNull();
+  });
+
+  it("forbids non-admins", async () => {
+    const target = await seedUser({ email: "delete-me@seed.com" });
+
+    const response = await deleteUserRequest(target._id, customerToken);
+
+    expect(response.status).toBe(403);
+    expect(await User.findById(target._id)).not.toBeNull();
+  });
+
+  it("refuses to delete your own account", async () => {
+    const response = await deleteUserRequest(admin._id);
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "You cannot delete your own account"
+    );
+    expect(await User.findById(admin._id)).not.toBeNull();
+  });
+
+  it("returns 404 for a malformed or unknown user id", async () => {
+    const malformed = await deleteUserRequest("not-an-id");
+    const unknown = await deleteUserRequest(
+      new mongoose.Types.ObjectId().toString()
+    );
+
+    expect(malformed.status).toBe(404);
+    expect(malformed.body.message).toBe("User not found");
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.message).toBe("User not found");
+  });
+
+  it("deletes a customer and clears their cart", async () => {
+    const target = await seedUser({
+      name: "Delete Me",
+      email: "delete-me@seed.com",
+    });
+    await Cart.create({
+      user: target._id,
+      products: [],
+      totalPrice: 0,
+    });
+
+    const response = await deleteUserRequest(target._id);
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toBe("User deleted successfully");
+    expect(response.body.user._id).toBe(target._id.toString());
+    expect(response.body.user).not.toHaveProperty("password");
+    expect(await User.findById(target._id)).toBeNull();
+    expect(await Cart.countDocuments({ user: target._id })).toBe(0);
+  });
+
+  it("leaves other users' carts untouched", async () => {
+    const target = await seedUser({ email: "target@seed.com" });
+    const bystander = await seedUser({ email: "bystander@seed.com" });
+    await Cart.create({ user: target._id, products: [], totalPrice: 0 });
+    await Cart.create({ user: bystander._id, products: [], totalPrice: 0 });
+
+    await deleteUserRequest(target._id);
+
+    expect(await Cart.countDocuments({ user: target._id })).toBe(0);
+    expect(await Cart.countDocuments({ user: bystander._id })).toBe(1);
+  });
+
+  it("deletes an admin when another admin remains", async () => {
+    const secondAdmin = await seedUser({
+      name: "Second Admin",
+      email: "second-admin@seed.com",
+      role: "admin",
+    });
+
+    const response = await deleteUserRequest(secondAdmin._id);
+
+    expect(response.status).toBe(200);
+    expect(await User.findById(secondAdmin._id)).toBeNull();
+    expect((await User.findById(admin._id)).role).toBe("admin");
+  });
+
+  it("refuses to delete the last admin", async () => {
+    const next = vi.fn();
+    const res = {
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn(),
+    };
+
+    // Simulate an admin caller distinct from the target: the last-admin guard
+    // must still run even if self-deletion were allowed.
+    await deleteUserController(
+      {
+        params: { id: String(admin._id) },
+        user: { _id: new mongoose.Types.ObjectId() },
+      },
+      res,
+      next
+    );
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: 400,
+        message: "Cannot remove the last admin",
+      })
+    );
+    expect(res.status).not.toHaveBeenCalled();
+    expect(await User.findById(admin._id)).not.toBeNull();
   });
 });
