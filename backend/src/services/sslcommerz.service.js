@@ -115,3 +115,62 @@ export const createSslCommerzSession = async ({
     gatewayUrl: data.GatewayPageURL,
   };
 };
+
+const VALIDATION_PATH = "/validator/api/validationserverAPI.php";
+
+/**
+ * Ask SSLCommerz to confirm that a payment is genuine.
+ *
+ * IPN payloads can be forged, so a success is never trusted directly: the
+ * `val_id` is exchanged for the gateway's own transaction record and the
+ * caller compares its amount, currency, and transaction id with the order.
+ *
+ * @returns {Promise<{ status: string, transactionId: string, amount: number, currency: string }>}
+ */
+export const validateSslCommerzPayment = async ({
+  valId,
+  config = getSslCommerzConfig(),
+  fetchImpl = globalThis.fetch,
+} = {}) => {
+  if (!valId) {
+    throw errorHandler(400, "Payment validation id is required");
+  }
+
+  if (typeof fetchImpl !== "function") {
+    throw errorHandler(500, "Payment provider is unavailable");
+  }
+
+  const query = new URLSearchParams({
+    val_id: valId,
+    store_id: config.storeId,
+    store_passwd: config.storePassword,
+    format: "json",
+  });
+
+  let response;
+  let data;
+
+  try {
+    response = await fetchImpl(
+      `${config.baseUrl}${VALIDATION_PATH}?${query.toString()}`
+    );
+    data = await response.json();
+  } catch {
+    throw errorHandler(502, "Could not verify the payment");
+  }
+
+  if (
+    !response.ok ||
+    !["VALID", "VALIDATED"].includes(data?.status) ||
+    !data?.tran_id
+  ) {
+    throw errorHandler(400, "Payment validation failed");
+  }
+
+  return {
+    status: data.status,
+    transactionId: data.tran_id,
+    amount: Number(data.amount),
+    currency: data.currency,
+  };
+};

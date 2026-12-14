@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildTransactionId,
   createSslCommerzSession,
+  validateSslCommerzPayment,
 } from "../src/services/sslcommerz.service.js";
 
 const config = {
@@ -138,5 +139,74 @@ describe("createSslCommerzSession", () => {
 
   it("builds a transaction id from the order", () => {
     expect(buildTransactionId({ _id: "abc" })).toMatch(/^ATOZ-abc-\d+$/);
+  });
+});
+
+describe("validateSslCommerzPayment", () => {
+  it("exchanges the validation id for the gateway record", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        status: "VALID",
+        tran_id: "ATOZ-order-1-123",
+        amount: "2500.00",
+        currency: "BDT",
+      }),
+    });
+
+    const result = await validateSslCommerzPayment({
+      valId: "val-1",
+      config,
+      fetchImpl,
+    });
+
+    expect(result).toEqual({
+      status: "VALID",
+      transactionId: "ATOZ-order-1-123",
+      amount: 2500,
+      currency: "BDT",
+    });
+
+    const url = new URL(fetchImpl.mock.calls[0][0]);
+    expect(url.pathname).toBe("/validator/api/validationserverAPI.php");
+    expect(url.searchParams.get("val_id")).toBe("val-1");
+    expect(url.searchParams.get("store_id")).toBe("store-1");
+    expect(url.searchParams.get("store_passwd")).toBe("super-secret");
+    expect(url.searchParams.get("format")).toBe("json");
+  });
+
+  it("rejects a validation id that the gateway does not accept", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: "INVALID_TRANSACTION" }),
+    });
+
+    await expect(
+      validateSslCommerzPayment({ valId: "val-1", config, fetchImpl })
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message: "Payment validation failed",
+    });
+  });
+
+  it("requires a validation id", async () => {
+    const fetchImpl = vi.fn();
+
+    await expect(
+      validateSslCommerzPayment({ config, fetchImpl })
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("wraps validation network failures", async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new Error("ETIMEDOUT"));
+
+    await expect(
+      validateSslCommerzPayment({ valId: "val-1", config, fetchImpl })
+    ).rejects.toMatchObject({
+      statusCode: 502,
+      message: "Could not verify the payment",
+    });
   });
 });
