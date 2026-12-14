@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) in progress — `CART-BE-01`..`04` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) in progress — cart backend complete (`CART-BE-01`..`05`); `CART-BE-06` (merge) pending.
 
 ## Status legend
 
@@ -21,14 +21,14 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 100 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 112 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 129 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: `CART-BE-01`..`04` done, `CART-BE-05` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: cart backend (`CART-BE-01`..`05`) is done; `CART-FE-01` is next, with `CART-BE-06` (guest merge) still pending. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -596,7 +596,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** CART-BE-04.
 - **Acceptance criteria:** item removal and clear update totals correctly.
 - **Testing:** integration tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — `DELETE /api/cart/items/:lineId` removes one line and `DELETE /api/cart` clears everything, both enforce ownership and return recalculated totals (clearing is idempotent); 12 integration tests; commit `f8d26b6`.
 
 ### CART-BE-06 — Guest cart + merge on login
 - **Priority:** P1
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**CART-BE-05 — Remove item and clear cart.**
+**CART-FE-01 — Add cart store.**
 
-Why: it is the next cart task; customers can add and update lines but cannot remove them or empty the cart.
+Why: the backend cart API is complete, so the storefront now needs a single frontend source of truth for cart items, totals, and actions.
 
-**Definition of done:** `DELETE /api/cart/items/:lineId` removes one line and `DELETE /api/cart` clears the whole cart, both enforcing ownership and returning recalculated totals; integration tests cover removal, clearing, missing lines/carts, and cross-owner access.
+**Definition of done:** a Zustand `cartStore` loads the cart, exposes add/update/remove/clear actions backed by the API, keeps the guest id stable across reloads, and rolls back optimistic updates when a request fails; unit tests cover each action with a mocked API.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: it is the next cart task; customers can add and update lines but cannot rem
 
 # Task index by priority
 
-- **P0:** CART-BE-05, CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P0:** CART-FE-01/02/03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
