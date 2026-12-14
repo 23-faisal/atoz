@@ -1,0 +1,97 @@
+import mongoose from "mongoose";
+
+export const ORDER_STATUSES = [
+  "pending",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+];
+
+export const PAYMENT_METHODS = ["cod", "sslcommerz"];
+
+export const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"];
+
+const orderItemSchema = new mongoose.Schema(
+  {
+    productId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Product",
+      required: true,
+    },
+    // Snapshot the product at purchase time so later catalogue edits do not
+    // rewrite order history.
+    name: { type: String, required: true, trim: true },
+    image: { type: String },
+    price: { type: Number, required: true, min: 0 },
+    size: { type: String },
+    color: { type: String },
+    quantity: { type: Number, required: true, min: 1 },
+  },
+  { _id: false }
+);
+
+const shippingAddressSchema = new mongoose.Schema(
+  {
+    fullName: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, trim: true },
+    address: { type: String, required: true, trim: true },
+    city: { type: String, required: true, trim: true },
+    postalCode: { type: String, trim: true },
+    country: { type: String, required: true, default: "Bangladesh", trim: true },
+  },
+  { _id: false }
+);
+
+const orderSchema = new mongoose.Schema(
+  {
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+    items: {
+      type: [orderItemSchema],
+      validate: {
+        validator: (items) => items.length > 0,
+        message: "An order must contain at least one item",
+      },
+    },
+    shippingAddress: {
+      type: shippingAddressSchema,
+      required: true,
+    },
+    payment: {
+      method: {
+        type: String,
+        enum: PAYMENT_METHODS,
+        default: "cod",
+      },
+      status: {
+        type: String,
+        enum: PAYMENT_STATUSES,
+        default: "pending",
+      },
+      transactionId: { type: String },
+      paidAt: { type: Date },
+    },
+    status: {
+      type: String,
+      enum: ORDER_STATUSES,
+      default: "pending",
+      index: true,
+    },
+    itemsPrice: { type: Number, required: true, min: 0, default: 0 },
+    shippingPrice: { type: Number, required: true, min: 0, default: 0 },
+    taxPrice: { type: Number, required: true, min: 0, default: 0 },
+    totalPrice: { type: Number, required: true, min: 0, default: 0 },
+  },
+  { timestamps: true }
+);
+
+orderSchema.index({ user: 1, createdAt: -1 });
+
+const Order = mongoose.model("Order", orderSchema);
+
+export default Order;
