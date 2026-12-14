@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 112 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 147 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 159 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -626,7 +626,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** CART-FE-01.
 - **Acceptance criteria:** all cart actions call the API and refresh UI; badge shows real count.
 - **Testing:** component tests for each action.
-- **Status:** `TODO`
+- **Status:** `DONE` — the drawer renders real lines with quantity/remove actions and subtotal, the navbar badge shows the total quantity and refreshes on login/logout, and loading/empty/error states are handled; 9 component tests plus navbar coverage; commit `98ade01`.
 
 ### CART-FE-03 — Wire add-to-cart on product details
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**CART-FE-02 — Wire the cart drawer.**
+**CART-FE-03 — Wire add-to-cart on product details.**
 
-Why: the cart store exists but the drawer still renders hardcoded products and the navbar badge is fixed at 4.
+Why: it is the last P0 cart task; product details still has no working add-to-cart flow.
 
-**Definition of done:** the drawer and navbar read from `cartStore`, render real items, wire +/−/delete/totals to the API-backed actions, show loading/empty/error states, and the badge shows the real item count; component tests cover each action.
+**Definition of done:** selecting a size, colour, and quantity calls `cartStore.addItem`, requires a size and colour, surfaces API errors (such as stock limits) without losing the selection, and opens or updates the cart feedback; tests cover a missing variant and a successful add.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: the cart store exists but the drawer still renders hardcoded products and t
 
 # Task index by priority
 
-- **P0:** CART-FE-02/03, ORDER-BE-01/02/03.
+- **P0:** CART-FE-03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
