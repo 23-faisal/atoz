@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete** (`CART-BE-01`..`06`, `CART-FE-01`..`03`).
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) in progress — `ORDER-BE-01` done.
 
 ## Status legend
 
@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 118 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 127 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 164 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -650,7 +650,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** CART-BE-01.
 - **Acceptance criteria:** schema validates required fields and enum statuses.
 - **Testing:** model validation tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — added an `Order` model with snapshot items, required shipping address, payment method/status fields, money totals (default 0), order status enum, user/status indexes, and timestamps; 9 model validation tests; commit `23c0aeb`.
 
 ### ORDER-BE-02 — Create order
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ORDER-BE-01 — Add the Order model.**
+**ORDER-BE-02 — Create an order from the cart.**
 
-Why: carts are complete, so orders are the next P0 domain and everything after (checkout, payments) depends on a solid order schema.
+Why: the order schema exists, but checkout still cannot turn a cart into a real order.
 
-**Definition of done:** an `Order` model covers the user, item snapshots, shipping address, payment fields, status, and timestamps with sensible enums/indexes; model-level tests validate required fields and defaults.
+**Definition of done:** `POST /api/orders` requires authentication, builds items from the server-side cart (ignoring client prices), validates stock, computes totals server-side, persists the order, and clears the cart; integration tests cover the happy path, tampered prices, an empty cart, and insufficient stock.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: carts are complete, so orders are the next P0 domain and everything after (
 
 # Task index by priority
 
-- **P0:** ORDER-BE-01/02/03.
+- **P0:** ORDER-BE-02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
