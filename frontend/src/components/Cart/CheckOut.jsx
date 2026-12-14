@@ -1,93 +1,142 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
-import { toast } from "sonner";
-import { FaPaypal } from "react-icons/fa";
+import EmptyState from "../Common/EmptyState";
+import { useCreateOrder } from "@/hooks/useOrders";
+import useAuthStore from "@/store/authStore";
+import useCartStore from "@/store/cartStore";
+
+const formatPrice = (value) => `$ ${Number(value || 0).toLocaleString()}`;
 
 const CheckOut = () => {
+  const user = useAuthStore((state) => state.user);
+  const products = useCartStore((state) => state.cart.products);
+  const totalPrice = useCartStore((state) => state.cart.totalPrice);
+  const fetchCart = useCartStore((state) => state.fetchCart);
+
+  const { mutateAsync } = useCreateOrder();
+  const [placedOrder, setPlacedOrder] = useState(null);
+  const [submitError, setSubmitError] = useState("");
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    reset,
+    formState: { errors, isSubmitting },
   } = useForm();
 
-  const [checkoutId] = useState(true);
+  const onSubmit = async (data) => {
+    setSubmitError("");
 
-  const mockOrders = [
-    {
-      _id: "12345",
-      createdAt: new Date(),
-      shippingAddress: { city: "New York", country: "USA" },
-      orderItems: [
-        { name: "Product 1", image: "https://picsum.photos/500/500?random=1" },
-      ],
-      totalPrice: 100,
-      isPaid: true,
-    },
-    {
-      _id: "234567",
-      createdAt: new Date(),
-      shippingAddress: { city: "New York", country: "USA" },
-      orderItems: [
-        { name: "Product 2", image: "https://picsum.photos/500/500?random=2" },
-      ],
-      totalPrice: 200,
-      isPaid: false,
-    },
-  ];
+    try {
+      const payload = await mutateAsync({
+        shippingAddress: {
+          fullName: `${data.firstName} ${data.lastName}`.trim(),
+          phone: data.phone,
+          address: data.address,
+          city: data.city,
+          postalCode: data.postalCode,
+          country: data.country,
+        },
+        // SSLCommerz is added in Phase 6; orders are cash on delivery for now.
+        payment: { method: "cod" },
+      });
 
-  const onSubmit = (data) => {
-    console.log("Form Submitted:", data);
-    toast.success("Form submitted successfully!");
+      setPlacedOrder(payload?.order ?? null);
+      toast.success("Order placed successfully!");
+      reset();
+
+      // The backend empties the cart when the order is created.
+      await fetchCart().catch(() => {
+        // The order succeeded; a stale badge is not worth an error.
+      });
+    } catch (error) {
+      const message = error?.message || "Could not place your order";
+      setSubmitError(message);
+      toast.error(message);
+    }
   };
+
+  if (placedOrder) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="mx-auto max-w-xl rounded-lg bg-white p-6 text-center shadow-md">
+          <h2 className="mb-4 text-2xl font-bold uppercase">Order placed</h2>
+          <p className="mb-4 text-slate-600">
+            Thank you! Your order has been created.
+          </p>
+          <p className="mb-2" role="status">
+            Order ID:{" "}
+            <span className="font-mono">{placedOrder._id}</span>
+          </p>
+          <p className="mb-6">
+            Total:{" "}
+            <span className="font-semibold">
+              {formatPrice(placedOrder.totalPrice)}
+            </span>
+          </p>
+          <Link className="text-blue-700 underline" to="/">
+            Continue shopping
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const isEmpty = products.length === 0;
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left Section - Checkout Form */}
-        <div className="bg-white rounded-lg p-6 shadow-md">
-          <h2 className="text-2xl font-bold uppercase mb-4">Checkout</h2>
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <h3 className="text-lg font-semibold mb-4">Contact Details</h3>
+        <div className="rounded-lg bg-white p-6 shadow-md">
+          <h2 className="mb-4 text-2xl font-bold uppercase">Checkout</h2>
+          <form onSubmit={handleSubmit(onSubmit)} noValidate>
+            <h3 className="mb-4 text-lg font-semibold">Contact Details</h3>
             <div className="mb-4">
-              <label>Email</label>
+              <label htmlFor="checkout-email">Email</label>
               <input
+                id="checkout-email"
                 disabled
-                value="user@example.com"
+                value={user?.email ?? ""}
                 type="email"
-                className="bg-slate-100 text-slate-500 rounded-lg p-2 w-full mb-1"
+                className="mb-1 w-full rounded-lg bg-slate-100 p-2 text-slate-500"
                 placeholder="Email"
               />
             </div>
 
-            <h3 className="text-lg font-semibold mb-4">Shipping Address</h3>
-            <div className="mb-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <h3 className="mb-4 text-lg font-semibold">Shipping Address</h3>
+            <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div>
-                <label>First Name</label>
+                <label htmlFor="checkout-first-name">First Name</label>
                 <Input
+                  id="checkout-first-name"
                   {...register("firstName", {
                     required: "First name is required",
                   })}
                   placeholder="First Name"
                 />
                 {errors.firstName && (
-                  <p className="text-red-500 text-sm">
+                  <p className="text-sm text-red-500">
                     {errors.firstName.message}
                   </p>
                 )}
               </div>
 
               <div>
-                <label>Last Name</label>
+                <label htmlFor="checkout-last-name">Last Name</label>
                 <Input
+                  id="checkout-last-name"
                   {...register("lastName", {
                     required: "Last name is required",
                   })}
                   placeholder="Last Name"
                 />
                 {errors.lastName && (
-                  <p className="text-red-500 text-sm">
+                  <p className="text-sm text-red-500">
                     {errors.lastName.message}
                   </p>
                 )}
@@ -95,38 +144,41 @@ const CheckOut = () => {
             </div>
 
             <div className="mb-4">
-              <label>Address</label>
+              <label htmlFor="checkout-address">Address</label>
               <Input
+                id="checkout-address"
                 {...register("address", { required: "Address is required" })}
                 placeholder="Address"
               />
               {errors.address && (
-                <p className="text-red-500 text-sm">{errors.address.message}</p>
+                <p className="text-sm text-red-500">{errors.address.message}</p>
               )}
             </div>
 
-            <div className="mb-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div>
-                <label>City</label>
+                <label htmlFor="checkout-city">City</label>
                 <Input
+                  id="checkout-city"
                   {...register("city", { required: "City is required" })}
                   placeholder="City"
                 />
                 {errors.city && (
-                  <p className="text-red-500 text-sm">{errors.city.message}</p>
+                  <p className="text-sm text-red-500">{errors.city.message}</p>
                 )}
               </div>
 
               <div>
-                <label>Postal Code</label>
+                <label htmlFor="checkout-postal-code">Postal Code</label>
                 <Input
+                  id="checkout-postal-code"
                   {...register("postalCode", {
                     required: "Postal code is required",
                   })}
                   placeholder="Postal Code"
                 />
                 {errors.postalCode && (
-                  <p className="text-red-500 text-sm">
+                  <p className="text-sm text-red-500">
                     {errors.postalCode.message}
                   </p>
                 )}
@@ -134,63 +186,97 @@ const CheckOut = () => {
             </div>
 
             <div className="mb-4">
-              <label>Country</label>
+              <label htmlFor="checkout-country">Country</label>
               <Input
+                id="checkout-country"
                 {...register("country", { required: "Country is required" })}
                 placeholder="Country"
               />
               {errors.country && (
-                <p className="text-red-500 text-sm">{errors.country.message}</p>
+                <p className="text-sm text-red-500">
+                  {errors.country.message}
+                </p>
               )}
             </div>
 
             <div className="mb-4">
-              <label>Phone</label>
+              <label htmlFor="checkout-phone">Phone</label>
               <Input
+                id="checkout-phone"
                 {...register("phone", { required: "Phone number is required" })}
                 placeholder="Phone"
               />
               {errors.phone && (
-                <p className="text-red-500 text-sm">{errors.phone.message}</p>
+                <p className="text-sm text-red-500">{errors.phone.message}</p>
               )}
             </div>
 
+            {submitError && (
+              <p role="alert" className="mb-4 text-sm text-red-500">
+                {submitError}
+              </p>
+            )}
+
             <div className="mt-6">
-              {!checkoutId ? (
-                <Button type="submit" className="w-full">
-                  Continue to Payment
-                </Button>
-              ) : (
-                <Button
-                  type="submit"
-                  className="w-full bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white "
-                  variant="default"
-                >
-                  <span className="mr-2">Pay with PayPal</span>
-                  <FaPaypal />
-                </Button>
-              )}
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isSubmitting || isEmpty}
+              >
+                {isSubmitting ? "Placing order…" : "Place Order"}
+              </Button>
+              <p className="mt-2 text-sm text-slate-500">
+                Cash on delivery. Shipping and taxes are calculated by the
+                server.
+              </p>
             </div>
           </form>
         </div>
 
         {/* Right Section - Order Summary */}
-        <div className="bg-white rounded-lg p-6 shadow-md">
-          <h2 className="text-2xl font-bold uppercase mb-4">Order Summary</h2>
-          {mockOrders.map((order) => (
-            <div
-              key={order._id}
-              className="mb-4 p-4 border rounded-lg shadow-sm"
-            >
-              <p className="text-lg font-semibold">
-                {order.orderItems[0].name}
-              </p>
-              <p className="text-gray-500">
-                {order.shippingAddress.city}, {order.shippingAddress.country}
-              </p>
-              <p className="font-bold">Total Price: ${order.totalPrice}</p>
-            </div>
-          ))}
+        <div className="rounded-lg bg-white p-6 shadow-md">
+          <h2 className="mb-4 text-2xl font-bold uppercase">Order Summary</h2>
+          {isEmpty ? (
+            <EmptyState message="Your cart is empty." />
+          ) : (
+            <>
+              {products.map((line) => (
+                <div
+                  key={line._id}
+                  className="flex items-start justify-between gap-4 border-b py-3"
+                >
+                  <div className="flex items-start">
+                    {line.image ? (
+                      <img
+                        className="mr-3 h-20 w-16 rounded object-cover"
+                        src={line.image}
+                        alt={line.name}
+                      />
+                    ) : (
+                      <div
+                        className="mr-3 h-20 w-16 rounded bg-slate-100"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div>
+                      <p className="font-medium">{line.name}</p>
+                      <p className="text-sm text-slate-500">
+                        {line.size} | {line.color}
+                      </p>
+                      <p className="text-sm text-slate-500">
+                        Qty: {line.quantity}
+                      </p>
+                    </div>
+                  </div>
+                  <p>{formatPrice(line.price * line.quantity)}</p>
+                </div>
+              ))}
+              <div className="flex items-center justify-between pt-4 font-semibold">
+                <span>Total</span>
+                <span>{formatPrice(totalPrice)}</span>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

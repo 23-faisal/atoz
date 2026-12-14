@@ -30,12 +30,12 @@ function App() {
             <Route path="register" element={<RegisterPage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="checkout" element={<CheckOutPage />} />
             </Route>
             <Route
               path="collections/:collection"
               element={<CollectionPage />}
             />
-            <Route path="checkout" element={<CheckOutPage />} />
             {/* Route for product details page with dynamic productId */}
             <Route path="product/:productId" element={<ProductDetails />} />
             <Route path="*" element={<NotFoundPage />} />

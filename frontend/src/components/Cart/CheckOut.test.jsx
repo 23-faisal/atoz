@@ -1,0 +1,193 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/hooks/useOrders", () => ({
+  useCreateOrder: vi.fn(),
+}));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+
+import CheckOut from "@/components/Cart/CheckOut";
+import { useCreateOrder } from "@/hooks/useOrders";
+import { toast } from "sonner";
+import useAuthStore from "@/store/authStore";
+import useCartStore from "@/store/cartStore";
+
+const authInitialState = useAuthStore.getState();
+const cartInitialState = useCartStore.getState();
+
+const makeLine = (overrides = {}) => ({
+  _id: "line-1",
+  productId: "p1",
+  name: "Cart Shirt",
+  image: "https://example.com/shirt.jpg",
+  price: 1000,
+  size: "M",
+  color: "Red",
+  quantity: 2,
+  ...overrides,
+});
+
+const makeCart = (products, totalPrice) => ({
+  _id: "cart-1",
+  products,
+  totalPrice,
+});
+
+let mutateAsync;
+let fetchCart;
+
+const renderCheckout = () =>
+  render(
+    <MemoryRouter>
+      <CheckOut />
+    </MemoryRouter>
+  );
+
+const fillShippingAddress = () => {
+  fireEvent.change(screen.getByPlaceholderText("First Name"), {
+    target: { value: "Test" },
+  });
+  fireEvent.change(screen.getByPlaceholderText("Last Name"), {
+    target: { value: "Buyer" },
+  });
+  fireEvent.change(screen.getByPlaceholderText("Address"), {
+    target: { value: "1 Main Street" },
+  });
+  fireEvent.change(screen.getByPlaceholderText("City"), {
+    target: { value: "Dhaka" },
+  });
+  fireEvent.change(screen.getByPlaceholderText("Postal Code"), {
+    target: { value: "1200" },
+  });
+  fireEvent.change(screen.getByPlaceholderText("Country"), {
+    target: { value: "Bangladesh" },
+  });
+  fireEvent.change(screen.getByPlaceholderText("Phone"), {
+    target: { value: "01700000000" },
+  });
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+
+  mutateAsync = vi.fn().mockResolvedValue({
+    success: true,
+    order: { _id: "order-1", totalPrice: 2500 },
+  });
+  fetchCart = vi.fn().mockResolvedValue(makeCart([], 0));
+  useCreateOrder.mockReturnValue({ mutateAsync, isPending: false });
+
+  useAuthStore.setState(
+    {
+      ...authInitialState,
+      user: {
+        _id: "user-1",
+        name: "Test Buyer",
+        email: "buyer@example.com",
+        role: "customer",
+      },
+      initialized: true,
+      loading: false,
+      error: null,
+    },
+    true
+  );
+
+  useCartStore.setState(
+    {
+      ...cartInitialState,
+      cart: makeCart(
+        [makeLine(), makeLine({ _id: "line-2", name: "Cart Cap", price: 500, quantity: 1 })],
+        2500
+      ),
+      loading: false,
+      mutating: false,
+      error: null,
+      fetchCart,
+    },
+    true
+  );
+});
+
+describe("CheckOut", () => {
+  it("shows the real cart lines, total, and the signed-in email", () => {
+    renderCheckout();
+
+    expect(screen.getByText("Cart Shirt")).toBeInTheDocument();
+    expect(screen.getByText("Cart Cap")).toBeInTheDocument();
+    expect(screen.getByText("$ 2,000")).toBeInTheDocument();
+    expect(screen.getByText("$ 500")).toBeInTheDocument();
+    expect(screen.getByText("$ 2,500")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("buyer@example.com")).toBeDisabled();
+  });
+
+  it("requires the shipping address before submitting", async () => {
+    renderCheckout();
+
+    fireEvent.click(screen.getByRole("button", { name: "Place Order" }));
+
+    expect(await screen.findByText("First name is required")).toBeInTheDocument();
+    expect(screen.getByText("Address is required")).toBeInTheDocument();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("creates the order, refreshes the cart, and confirms the order", async () => {
+    renderCheckout();
+    fillShippingAddress();
+
+    fireEvent.click(screen.getByRole("button", { name: "Place Order" }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+
+    expect(mutateAsync).toHaveBeenCalledWith({
+      shippingAddress: {
+        fullName: "Test Buyer",
+        phone: "01700000000",
+        address: "1 Main Street",
+        city: "Dhaka",
+        postalCode: "1200",
+        country: "Bangladesh",
+      },
+      payment: { method: "cod" },
+    });
+
+    expect(toast.success).toHaveBeenCalledWith("Order placed successfully!");
+    expect(fetchCart).toHaveBeenCalledTimes(1);
+
+    expect(await screen.findByText("Order placed")).toBeInTheDocument();
+    expect(screen.getByText("order-1")).toBeInTheDocument();
+    expect(screen.getByText("$ 2,500")).toBeInTheDocument();
+  });
+
+  it("shows API errors and keeps the form filled in", async () => {
+    mutateAsync.mockRejectedValue(
+      new Error("Only 1 item(s) of Cart Shirt are available")
+    );
+    renderCheckout();
+    fillShippingAddress();
+
+    fireEvent.click(screen.getByRole("button", { name: "Place Order" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Only 1 item(s) of Cart Shirt are available"
+    );
+    expect(toast.error).toHaveBeenCalledWith(
+      "Only 1 item(s) of Cart Shirt are available"
+    );
+    expect(fetchCart).not.toHaveBeenCalled();
+    expect(screen.queryByText("Order placed")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Test")).toBeInTheDocument();
+  });
+
+  it("disables submitting when the cart is empty", () => {
+    useCartStore.setState({ cart: makeCart([], 0) });
+
+    renderCheckout();
+
+    expect(screen.getByText("Your cart is empty.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Place Order" })).toBeDisabled();
+  });
+});
