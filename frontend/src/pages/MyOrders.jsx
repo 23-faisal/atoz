@@ -1,116 +1,116 @@
-import { useEffect, useState } from "react";
+import EmptyState from "@/components/Common/EmptyState";
+import ErrorState from "@/components/Common/ErrorState";
+import Loader from "@/components/Common/Loader";
 import {
   Table,
   TableBody,
   TableCaption,
   TableCell,
-  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useMyOrders } from "@/hooks/useOrders";
+
+const formatPrice = (value) => `$ ${Number(value || 0).toLocaleString()}`;
+
+const statusStyles = {
+  pending: "bg-amber-100 text-amber-700",
+  processing: "bg-blue-100 text-blue-700",
+  shipped: "bg-purple-100 text-purple-700",
+  delivered: "bg-green-100 text-green-700",
+  cancelled: "bg-red-100 text-red-700",
+};
 
 const MyOrders = () => {
-  const [orders, setOrders] = useState([]);
-  console.log(new Date());
+  const {
+    data: orders = [],
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useMyOrders();
 
-  useEffect(() => {
-    // simulate fetching orders
+  if (isPending) {
+    return <Loader message="Loading your orders…" />;
+  }
 
-    setTimeout(() => {
-      const mokOrders = [
-        {
-          _id: "12345",
-          createdAt: new Date(),
-          shippingAddress: { city: "New York", country: "USA" },
-          orderItems: [
-            {
-              name: "Product 1 ",
-              image: "https://picsum.photos/500/500?random=1",
-            },
-          ],
-          totalPrice: 100,
-          isPaid: true,
-        },
-        {
-          _id: "234567",
-          createdAt: new Date(),
-          shippingAddress: { city: "New York", country: "USA" },
-          orderItems: [
-            {
-              name: "Product 2 ",
-              image: "https://picsum.photos/500/500?random=2",
-            },
-          ],
-          totalPrice: 200,
-          isPaid: false,
-        },
-      ];
+  if (isError) {
+    return (
+      <ErrorState
+        message={error?.message || "Could not load your orders"}
+        onRetry={refetch}
+      />
+    );
+  }
 
-      setOrders(mokOrders);
-    }, 1000);
-  }, []);
+  if (orders.length === 0) {
+    return <EmptyState message="You have not placed any orders yet." />;
+  }
+
   return (
-    <div className="container mx-auto p-4 sm:p-6 ">
-      <h2 className="text-xl sm:text-2xl font-bold mb-6 "> My Orders</h2>
+    <div>
+      <h2 className="mb-6 text-xl font-bold sm:text-2xl">My Orders</h2>
 
       <Table>
         <TableCaption>Your orders are right here</TableCaption>
-        <TableHeader className="bg-slate-200   ">
+        <TableHeader className="bg-slate-200">
           <TableRow className="rounded-xl">
             <TableHead className="w-[100px]">Image</TableHead>
             <TableHead>Order ID</TableHead>
             <TableHead>Created At</TableHead>
             <TableHead>Shipping Address</TableHead>
             <TableHead>Items</TableHead>
-            <TableHead>Prices</TableHead>
+            <TableHead>Total</TableHead>
             <TableHead className="text-right">Status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {orders.map((order) => (
-            <TableRow key={order._id}>
-              <TableCell className="font-medium">
-                <img
-                  src={order.orderItems[0]?.image}
-                  alt={order.orderItems[0]?.image}
-                />
-              </TableCell>
-              <TableCell className="font-medium">#{order._id}</TableCell>
-              <TableCell className="font-medium">
-                {new Date(order.createdAt).toLocaleTimeString()} |{" "}
-                {new Date(order.createdAt).toLocaleDateString()}
-              </TableCell>
-              <TableCell className="font-medium">
-                {order.shippingAddress
-                  ? `${order.shippingAddress.city}`
-                  : "N/A"}
-              </TableCell>
+          {orders.map((order) => {
+            const status = order.status ?? "pending";
 
-              <TableCell className="font-medium">
-                {order.orderItems.length}
-              </TableCell>
-              <TableCell className="font-medium">
-                $ {order.totalPrice}
-              </TableCell>
-
-              <TableCell className="text-right">
-                {order.isPaid ? (
-                  <span className="px-2 p-1 rounded-full text-xs sm:text-sm bg-green-100 text-green-700">
-                    paid
+            return (
+              <TableRow key={order._id}>
+                <TableCell className="font-medium">
+                  {order.items?.[0]?.image ? (
+                    <img
+                      src={order.items[0].image}
+                      alt={order.items[0].name}
+                      className="h-16 w-16 rounded object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="h-16 w-16 rounded bg-slate-100"
+                      aria-hidden="true"
+                    />
+                  )}
+                </TableCell>
+                <TableCell className="font-medium">#{order._id}</TableCell>
+                <TableCell className="font-medium">
+                  {new Date(order.createdAt).toLocaleDateString()}
+                </TableCell>
+                <TableCell className="font-medium">
+                  {order.shippingAddress?.city ?? "N/A"}
+                </TableCell>
+                <TableCell className="font-medium">
+                  {order.items?.length ?? 0}
+                </TableCell>
+                <TableCell className="font-medium">
+                  {formatPrice(order.totalPrice)}
+                </TableCell>
+                <TableCell className="text-right">
+                  <span
+                    className={`rounded-full px-2 py-1 text-xs sm:text-sm ${
+                      statusStyles[status] ?? statusStyles.pending
+                    }`}
+                  >
+                    {status}
                   </span>
-                ) : (
-                  <span className="px-2 p-1 rounded-full text-xs sm:text-sm bg-red-100 text-red-700">
-                    pending
-                  </span>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
-        <TableFooter>
-          <TableRow></TableRow>
-        </TableFooter>
       </Table>
     </div>
   );

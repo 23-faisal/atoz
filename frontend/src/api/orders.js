@@ -6,3 +6,5 @@ import { api } from "@/lib/api.js";
  */
 
 export const createOrder = (payload) => api.post("/orders", payload);
+
+export const getMyOrders = () => api.get("/orders");

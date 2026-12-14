@@ -1,0 +1,72 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/api/orders", () => ({
+  createOrder: vi.fn(),
+  getMyOrders: vi.fn(),
+}));
+
+import { createOrder, getMyOrders } from "@/api/orders";
+import { useCreateOrder, useMyOrders } from "@/hooks/useOrders";
+
+const createWrapper = () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 } },
+  });
+
+  return ({ children }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("useMyOrders", () => {
+  it("normalizes the order list", async () => {
+    getMyOrders.mockResolvedValue({ orders: [{ _id: "o1" }] });
+
+    const { result } = renderHook(() => useMyOrders(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(getMyOrders).toHaveBeenCalledTimes(1);
+    expect(result.current.data).toEqual([{ _id: "o1" }]);
+  });
+
+  it("falls back to an empty list for a missing payload", async () => {
+    getMyOrders.mockResolvedValue({});
+
+    const { result } = renderHook(() => useMyOrders(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toEqual([]);
+  });
+});
+
+describe("useCreateOrder", () => {
+  it("posts the checkout payload", async () => {
+    createOrder.mockResolvedValue({ order: { _id: "o1" } });
+    const payload = {
+      shippingAddress: { city: "Dhaka" },
+      payment: { method: "cod" },
+    };
+
+    const { result } = renderHook(() => useCreateOrder(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync(payload);
+    });
+
+    expect(createOrder).toHaveBeenCalledWith(payload);
+  });
+});
