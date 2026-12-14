@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 112 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 129 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 147 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -502,7 +502,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** INT-08 through INT-12.
 - **Acceptance criteria:** no production route imports mock products/orders/users.
 - **Testing:** grep + build; component tests still pass.
-- **Status:** `DONE` (products) — `src/data/products.js` was unreferenced and is deleted; no production route imports mock product data. Cart/order/admin/MyOrders mocks remain until their backends exist (tracked under `CART-FE-01`, `ORDER-FE-*`, `ADMIN-FE-*`). Commit `7a1d60b`.
+- **Status:** `DONE` (products) — `src/data/products.js` was unreferenced and is deleted; no production route imports mock product data. Order/admin/MyOrders mocks remain until their backends exist (tracked under `ORDER-FE-*`, `ADMIN-FE-*`); the cart mock is being replaced by `CART-FE-02`. Commit `7a1d60b`.
 
 ### INT-15 — Fix broken route links
 - **Priority:** P1
@@ -616,7 +616,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** INT-01, CART-BE-05.
 - **Acceptance criteria:** store is the single cart source; optimistic updates roll back on error.
 - **Testing:** unit tests with mocked API.
-- **Status:** `TODO`
+- **Status:** `DONE` — added `src/api/cart.js` and a Zustand `cartStore` with a persisted guest id, `fetchCart`, and optimistic add/update/remove/clear actions that roll back on failure; 18 unit tests; commit `eeef95d`.
 
 ### CART-FE-02 — Wire the cart drawer
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**CART-FE-01 — Add cart store.**
+**CART-FE-02 — Wire the cart drawer.**
 
-Why: the backend cart API is complete, so the storefront now needs a single frontend source of truth for cart items, totals, and actions.
+Why: the cart store exists but the drawer still renders hardcoded products and the navbar badge is fixed at 4.
 
-**Definition of done:** a Zustand `cartStore` loads the cart, exposes add/update/remove/clear actions backed by the API, keeps the guest id stable across reloads, and rolls back optimistic updates when a request fails; unit tests cover each action with a mocked API.
+**Definition of done:** the drawer and navbar read from `cartStore`, render real items, wire +/−/delete/totals to the API-backed actions, show loading/empty/error states, and the badge shows the real item count; component tests cover each action.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: the backend cart API is complete, so the storefront now needs a single fron
 
 # Task index by priority
 
-- **P0:** CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P0:** CART-FE-02/03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
