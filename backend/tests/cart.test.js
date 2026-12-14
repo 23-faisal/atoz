@@ -63,8 +63,8 @@ beforeAll(async () => {
     sku: "CART-ROUTE-SHIRT",
     category: "Shirts",
     brand: "AtoZ",
-    sizes: ["M"],
-    colors: ["Red"],
+    sizes: ["M", "L"],
+    colors: ["Red", "Blue"],
     collections: "Summer",
     material: "Linen",
     gender: "Men",
@@ -160,5 +160,197 @@ describe("GET /api/cart", () => {
 
     expect(response.status).toBe(401);
     expect(response.body.message).toBe("Invalid or expired token");
+  });
+});
+
+const addCartItem = (body, headers = {}) =>
+  request(app).post("/api/cart/items").set(headers).send(body);
+
+const itemBody = (overrides = {}) => ({
+  productId: product._id.toString(),
+  size: "M",
+  color: "Red",
+  quantity: 1,
+  ...overrides,
+});
+
+describe("POST /api/cart/items", () => {
+  it("adds a new line and returns the recalculated cart", async () => {
+    const response = await addCartItem(itemBody({ quantity: 2 }), {
+      "x-guest-id": "guest-add",
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.cart.products).toHaveLength(1);
+    expect(response.body.cart.products[0]).toMatchObject({
+      productId: product._id.toString(),
+      name: "Cart Route Shirt",
+      price: 1000,
+      size: "M",
+      color: "Red",
+      quantity: 2,
+    });
+    expect(response.body.cart.totalPrice).toBe(2000);
+
+    const stored = await Cart.findOne({ guestId: "guest-add" });
+    expect(stored.products).toHaveLength(1);
+    expect(stored.products[0].quantity).toBe(2);
+    expect(stored.totalPrice).toBe(2000);
+  });
+
+  it("increments an existing product+size+color line instead of duplicating it", async () => {
+    const headers = { "x-guest-id": "guest-dedupe" };
+
+    await addCartItem(itemBody({ quantity: 1 }), headers);
+    const response = await addCartItem(itemBody({ quantity: 2 }), headers);
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.products).toHaveLength(1);
+    expect(response.body.cart.products[0].quantity).toBe(3);
+    expect(response.body.cart.totalPrice).toBe(3000);
+  });
+
+  it("adds a separate line for a different variant", async () => {
+    const headers = { "x-guest-id": "guest-variants" };
+
+    await addCartItem(itemBody(), headers);
+    const response = await addCartItem(
+      itemBody({ size: "L", color: "Blue" }),
+      headers
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.products).toHaveLength(2);
+    expect(response.body.cart.totalPrice).toBe(2000);
+  });
+
+  it("matches size and color case-insensitively", async () => {
+    const response = await addCartItem(
+      itemBody({ size: "m", color: "red" }),
+      { "x-guest-id": "guest-case" }
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.products[0].size).toBe("M");
+    expect(response.body.cart.products[0].color).toBe("Red");
+  });
+
+  it("adds to the authenticated user's cart", async () => {
+    const response = await addCartItem(itemBody(), {
+      Authorization: `Bearer ${customerToken}`,
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.cart.user).toBe(customer._id.toString());
+    expect(response.body.cart.products).toHaveLength(1);
+  });
+
+  it("rejects a product that does not exist", async () => {
+    const response = await addCartItem(
+      itemBody({ productId: new mongoose.Types.ObjectId().toString() }),
+      { "x-guest-id": "guest-missing" }
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Product not found");
+  });
+
+  it("rejects an unpublished product", async () => {
+    const draft = await Product.create({
+      name: "Draft Shirt",
+      description: "Not visible in the storefront.",
+      price: 500,
+      countInStock: 5,
+      sku: "CART-DRAFT-SHIRT",
+      category: "Shirts",
+      sizes: ["M"],
+      colors: ["Red"],
+      collections: "Summer",
+      isPublished: false,
+      images: [{ url: "https://example.com/draft.jpg" }],
+      user: ownerId,
+    });
+
+    const response = await addCartItem(
+      itemBody({ productId: draft._id.toString() }),
+      { "x-guest-id": "guest-draft" }
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Product not found");
+  });
+
+  it("rejects a malformed product id", async () => {
+    const response = await addCartItem(itemBody({ productId: "not-an-id" }), {
+      "x-guest-id": "guest-bad-id",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+  });
+
+  it("rejects a size the product does not offer", async () => {
+    const response = await addCartItem(itemBody({ size: "XL" }), {
+      "x-guest-id": "guest-bad-size",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "Selected size is not available for this product"
+    );
+  });
+
+  it("rejects a color the product does not offer", async () => {
+    const response = await addCartItem(itemBody({ color: "Green" }), {
+      "x-guest-id": "guest-bad-color",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "Selected color is not available for this product"
+    );
+  });
+
+  it("rejects a non-positive quantity", async () => {
+    const response = await addCartItem(itemBody({ quantity: 0 }), {
+      "x-guest-id": "guest-bad-qty",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+  });
+
+  it("rejects a quantity above available stock", async () => {
+    const response = await addCartItem(itemBody({ quantity: 11 }), {
+      "x-guest-id": "guest-stock",
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Only 10 more item(s) can be added");
+    expect(await Cart.countDocuments({ guestId: "guest-stock" })).toBe(0);
+  });
+
+  it("limits the combined quantity of a deduplicated line to stock", async () => {
+    const headers = { "x-guest-id": "guest-stock-dedupe" };
+
+    await addCartItem(itemBody({ quantity: 6 }), headers);
+    const response = await addCartItem(itemBody({ quantity: 6 }), headers);
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Only 4 more item(s) can be added");
+
+    const stored = await Cart.findOne({ guestId: "guest-stock-dedupe" });
+    expect(stored.products[0].quantity).toBe(6);
+    expect(stored.totalPrice).toBe(6000);
+  });
+
+  it("requires a cart owner", async () => {
+    const response = await addCartItem(itemBody());
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "A user or guest id is required to identify a cart"
+    );
   });
 });

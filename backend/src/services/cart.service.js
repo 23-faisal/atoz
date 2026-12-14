@@ -55,6 +55,95 @@ export const getOrCreateCart = async ({ user, guestId } = {}) => {
   return Cart.create({ ...owner, products: [], totalPrice: 0 });
 };
 
+const normalizeVariant = (value) =>
+  typeof value === "string" ? value.trim().toLowerCase() : "";
+
+/**
+ * Add a line to the owner's cart.
+ *
+ * The product must be published and the requested size and colour must be
+ * offered by it. A matching product+size+colour line is incremented instead of
+ * duplicated, and the combined quantity may never exceed available stock.
+ */
+export const addItemToCart = async ({
+  user,
+  guestId,
+  productId,
+  size,
+  color,
+  quantity,
+}) => {
+  const product = await Product.findOne({
+    _id: productId,
+    isPublished: true,
+  });
+
+  if (!product) {
+    throw errorHandler(404, "Product not found");
+  }
+
+  const requestedSize = product.sizes.find(
+    (option) => normalizeVariant(option) === normalizeVariant(size)
+  );
+  const requestedColor = product.colors.find(
+    (option) => normalizeVariant(option) === normalizeVariant(color)
+  );
+
+  if (!requestedSize) {
+    throw errorHandler(400, "Selected size is not available for this product");
+  }
+
+  if (!requestedColor) {
+    throw errorHandler(400, "Selected color is not available for this product");
+  }
+
+  if (product.countInStock <= 0) {
+    throw errorHandler(400, "This product is out of stock");
+  }
+
+  const owner = resolveCartOwner({ user, guestId });
+  const existingCart = await Cart.findOne(owner);
+
+  const existingItem = existingCart?.products.find(
+    (item) =>
+      String(item.productId) === String(product._id) &&
+      normalizeVariant(item.size) === normalizeVariant(requestedSize) &&
+      normalizeVariant(item.color) === normalizeVariant(requestedColor)
+  );
+
+  const currentQuantity = existingItem ? toQuantity(existingItem.quantity) : 0;
+  const newQuantity = currentQuantity + quantity;
+
+  if (newQuantity > product.countInStock) {
+    const remaining = product.countInStock - currentQuantity;
+
+    throw errorHandler(
+      400,
+      remaining > 0
+        ? `Only ${remaining} more item(s) can be added`
+        : "Requested quantity exceeds available stock"
+    );
+  }
+
+  const cart = existingCart ?? (await getOrCreateCart({ user, guestId }));
+
+  if (existingItem) {
+    existingItem.quantity = newQuantity;
+  } else {
+    cart.products.push({
+      productId: product._id,
+      name: product.name,
+      image: product.images?.[0]?.url,
+      price: getEffectivePrice(product),
+      size: requestedSize,
+      color: requestedColor,
+      quantity,
+    });
+  }
+
+  return cart;
+};
+
 /**
  * Refresh every line from the current product data and recompute the total.
  *
