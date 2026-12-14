@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) in progress — cart backend complete (`CART-BE-01`..`05`); `CART-BE-06` (merge) pending.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete** (`CART-BE-01`..`06`, `CART-FE-01`..`03`).
 
 ## Status legend
 
@@ -21,9 +21,9 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 112 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 118 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 163 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 164 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -606,7 +606,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** CART-BE-05, AUTH-01.
 - **Acceptance criteria:** guest lines survive login and merge without duplicates.
 - **Testing:** integration test for merge.
-- **Status:** `TODO`
+- **Status:** `DONE` — login merges the `x-guest-id` cart into the user cart (adopting it when the user has none), combines matching variants without duplicates, caps quantities at stock, removes the guest cart, and the auth store forwards the stored guest id; 6 integration tests plus a store test; commit `6621c2e`.
 
 ### CART-FE-01 — Add cart store
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**CART-BE-06 — Merge guest carts on login.**
+**ORDER-BE-01 — Add the Order model.**
 
-Why: guest carts work end to end, but signing in switches to a different cart and silently drops the guest's items.
+Why: carts are complete, so orders are the next P0 domain and everything after (checkout, payments) depends on a solid order schema.
 
-**Definition of done:** login merges the `x-guest-id` cart into the user's cart without duplicate lines, enforces stock while merging, removes the guest cart, and refreshes the storefront cart; integration tests cover merge, deduplication, and a missing guest cart.
+**Definition of done:** an `Order` model covers the user, item snapshots, shipping address, payment fields, status, and timestamps with sensible enums/indexes; model-level tests validate required fields and defaults.
 
 ---
 
