@@ -73,6 +73,7 @@ export const queryKeys = {
   },
   orders: {
     all: ["orders"],
+    adminAll: ["orders", "admin", "all"],
     detail: (orderId) => ["orders", orderId],
   },
 };

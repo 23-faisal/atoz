@@ -1,5 +1,10 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { createOrder, getMyOrders } from "@/api/orders.js";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  createOrder,
+  getAllOrders,
+  getMyOrders,
+  updateOrderStatus,
+} from "@/api/orders.js";
 import { queryKeys } from "@/lib/queryClient.js";
 
 /**
@@ -22,3 +27,28 @@ export const useMyOrders = () =>
     queryFn: getMyOrders,
     select: (payload) => (Array.isArray(payload?.orders) ? payload.orders : []),
   });
+
+/**
+ * Fetch every order for the admin table.
+ */
+export const useAllOrders = () =>
+  useQuery({
+    queryKey: queryKeys.orders.adminAll,
+    queryFn: getAllOrders,
+    select: (payload) => (Array.isArray(payload?.orders) ? payload.orders : []),
+  });
+
+/**
+ * Move an order to a new status and refresh the admin list.
+ */
+export const useUpdateOrderStatus = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orderId, status }) => updateOrderStatus(orderId, status),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.orders.adminAll,
+      }),
+  });
+};

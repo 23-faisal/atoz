@@ -5,10 +5,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/api/orders", () => ({
   createOrder: vi.fn(),
   getMyOrders: vi.fn(),
+  getAllOrders: vi.fn(),
+  updateOrderStatus: vi.fn(),
 }));
 
-import { createOrder, getMyOrders } from "@/api/orders";
-import { useCreateOrder, useMyOrders } from "@/hooks/useOrders";
+import {
+  createOrder,
+  getAllOrders,
+  getMyOrders,
+  updateOrderStatus,
+} from "@/api/orders";
+import {
+  useAllOrders,
+  useCreateOrder,
+  useMyOrders,
+  useUpdateOrderStatus,
+} from "@/hooks/useOrders";
 
 const createWrapper = () => {
   const client = new QueryClient({
@@ -68,5 +80,41 @@ describe("useCreateOrder", () => {
     });
 
     expect(createOrder).toHaveBeenCalledWith(payload);
+  });
+});
+
+describe("useAllOrders", () => {
+  it("normalizes the admin order list", async () => {
+    getAllOrders.mockResolvedValue({ orders: [{ _id: "o1" }] });
+
+    const { result } = renderHook(() => useAllOrders(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(getAllOrders).toHaveBeenCalledTimes(1);
+    expect(result.current.data).toEqual([{ _id: "o1" }]);
+  });
+});
+
+describe("useUpdateOrderStatus", () => {
+  it("sends the order transition", async () => {
+    updateOrderStatus.mockResolvedValue({
+      order: { _id: "o1", status: "processing" },
+    });
+
+    const { result } = renderHook(() => useUpdateOrderStatus(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        orderId: "o1",
+        status: "processing",
+      });
+    });
+
+    expect(updateOrderStatus).toHaveBeenCalledWith("o1", "processing");
   });
 });

@@ -1,0 +1,148 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/hooks/useOrders", () => ({
+  useAllOrders: vi.fn(),
+  useUpdateOrderStatus: vi.fn(),
+}));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+
+import AdminOrderManagementPage from "@/pages/AdminOrderManagementPage";
+import { useAllOrders, useUpdateOrderStatus } from "@/hooks/useOrders";
+import { toast } from "sonner";
+
+const makeOrder = (overrides = {}) => ({
+  _id: "order-1",
+  user: { name: "Order Buyer", email: "buyer@example.com" },
+  totalPrice: 2500,
+  status: "pending",
+  ...overrides,
+});
+
+const orderState = (overrides = {}) => ({
+  data: [],
+  isPending: false,
+  isError: false,
+  error: null,
+  refetch: vi.fn(),
+  ...overrides,
+});
+
+let mutateAsync;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mutateAsync = vi.fn().mockResolvedValue({ success: true });
+  useAllOrders.mockReturnValue(orderState());
+  useUpdateOrderStatus.mockReturnValue({ mutateAsync });
+});
+
+describe("AdminOrderManagementPage", () => {
+  it("shows a loader while orders are loading", () => {
+    useAllOrders.mockReturnValue(orderState({ isPending: true }));
+
+    render(<AdminOrderManagementPage />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading orders…");
+  });
+
+  it("shows an error with a retry action", () => {
+    const refetch = vi.fn();
+    useAllOrders.mockReturnValue(
+      orderState({
+        isError: true,
+        error: new Error("Could not load orders"),
+        refetch,
+      })
+    );
+
+    render(<AdminOrderManagementPage />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load orders"
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows an empty state when there are no orders", () => {
+    render(<AdminOrderManagementPage />);
+
+    expect(screen.getByText("No orders found.")).toBeInTheDocument();
+  });
+
+  it("lists orders with the customer, total, and only the allowed actions", () => {
+    useAllOrders.mockReturnValue(
+      orderState({
+        data: [
+          makeOrder(),
+          makeOrder({
+            _id: "order-2",
+            status: "delivered",
+            totalPrice: 800,
+          }),
+        ],
+      })
+    );
+
+    render(<AdminOrderManagementPage />);
+
+    expect(screen.getByText("#order-1")).toBeInTheDocument();
+    expect(screen.getByText("#order-2")).toBeInTheDocument();
+    expect(screen.getAllByText("Order Buyer")).toHaveLength(2);
+    expect(screen.getAllByText("buyer@example.com")).toHaveLength(2);
+    expect(screen.getByText("$ 2,500")).toBeInTheDocument();
+    expect(screen.getByText("$ 800")).toBeInTheDocument();
+    expect(screen.getByText("No actions")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Start processing" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Cancel order" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Mark delivered" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("persists a status change and confirms it", async () => {
+    useAllOrders.mockReturnValue(orderState({ data: [makeOrder()] }));
+
+    render(<AdminOrderManagementPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Start processing" }));
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        orderId: "order-1",
+        status: "processing",
+      })
+    );
+    expect(toast.success).toHaveBeenCalledWith(
+      "Order #order-1 is now processing"
+    );
+  });
+
+  it("shows an API error and re-enables the actions", async () => {
+    mutateAsync.mockRejectedValue(
+      new Error("Cannot change order status from delivered to processing")
+    );
+    useAllOrders.mockReturnValue(orderState({ data: [makeOrder()] }));
+
+    render(<AdminOrderManagementPage />);
+    fireEvent.click(screen.getByRole("button", { name: "Start processing" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Cannot change order status from delivered to processing"
+      )
+    );
+    expect(
+      screen.getByRole("button", { name: "Start processing" })
+    ).toBeEnabled();
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+});
