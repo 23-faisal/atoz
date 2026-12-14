@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 112 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 159 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 163 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -636,7 +636,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** CART-FE-01.
 - **Acceptance criteria:** selecting size/color is required; success feedback; cart updates.
 - **Testing:** test missing variant and successful add.
-- **Status:** `TODO`
+- **Status:** `DONE` — product details now requires size/colour, calls `cartStore.addItem` with the selected variant and effective price, resets quantity on success, and surfaces stock/API errors while keeping the selection; 4 component tests; commit `ba6bbd0`.
 
 ---
 
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**CART-FE-03 — Wire add-to-cart on product details.**
+**CART-BE-06 — Merge guest carts on login.**
 
-Why: it is the last P0 cart task; product details still has no working add-to-cart flow.
+Why: guest carts work end to end, but signing in switches to a different cart and silently drops the guest's items.
 
-**Definition of done:** selecting a size, colour, and quantity calls `cartStore.addItem`, requires a size and colour, surfaces API errors (such as stock limits) without losing the selection, and opens or updates the cart feedback; tests cover a missing variant and a successful add.
+**Definition of done:** login merges the `x-guest-id` cart into the user's cart without duplicate lines, enforces stock while merging, removes the guest cart, and refreshes the storefront cart; integration tests cover merge, deduplication, and a missing guest cart.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: it is the last P0 cart task; product details still has no working add-to-ca
 
 # Task index by priority
 
-- **P0:** CART-FE-03, ORDER-BE-01/02/03.
+- **P0:** ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
