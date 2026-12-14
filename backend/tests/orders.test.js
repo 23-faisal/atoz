@@ -27,6 +27,8 @@ let customer;
 let customerToken;
 let otherCustomer;
 let otherToken;
+let admin;
+let adminToken;
 let product;
 let discountedProduct;
 
@@ -78,6 +80,18 @@ beforeAll(async () => {
   });
   otherToken = jwt.sign(
     { _id: otherCustomer._id, role: otherCustomer.role },
+    process.env.JWT_SECRET,
+    { expiresIn: "1h" }
+  );
+
+  admin = await User.create({
+    name: "Order Admin",
+    email: "order-admin@atoz.com",
+    password: "hashed-password",
+    role: "admin",
+  });
+  adminToken = jwt.sign(
+    { _id: admin._id, role: admin.role },
     process.env.JWT_SECRET,
     { expiresIn: "1h" }
   );
@@ -410,5 +424,164 @@ describe("GET /api/orders/:id", () => {
 
     expect(response.status).toBe(401);
     expect(response.body.message).toBe("Authentication required");
+  });
+});
+
+const getAllOrders = (token = adminToken) =>
+  request(app)
+    .get("/api/orders/admin/all")
+    .set("Authorization", `Bearer ${token}`);
+
+const updateStatus = (orderId, status, token = adminToken) =>
+  request(app)
+    .patch(`/api/orders/${orderId}/status`)
+    .set("Authorization", `Bearer ${token}`)
+    .send({ status });
+
+describe("GET /api/orders/admin/all", () => {
+  it("requires authentication", async () => {
+    const response = await request(app).get("/api/orders/admin/all");
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe("Authentication required");
+  });
+
+  it("forbids customers", async () => {
+    const response = await getAllOrders(customerToken);
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toMatch(/Forbidden/);
+  });
+
+  it("lists every order with the customer's details, newest first", async () => {
+    const first = await createOrderFor(customer._id, { totalPrice: 1000 });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const second = await createOrderFor(otherCustomer._id, {
+      totalPrice: 2000,
+    });
+
+    const response = await getAllOrders();
+
+    expect(response.status).toBe(200);
+    expect(response.body.count).toBe(2);
+    expect(response.body.orders.map((order) => order._id)).toEqual([
+      second._id.toString(),
+      first._id.toString(),
+    ]);
+    expect(response.body.orders[0].user).toMatchObject({
+      name: "Other Order Customer",
+      email: "other-order-customer@atoz.com",
+    });
+    expect(response.body.orders[0].user.password).toBeUndefined();
+  });
+});
+
+describe("PATCH /api/orders/:id/status", () => {
+  it("requires authentication", async () => {
+    const order = await createOrderFor(customer._id);
+
+    const response = await request(app)
+      .patch(`/api/orders/${order._id}/status`)
+      .send({ status: "processing" });
+
+    expect(response.status).toBe(401);
+    expect(response.body.message).toBe("Authentication required");
+  });
+
+  it("forbids customers", async () => {
+    const order = await createOrderFor(customer._id);
+
+    const response = await updateStatus(
+      order._id,
+      "processing",
+      customerToken
+    );
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toMatch(/Forbidden/);
+    expect((await Order.findById(order._id)).status).toBe("pending");
+  });
+
+  it("moves an order through its allowed transitions", async () => {
+    const order = await createOrderFor(customer._id);
+
+    const processing = await updateStatus(order._id, "processing");
+    expect(processing.status).toBe(200);
+    expect(processing.body.order.status).toBe("processing");
+
+    const shipped = await updateStatus(order._id, "shipped");
+    expect(shipped.status).toBe(200);
+    expect(shipped.body.order.status).toBe("shipped");
+
+    const delivered = await updateStatus(order._id, "delivered");
+    expect(delivered.status).toBe(200);
+    expect(delivered.body.order.status).toBe("delivered");
+  });
+
+  it("allows cancelling a pending order", async () => {
+    const order = await createOrderFor(customer._id);
+
+    const response = await updateStatus(order._id, "cancelled");
+
+    expect(response.status).toBe(200);
+    expect(response.body.order.status).toBe("cancelled");
+  });
+
+  it("rejects a skipped transition", async () => {
+    const order = await createOrderFor(customer._id);
+
+    const response = await updateStatus(order._id, "delivered");
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "Cannot change order status from pending to delivered"
+    );
+    expect((await Order.findById(order._id)).status).toBe("pending");
+  });
+
+  it("rejects changing a delivered order", async () => {
+    const order = await createOrderFor(customer._id, { status: "delivered" });
+
+    const response = await updateStatus(order._id, "processing");
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe(
+      "Cannot change order status from delivered to processing"
+    );
+  });
+
+  it("treats setting the same status as a no-op", async () => {
+    const order = await createOrderFor(customer._id, { status: "processing" });
+
+    const response = await updateStatus(order._id, "processing");
+
+    expect(response.status).toBe(200);
+    expect(response.body.order.status).toBe("processing");
+  });
+
+  it("rejects an unknown status", async () => {
+    const order = await createOrderFor(customer._id);
+
+    const response = await updateStatus(order._id, "refunded");
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+  });
+
+  it("returns 404 for an unknown order", async () => {
+    const response = await updateStatus(
+      new mongoose.Types.ObjectId().toString(),
+      "processing"
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Order not found");
+  });
+
+  it("returns 404 for a malformed order id", async () => {
+    const response = await updateStatus("not-an-id", "processing");
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Order not found");
   });
 });

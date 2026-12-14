@@ -1,8 +1,17 @@
 import Cart from "../models/cart.model.js";
 import Order from "../models/order.model.js";
 import Product from "../models/product.model.js";
+import mongoose from "mongoose";
 import errorHandler from "../utils/errorHandler.js";
 import { getEffectivePrice } from "./cart.service.js";
+
+export const ALLOWED_STATUS_TRANSITIONS = {
+  pending: ["processing", "cancelled"],
+  processing: ["shipped", "cancelled"],
+  shipped: ["delivered"],
+  delivered: [],
+  cancelled: [],
+};
 
 const roundCurrency = (value) => Math.round(value * 100) / 100;
 
@@ -93,6 +102,41 @@ export const createOrderFromCart = async ({
   cart.products = [];
   cart.totalPrice = 0;
   await cart.save();
+
+  return order;
+};
+
+/**
+ * Move an order through its allowed status transitions.
+ *
+ * Setting the current status again is a no-op so retries are safe.
+ */
+export const updateOrderStatus = async ({ orderId, status }) => {
+  if (!mongoose.isValidObjectId(orderId)) {
+    throw errorHandler(404, "Order not found");
+  }
+
+  const order = await Order.findById(orderId);
+
+  if (!order) {
+    throw errorHandler(404, "Order not found");
+  }
+
+  if (order.status === status) {
+    return order;
+  }
+
+  const allowed = ALLOWED_STATUS_TRANSITIONS[order.status] ?? [];
+
+  if (!allowed.includes(status)) {
+    throw errorHandler(
+      400,
+      `Cannot change order status from ${order.status} to ${status}`
+    );
+  }
+
+  order.status = status;
+  await order.save();
 
   return order;
 };
