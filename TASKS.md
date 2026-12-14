@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs) in progress — `ADMIN-BE-01`..`03` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs/UI) in progress — `ADMIN-BE-01`..`03` and `ADMIN-FE-01` done.
 
 ## Status legend
 
@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 233 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 190 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 206 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -823,11 +823,21 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 ### ADMIN-FE-01 — Connect user management
 - **Priority:** P1
 - **Module:** Admin UI
-- **Objective:** Real user list, add/role/delete actions.
+- **Objective:** Real user list, role change, and delete actions. (Add-user moved to `ADMIN-BE-05`; the fake form was removed rather than left as dead code.)
 - **Likely files:** `frontend/src/pages/AdminUserManagement.jsx`.
 - **Dependencies:** ADMIN-BE-03.
 - **Acceptance criteria:** actions persist; role options match backend enum.
 - **Testing:** component tests.
+- **Status:** `DONE` — the page fetches `GET /api/admin/users` with search/role filters and pagination, changes roles through `PATCH /api/admin/users/:id/role` (customer/admin only), deletes through `DELETE /api/admin/users/:id` with a confirmation, and surfaces backend last-admin/self-delete errors; 12 component tests plus 4 hook tests; commit `47dca44`.
+
+### ADMIN-BE-05 — Create a user from the admin UI
+- **Priority:** P1
+- **Module:** Admin
+- **Objective:** Add an admin-only create-user endpoint so the user-management page can add accounts.
+- **Likely files:** `backend/src/controllers/admin/createUser.controller.js`, `backend/src/routes/admin.route.js`.
+- **Dependencies:** ADMIN-BE-02.
+- **Acceptance criteria:** admin-only; hashes the password; validates name/email/password/role; duplicate email returns 409; returns public fields only.
+- **Testing:** role, validation, duplicate-email, and serialization tests.
 - **Status:** `TODO`
 
 ### ADMIN-FE-02 — Connect product management
@@ -1051,7 +1061,6 @@ Why: all three user-management endpoints now exist, and the admin users page sti
 
 # Task index by priority
 
-- **P1:** ADMIN-FE-01.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, ADMIN-FE-02/03, TEST-01.
-- **P1 (new):** an admin create-user endpoint, needed for the "add user" action.
+- **P1:** PROD-FIX-05 (unblocks `ADMIN-FE-02`).
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/08, ADMIN-BE-05, ADMIN-FE-02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
