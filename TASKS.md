@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) in progress — `CART-BE-01` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) in progress — `CART-BE-01`/`02` done.
 
 ## Status legend
 
@@ -21,14 +21,14 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 72 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 78 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 129 tests passing (smoke, API client, query client, auth store, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: `CART-BE-01` done, `CART-BE-02` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: `CART-BE-01`/`02` done, `CART-BE-03` next. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -566,7 +566,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** CART-BE-01.
 - **Acceptance criteria:** empty cart returns a valid empty structure.
 - **Testing:** integration test.
-- **Status:** `TODO`
+- **Status:** `DONE` — mounted `GET /api/cart` with optional auth (`cookie` or `Bearer`) and an `x-guest-id` header for visitors; reads recalculate totals and persist them; shared `getAuthToken` helper keeps the existing auth middleware behaviour; 6 integration tests; commit `c266f20`.
 
 ### CART-BE-03 — Add item to cart
 - **Priority:** P0
@@ -1032,11 +1032,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**CART-BE-02 — GET current cart.**
+**CART-BE-03 — Add item to cart.**
 
-Why: it is the next cart task and the first HTTP surface over the new service. There is currently no `/api/cart` route at all.
+Why: it is the next cart task; the storefront still cannot add anything to a real cart.
 
-**Definition of done:** `GET /api/cart` identifies a logged-in user by token or a guest by `x-guest-id`, returns the persisted cart with authoritative prices/totals, and an empty cart returns a valid empty structure; integration tests cover guest, user, recalculation, missing owner, and invalid token.
+**Definition of done:** `POST /api/cart/items` validates a published product, size, color, and quantity against stock, deduplicates a matching product+size+color line by incrementing it, rejects invalid variants/stock, and returns the recalculated cart; integration tests cover add, dedupe, variants, invalid product, and stock bounds.
 
 ---
 
@@ -1051,6 +1051,6 @@ Why: it is the next cart task and the first HTTP surface over the new service. T
 
 # Task index by priority
 
-- **P0:** CART-BE-02..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
+- **P0:** CART-BE-03..05, CART-FE-01/02/03, ORDER-BE-01/02/03.
 - **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/05/08, CART-BE-06, ORDER-BE-04/05, ORDER-FE-01/02/03, PAY-01..04, ADMIN-BE-01/02, ADMIN-FE-01/02/03, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
