@@ -21,9 +21,9 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 320 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 329 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 276 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 277 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -982,7 +982,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-05.
 - **Acceptance criteria:** over-stock operations rejected; low-stock state exposed.
 - **Testing:** boundary tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — verified that the cart and order services already reject quantities above stock (including the atomic order-time decrement) and added the missing low-stock signal: `Product` now exposes a derived `isLowStock` virtual (1–N units, `LOW_STOCK_THRESHOLD` default 5) in API JSON. Product details show "Only N left in stock — order soon." and the admin table shows a Low badge. 9 new tests cover threshold boundaries, serialization, non-persistence, the public product payload, and both UI surfaces; backend now at 329 tests; commit `1b43009`.
 
 ---
 
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**INV-01 — Finish the inventory rules.**
+**COUP-01 — Add the coupon API.**
 
-Why: over-stock cart/order operations are already rejected server-side, so only the documented low-stock signal is missing; closing this task makes the inventory requirement verifiable end to end.
+Why: coupon codes are the main remaining checkout feature, and discounts must be computed on the server so a client cannot forge a lower total.
 
-**Definition of done:** products expose a low-stock state derived from a configurable threshold, product detail/admin responses include it, existing over-stock boundary tests are confirmed, and new tests cover the threshold boundaries.
+**Definition of done:** a coupon model stores code, percentage/fixed value, minimum order, expiry, and active state; `POST /api/coupons/validate` rejects invalid/expired/inactive codes and returns the server-computed discount; order creation applies the discount to the stored totals without trusting client amounts, with integration tests for each rule.
 
 ---
 
@@ -1073,4 +1073,4 @@ Why: over-stock cart/order operations are already rejected server-side, so only 
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** INV-01, PROD-FIX-08, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** COUP-01/02, IMG-01/02, PROD-FIX-08, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
