@@ -178,6 +178,7 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 
 ## Known limitations
 
-- Production deployment configuration (`DEPLOY-01`) is not in place yet.
-- The admin product editor does not use the image upload endpoint yet
-  (`IMG-02`).
+- Production deployment configuration and a health check (`DEPLOY-01`) are not
+  in place yet.
+- A full API reference (`DOC-04`) is still being written; the overview above is
+  the current contract.

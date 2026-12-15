@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 364 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 290 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 292 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -888,7 +888,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ADMIN-FE-04.
 - **Acceptance criteria:** Logout calls `authStore.logout`, clears the user, and redirects to `/login`; failures show an error instead of silently navigating.
 - **Testing:** component test with a mocked store.
-- **Status:** `TODO`
+- **Status:** `DONE` — the sidebar Logout now awaits `authStore.logout`, shows a disabled "Logging out…" state, redirects to `/login` with `replace`, and keeps the admin signed in with an inline error when the request fails; 5 sidebar tests (2 new) cover the store call, redirect, and failure path; 292 frontend tests; commit `42b2d31`.
 
 ---
 
@@ -1062,11 +1062,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ADMIN-FE-05 — Fix admin sidebar logout.**
+**MON-01 — Add structured error logging with request ids.**
 
-Why: the dashboard Logout button only navigates to `/login`; the session stays active, so the admin is still signed in on the next visit.
+Why: the app logs requests but not failures, so production issues cannot be correlated to a specific request without exposing request bodies or secrets.
 
-**Definition of done:** clicking Logout awaits `authStore.logout`, redirects to `/login`, and surfaces an inline error when the API call fails, with a component test proving the store action is called and the route changes.
+**Definition of done:** every request gets an id that appears in request and error logs, unexpected errors are logged once with method/path/status/request id (never passwords, tokens, cookies, or bodies), the client still receives the generic error, and tests capture the log output for both handled and unexpected failures.
 
 ---
 
@@ -1083,4 +1083,4 @@ Why: the dashboard Logout button only navigates to `/login`; the session stays a
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** ADMIN-FE-05, PROD-FIX-08, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** MON-01, PROD-FIX-08, A11Y-01, DOC-04, DEPLOY-01.

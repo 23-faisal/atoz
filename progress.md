@@ -24,7 +24,7 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, and image uploads |
 | Frontend UI | All planned screens are built and API-driven; `/admin/shop` remains a placeholder |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin product/user/order management, works against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (364 tests: smoke, CORS, bootstrap, products, auth, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, MongoDB). **Frontend:** Vitest + Testing Library (290 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard, 404). |
+| Automated tests | **Backend:** Vitest + Supertest (364 tests: smoke, CORS, bootstrap, products, auth, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, MongoDB). **Frontend:** Vitest + Testing Library (292 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard, 404). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 known `react-refresh` warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview), `backend/.env.example` / `frontend/.env.example`, `TASKS.md`, and this file. A full API reference (`DOC-04`) is still pending. |
 | Deployability | Production builds pass; deployment configuration and a health check (`DEPLOY-01`) are pending |
@@ -273,7 +273,6 @@ The backend and frontend are two disconnected applications that happen to live i
 
 | # | Severity | File | Issue |
 |---|---|---|---|
-| F20 | Medium | `AdminSidebar.jsx` | Logout only navigates; the session is not cleared (`ADMIN-FE-05`). |
 | F21 | Low | `App.jsx` | `/admin/shop` is still a placeholder. |
 | F22 | Low | production build | Main chunk exceeds 500 kB; route-level code splitting is pending. |
 | F23 | Low | `ui/button.jsx` | Pre-existing `react-refresh/only-export-components` lint warning. |
@@ -455,7 +454,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 94% | Auth, product, cart, checkout, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 85% | 654 automated tests (364 backend + 290 frontend); CI runs lint, coverage thresholds, tests, and build |
+| Testing / CI / docs | 85% | 656 automated tests (364 backend + 292 frontend); CI runs lint, coverage thresholds, tests, and build |
 | **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -479,10 +478,10 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Fix admin sidebar logout** (`ADMIN-FE-05`) so leaving the dashboard clears the session.
-2. **Standardize response shapes** (`PROD-FIX-08`) and use that contract for the API reference (`DOC-04`).
+1. **Add request ids + structured error logging** (`MON-01`).
+2. **Standardize/document response shapes** (`PROD-FIX-08`) and use that contract for the API reference (`DOC-04`).
 3. **Run an accessibility pass** (`A11Y-01`) and add route-level code splitting.
-4. **Finish release work**: health check + deployment docs (`DEPLOY-01`) and structured error logging (`MON-01`).
+4. **Finish release work**: health check and deployment docs (`DEPLOY-01`).
 
 ---
 
