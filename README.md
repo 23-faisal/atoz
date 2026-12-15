@@ -156,24 +156,18 @@ cd backend && npm test && npm run lint
 cd frontend && npm test && npm run lint && npm run build
 ```
 
-The backend suite currently covers the app smoke routes, CORS policy, and the
-connect-before-listen bootstrap. The frontend suite covers a component smoke
-test. Database-backed integration tests will be added as features are built.
+These same checks run automatically in GitHub Actions for every push and pull
+request to `main` (see `.github/workflows/ci.yml`). The backend job runs the
+Vitest + Supertest suite (using an in-memory MongoDB) and ESLint; the frontend
+job runs ESLint, the Vitest + Testing Library suite, and the production build.
 
 ## Project status
 
-The backend has working authentication and product read/write APIs. The
-frontend is still largely backed by local mock data; connecting it to the API
-is in progress. Orders, payments, reviews, wishlists, coupons, and admin APIs
-are planned.
-
-See `progress.md` for the current audit and `TASKS.md` for the prioritized
-roadmap. Development rules are documented in `AGENTS.md`.
+See `progress.md` for the current project status and `TASKS.md` for the
+prioritized roadmap. Development rules are documented in `AGENTS.md`.
 
 ## Known limitations
 
-- The frontend does not call the API yet; storefront data is mocked.
-- There are no order, payment, review, wishlist, coupon, or admin APIs yet.
-- Automated CI is not configured yet.
 - Some dependencies have open security advisories; upgrades are tracked in
   `TASKS.md` (`SEC-03`).
+- Production deployment configuration (`DEPLOY-01`) is not in place yet.
