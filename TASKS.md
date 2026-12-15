@@ -1036,7 +1036,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** PROD-FIX-08.
 - **Acceptance criteria:** every route documented with examples.
 - **Testing:** review against route files.
-- **Status:** `TODO`
+- **Status:** `DONE` — added `docs/API.md` covering auth transports, guest carts, the response envelope, error codes, rate limits, and every route with request/response examples; a scripted cross-check confirmed all 39 API routes (plus the health route) are present and no extra routes are documented. `README.md` now links the reference and no longer lists it as missing.
 
 ### DEPLOY-01 — Deployment configuration
 - **Priority:** P2
@@ -1062,11 +1062,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DOC-04 — Write the API reference.**
+**A11Y-01 — Accessibility pass.**
 
-Why: the envelope is now standardized and the route surface is stable, so `docs/API.md` can document every endpoint without rework.
+Why: the storefront works but has never been audited for keyboard use, labels, focus states, or contrast.
 
-**Definition of done:** `docs/API.md` lists every route with method, access level, request body/query, success payload, and error statuses, matches the actual route files, and is linked from `README.md`; a review pass confirms no route is missing.
+**Definition of done:** key flows (catalog, product details, cart, checkout, auth) pass an axe-core scan with no serious/critical violations, images have meaningful alt text, interactive controls are keyboard reachable with visible focus, and form fields are labelled; a smoke accessibility test covers the main pages.
 
 ---
 
@@ -1083,4 +1083,4 @@ Why: the envelope is now standardized and the route surface is stable, so `docs/
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DOC-04, A11Y-01, DEPLOY-01.
+- **P2:** A11Y-01, DEPLOY-01.

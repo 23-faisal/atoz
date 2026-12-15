@@ -127,7 +127,8 @@ allowlist (`CLIENT_URL`) must include this origin.
 
 ## API overview
 
-All routes are prefixed with `/api`. Successful responses use
+All routes are prefixed with `/api`. See [`docs/API.md`](docs/API.md) for the
+full reference (every route, payloads, and error codes). Successful responses use
 `{ "success": true, "message": "...", ...resource }`, with the resource fields
 (e.g. `products`, `orders`, `cart`) at the top level and `total`, `page`,
 `pageSize`, and `totalPages` on paginated lists. Errors use
@@ -185,7 +186,5 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 
 - Production deployment configuration and a health check (`DEPLOY-01`) are not
   in place yet.
-- A full API reference (`DOC-04`) is still being written; the overview above is
-  the current contract.
 - Request and error logs are single-line JSON with a per-request `x-request-id`;
   there is no log aggregation or alerting yet.
