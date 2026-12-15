@@ -1,108 +1,238 @@
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import EmptyState from "@/components/Common/EmptyState";
+import ErrorState from "@/components/Common/ErrorState";
+import Loader from "@/components/Common/Loader";
+import {
+  useAdminProducts,
+  useDeleteProduct,
+} from "@/hooks/useAdminProducts";
 
-const products = [
-  {
-    _id: "1",
-    name: "Product 1",
-    price: 100,
-    sku: "SKU001",
-    description: "Description for product 1",
-    category: "Category 1",
-    stock: 10,
-    image: "https://via.placeholder.com/150",
-    createdAt: "2023-01-01",
-    updatedAt: "2023-01-01",
-  },
-  {
-    _id: "2",
-    name: "Product 2",
-    price: 200,
-    sku: "SKU002",
-    description: "Description for product 2",
-    category: "Category 2",
-    stock: 20,
-    image: "https://via.placeholder.com/150",
-    createdAt: "2023-01-02",
-    updatedAt: "2023-01-02",
-  },
-  {
-    _id: "3",
-    name: "Product 3",
-    price: 300,
-    sku: "SKU003",
-    description: "Description for product 3",
-    category: "Category 3",
-    stock: 30,
-    image: "https://via.placeholder.com/150",
-    createdAt: "2023-01-03",
-    updatedAt: "2023-01-03",
-  },
-];
+const formatPrice = (value) => `$ ${Number(value || 0).toLocaleString()}`;
 
 const AdminProductsManagement = () => {
-  const handleDelete = (productId) => {
-    
-    if (window.confirm("Are you sure you want to delete this product?")) {
-      console.log("Product deleted:", productId);
-      toast.success("Product deleted successfully!");
+  const [page, setPage] = useState(1);
+  const [isPublished, setIsPublished] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
+
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useAdminProducts({ page, search, isPublished });
+  const { mutateAsync: removeProduct } = useDeleteProduct();
+
+  const products = data?.products ?? [];
+  const total = data?.total ?? 0;
+  const currentPage = data?.page ?? page;
+  const totalPages = data?.totalPages ?? 0;
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    setPage(1);
+    setSearch(searchInput.trim());
+  };
+
+  const handlePublishFilter = (event) => {
+    setPage(1);
+    setIsPublished(event.target.value);
+  };
+
+  const handleDelete = async (product) => {
+    const confirmed = window.confirm(
+      `Delete ${product.name}? This cannot be undone.`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setDeletingId(product._id);
+
+    try {
+      await removeProduct(product._id);
+      toast.success("Product deleted successfully");
+      if (products.length === 1 && currentPage > 1) {
+        setPage(currentPage - 1);
+      }
+    } catch (err) {
+      toast.error(err?.message || "Could not delete the product");
+    } finally {
+      setDeletingId(null);
     }
   };
-  return (
-    <div className="max-w-7xl mx-auto p-2 md:p-6">
-      <h1 className="text-2xl md:text-3xl font-bold mb-6">All Products</h1>
 
-      <div className="overflow-x-auto sm:rounded-lg  ">
-        <table className="min-w-full text-left text-slate-500 ">
-          <thead className="bg-gray-100 text-xs uppercase text-gray-700">
-            <tr>
-              <th className="px-4 py-3">Product Name</th>
-              <th className="px-4 py-3">Price</th>
-              <th className="px-4 py-3">SKU</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {products.length < 1 ? (
-              <td
-                colSpan={4}
-                className="text-slate-500  font-medium  text-center mt-4"
-              >
-                Opps! No products found.
-              </td>
-            ) : (
-              products.map((product) => (
-                <tr
-                  key={product._id}
-                  className="border-b hover:bg-slate-100 cursor-pointer transition duration-300"
-                >
-                  <td className="p-4 font-medium text-gray-900 whitespace-nowrap">
-                    {product.name}
-                  </td>
-                  <td className="p-4 font-medium text-gray-900 whitespace-nowrap">
-                    ${product.price}
-                  </td>
-                  <td className="p-4 font-medium text-gray-900 whitespace-nowrap">
-                    {product.sku}
-                  </td>
-                  <td className="p-4 font-medium text-gray-900 whitespace-nowrap flex gap-2">
-                    <Link to={`/admin/products/${product._id}/edit`}>
-                      <Button variant="secondary">Edit</Button>
-                    </Link>
-                    <Button
-                      onClick={() => handleDelete(product._id)}
-                      variant="destructive"
-                    >
-                      Delete
-                    </Button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+  return (
+    <div className="mx-auto max-w-7xl p-2 md:p-6">
+      <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-2xl font-bold md:text-3xl">All Products</h1>
+        <p className="text-sm text-slate-500">
+          {total} {total === 1 ? "product" : "products"}
+        </p>
       </div>
+
+      <form
+        className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end"
+        onSubmit={handleSearch}
+      >
+        <div className="flex flex-col gap-1">
+          <label htmlFor="admin-product-search" className="text-sm font-medium">
+            Search
+          </label>
+          <Input
+            id="admin-product-search"
+            type="search"
+            placeholder="Name or SKU"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="admin-product-status"
+            className="text-sm font-medium"
+          >
+            Status
+          </label>
+          <select
+            id="admin-product-status"
+            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm"
+            value={isPublished}
+            onChange={handlePublishFilter}
+          >
+            <option value="">All products</option>
+            <option value="true">Published</option>
+            <option value="false">Drafts</option>
+          </select>
+        </div>
+
+        <Button type="submit" variant="outline">
+          Search
+        </Button>
+      </form>
+
+      {isPending && <Loader message="Loading products…" />}
+
+      {isError && (
+        <ErrorState
+          message={error?.message || "Could not load products"}
+          onRetry={refetch}
+        />
+      )}
+
+      {!isPending && !isError && products.length === 0 && (
+        <EmptyState message="No products found." />
+      )}
+
+      {!isPending && !isError && products.length > 0 && (
+        <>
+          <div className="overflow-x-auto sm:rounded-lg">
+            <table className="min-w-full text-left text-slate-500">
+              <thead className="bg-gray-100 text-xs uppercase text-gray-700">
+                <tr>
+                  <th className="px-4 py-3">Product</th>
+                  <th className="px-4 py-3">Price</th>
+                  <th className="px-4 py-3">SKU</th>
+                  <th className="px-4 py-3">Stock</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200 bg-white">
+                {products.map((product) => {
+                  const isDeleting = deletingId === product._id;
+
+                  return (
+                    <tr key={product._id} className="border-b hover:bg-slate-100">
+                      <td className="whitespace-nowrap p-4 font-medium text-gray-900">
+                        <div className="flex items-center gap-3">
+                          {product.images?.[0]?.url ? (
+                            <img
+                              className="h-10 w-10 rounded object-cover"
+                              src={product.images[0].url}
+                              alt=""
+                            />
+                          ) : (
+                            <div
+                              className="h-10 w-10 rounded bg-slate-100"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{product.name}</span>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap p-4">
+                        {formatPrice(product.price)}
+                      </td>
+                      <td className="whitespace-nowrap p-4">{product.sku}</td>
+                      <td className="whitespace-nowrap p-4">
+                        {product.countInStock ?? 0}
+                      </td>
+                      <td className="whitespace-nowrap p-4">
+                        <span
+                          className={`rounded-full px-2 py-1 text-xs ${
+                            product.isPublished
+                              ? "bg-green-100 text-green-700"
+                              : "bg-amber-100 text-amber-700"
+                          }`}
+                        >
+                          {product.isPublished ? "Published" : "Draft"}
+                        </span>
+                      </td>
+                      <td className="flex gap-2 whitespace-nowrap p-4">
+                        <Link to={`/admin/products/${product._id}/edit`}>
+                          <Button variant="secondary">Edit</Button>
+                        </Link>
+                        <Button
+                          type="button"
+                          onClick={() => handleDelete(product)}
+                          variant="destructive"
+                          aria-label={`Delete ${product.name}`}
+                          disabled={isDeleting}
+                        >
+                          {isDeleting ? "Deleting…" : "Delete"}
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
+            <p className="text-sm text-slate-500">
+              Page {currentPage} of {Math.max(totalPages, 1)}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((previous) => Math.max(previous - 1, 1))}
+              >
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage((previous) => previous + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

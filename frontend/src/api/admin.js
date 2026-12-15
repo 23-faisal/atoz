@@ -15,3 +15,9 @@ export const updateAdminUserRole = (userId, role) =>
 
 export const deleteAdminUser = (userId) =>
   api.delete(`/admin/users/${userId}`);
+
+export const getAdminProducts = (query = {}) =>
+  api.get("/admin/products", { query });
+
+export const deleteAdminProduct = (productId) =>
+  api.delete(`/products/delete-product/${productId}`);
