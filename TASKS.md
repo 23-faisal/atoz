@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 369 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 376 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 292 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -294,7 +294,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ERR-01.
 - **Acceptance criteria:** every endpoint follows the documented shape; frontend contract documented.
 - **Testing:** contract tests per endpoint.
-- **Status:** `TODO`
+- **Status:** `DONE` — added `backend/src/utils/response.js` with `sendSuccess` (envelope fields always win over resource fields) and `paginationMeta`, moved the health route and all paginated lists onto them, dropped the deviating `length` (public products) and `count` (both order lists) duplicates, and documented the envelope in `README.md`. New `response.test.js` covers the helpers and the health route, and the existing route suites assert the envelope for products, admin lists, orders, cart, reviews, wishlist, coupons, and uploads; backend now at 376 tests; commit `b6d4d54`.
 
 ---
 
@@ -1062,11 +1062,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PROD-FIX-08 — Standardize API response shapes.**
+**DOC-04 — Write the API reference.**
 
-Why: response bodies vary (`{ products, total, page }`, `{ metrics }`, raw arrays), so the frontend and the upcoming API reference (`DOC-04`) have to special-case each route.
+Why: the envelope is now standardized and the route surface is stable, so `docs/API.md` can document every endpoint without rework.
 
-**Definition of done:** every route returns `{ success, message, data }` (or a documented, consistently named resource key) with errors keeping `{ success: false, message, details? }`; frontend clients are updated to match; the full backend and frontend suites pass.
+**Definition of done:** `docs/API.md` lists every route with method, access level, request body/query, success payload, and error statuses, matches the actual route files, and is linked from `README.md`; a review pass confirms no route is missing.
 
 ---
 
@@ -1083,4 +1083,4 @@ Why: response bodies vary (`{ products, total, page }`, `{ metrics }`, raw array
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** PROD-FIX-08, A11Y-01, DOC-04, DEPLOY-01.
+- **P2:** DOC-04, A11Y-01, DEPLOY-01.

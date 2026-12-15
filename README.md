@@ -127,7 +127,12 @@ allowlist (`CLIENT_URL`) must include this origin.
 
 ## API overview
 
-All routes are prefixed with `/api`.
+All routes are prefixed with `/api`. Successful responses use
+`{ "success": true, "message": "...", ...resource }`, with the resource fields
+(e.g. `products`, `orders`, `cart`) at the top level and `total`, `page`,
+`pageSize`, and `totalPages` on paginated lists. Errors use
+`{ "success": false, "message": "..." }` plus `details` for validation
+failures.
 
 | Method | Route                          | Access | Description                    |
 | ------ | ------------------------------ | ------ | ------------------------------ |
