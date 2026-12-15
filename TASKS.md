@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 320 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 261 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 276 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -932,7 +932,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** WISH-01.
 - **Acceptance criteria:** toggles persist; page lists items.
 - **Testing:** component tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — product details now include a save/remove toggle (guests get a login prompt and no request is sent), and the protected `/wishlist` page lists saved products with links, prices/discounts, cart-safe cards, and a Remove action plus loading/error/empty states. TanStack Query hooks invalidate the wishlist after writes, and the navbar links to the page for signed-in customers. 15 new tests (4 button + 6 page + 5 hook); 276 frontend tests; commit `23fb696`.
 
 ### COUP-01 — Add coupon API
 - **Priority:** P2
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**WISH-02 — Add the wishlist UI.**
+**INV-01 — Finish the inventory rules.**
 
-Why: the wishlist API is complete but customers have no way to save products from the catalogue or view their saved list.
+Why: over-stock cart/order operations are already rejected server-side, so only the documented low-stock signal is missing; closing this task makes the inventory requirement verifiable end to end.
 
-**Definition of done:** product details show a save/remove toggle that requires login, a protected wishlist page lists saved products with links and empty/error states, and both use TanStack Query hooks with invalidation; component and hook tests cover guest prompts, toggling, and removal.
+**Definition of done:** products expose a low-stock state derived from a configurable threshold, product detail/admin responses include it, existing over-stock boundary tests are confirmed, and new tests cover the threshold boundaries.
 
 ---
 
@@ -1073,4 +1073,4 @@ Why: the wishlist API is complete but customers have no way to save products fro
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** WISH-02, PROD-FIX-08, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** INV-01, PROD-FIX-08, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
