@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs/UI) in progress — `ADMIN-BE-01`..`03`/`05`/`06` and `ADMIN-FE-01`..`03` done; admin dashboard metrics remain.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs/UI) in progress — `ADMIN-BE-01`..`06` and `ADMIN-FE-01`..`03` done; the dashboard UI is next.
 
 ## Status legend
 
@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 271 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 276 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 229 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users/products/editor) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -818,7 +818,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-04.
 - **Acceptance criteria:** metrics match seeded data; no mock values.
 - **Testing:** seeded aggregation test.
-- **Status:** `TODO`
+- **Status:** `DONE` — `GET /api/admin/metrics` is admin-only and returns non-cancelled revenue, total order/product/user counts, and the five newest orders with populated customer names/emails; 5 seeded integration tests cover authorization, totals, recent-order ordering/limit, draft products, and an empty store; commit `04e25f6`.
 
 ### ADMIN-FE-01 — Connect user management
 - **Priority:** P1
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ADMIN-BE-04 — Dashboard metrics.**
+**ADMIN-FE-04 — Connect the admin dashboard.**
 
-Why: the admin dashboard still shows hardcoded numbers and the Phase 7 admin surfaces are otherwise backed by the database.
+Why: the metrics endpoint now exists, but the dashboard still renders hardcoded revenue, counts, and ten fake orders.
 
-**Definition of done:** an admin-only metrics endpoint returns revenue, order/product/user counts, and recent orders from MongoDB, with tests proving the values match seeded data; the frontend can then replace its mock dashboard (`ADMIN-FE-04`).
+**Definition of done:** the page loads `GET /api/admin/metrics` through a TanStack Query hook, shows loading/error/empty states, renders real totals and the five recent orders, and has component and hook tests.
 
 ---
 
@@ -1072,5 +1072,5 @@ Why: the admin dashboard still shows hardcoded numbers and the Phase 7 admin sur
 # Task index by priority
 
 - **P1:** PROD-FIX-08.
-- **P2:** ADMIN-BE-04.
+- **P2:** ADMIN-FE-04.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
