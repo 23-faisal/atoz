@@ -564,3 +564,51 @@ describe("Duplicate SKU conflicts", () => {
     );
   });
 });
+
+describe("PUT /api/products/edit-product/:id", () => {
+  const updatePayload = (overrides = {}) => ({
+    name: "Updated Cotton Tee",
+    description: "Updated description for the tee.",
+    price: 650,
+    countInStock: 18,
+    sku: "TEST-CLASSIC-TEE",
+    category: "T-Shirts",
+    brand: "AtoZ",
+    sizes: ["M", "L"],
+    colors: ["Blue"],
+    collections: "Essentials",
+    material: "Cotton",
+    gender: "Unisex",
+    images: [{ url: "https://example.com/updated-tee.jpg" }],
+    isPublished: true,
+    ...overrides,
+  });
+
+  it("updates the product without changing its owner", async () => {
+    const product = await Product.findOne({ sku: "TEST-CLASSIC-TEE" });
+    const originalOwner = String(product.user);
+
+    const response = await request(app)
+      .put(`/api/products/edit-product/${product._id}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(updatePayload());
+
+    expect(response.status).toBe(200);
+    expect(response.body.product.name).toBe("Updated Cotton Tee");
+    expect(response.body.product.price).toBe(650);
+    expect(String(response.body.product.user)).toBe(originalOwner);
+
+    const stored = await Product.findById(product._id);
+    expect(String(stored.user)).toBe(originalOwner);
+  });
+
+  it("returns 404 for an unknown product", async () => {
+    const response = await request(app)
+      .put(`/api/products/edit-product/${new mongoose.Types.ObjectId()}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(updatePayload());
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Product not found");
+  });
+});

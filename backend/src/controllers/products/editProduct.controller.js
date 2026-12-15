@@ -13,20 +13,16 @@ const editProduct = async (req, res, next) => {
       return next(errorHandler(404, "Product not found"));
     }
 
+    // `user` is the original owner and is intentionally not part of the update.
     const updatedProduct = await Product.findByIdAndUpdate(
       productId,
-      {
-        ...product,
-        user: req.user._id,
-      },
+      { ...product },
       { new: true, runValidators: true }
     );
 
     if (!updatedProduct) {
       return next(errorHandler(500, "Failed to update product"));
     }
-
-    await updatedProduct.save();
 
     res.status(200).json({
       success: true,
