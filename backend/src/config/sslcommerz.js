@@ -5,13 +5,13 @@ export const SSLCOMMERZ_LIVE_URL = "https://securepay.sslcommerz.com";
 
 const requiredString = (name) =>
   z
-    .string({ required_error: `${name} is required` })
+    .string({ error: `${name} is required` })
     .trim()
     .min(1, `${name} is required`);
 
 const requiredUrl = (name) =>
   z
-    .string({ required_error: `${name} is required` })
+    .string({ error: `${name} is required` })
     .trim()
     .min(1, `${name} is required`)
     .url(`${name} must be a valid URL`);
@@ -25,11 +25,11 @@ const requiredUrl = (name) =>
 export const sslcommerzEnvSchema = z.object({
   SSLCZ_STORE_ID: requiredString("SSLCZ_STORE_ID"),
   SSLCZ_STORE_PASSWD: z
-    .string({ required_error: "SSLCZ_STORE_PASSWD is required" })
+    .string({ error: "SSLCZ_STORE_PASSWD is required" })
     .min(1, "SSLCZ_STORE_PASSWD is required"),
   SSLCZ_IS_SANDBOX: z
     .enum(["true", "false"], {
-      invalid_type_error: "SSLCZ_IS_SANDBOX must be true or false",
+      error: "SSLCZ_IS_SANDBOX must be true or false",
     })
     .optional()
     .default("true"),

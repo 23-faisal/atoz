@@ -3,7 +3,7 @@ import { z } from "zod";
 export const productSchema = z.object({
   name: z.string().min(1, "Name is required"),
   description: z.string().min(1, "Description is required"),
-  price: z.number({ invalid_type_error: "Price must be a number" }),
+  price: z.number({ error: "Price must be a number" }),
   discountPrice: z.number().optional(),
   countInStock: z.number().int().min(0, "Count must be a non-negative integer"),
   category: z.string().min(1, "Category is required"),
@@ -19,7 +19,7 @@ export const productSchema = z.object({
       z.object({
         url: z.string().url("Image URL must be valid"),
         altText: z.string().optional(),
-      })
+      }),
     )
     .min(1, "At least one image is required"),
   isFeatured: z.boolean().optional(),

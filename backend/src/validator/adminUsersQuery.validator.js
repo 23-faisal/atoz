@@ -15,13 +15,11 @@ const optionalPositiveInt = (max) =>
       return Number(value);
     },
     z
-      .number({
-        invalid_type_error: "Pagination values must be numbers",
-      })
+      .number({ error: "Pagination values must be numbers" })
       .int("Pagination values must be whole numbers")
       .positive("Pagination values must be positive")
       .max(max, `Pagination values cannot exceed ${max}`)
-      .optional()
+      .optional(),
   );
 
 export const adminUsersQuerySchema = z.object({
@@ -30,12 +28,10 @@ export const adminUsersQuerySchema = z.object({
   // `limit` is accepted for older clients; `pageSize` wins when both are sent.
   limit: optionalPositiveInt(100),
   role: z
-    .enum(["customer", "admin"], {
-      invalid_type_error: "Role must be customer or admin",
-    })
+    .enum(["customer", "admin"], { error: "Role must be customer or admin" })
     .optional(),
   search: z
-    .string({ invalid_type_error: "Search must be text" })
+    .string({ error: "Search must be text" })
     .trim()
     .max(100, "Search cannot exceed 100 characters")
     .optional(),

@@ -25,9 +25,9 @@ describe("normalizeError", () => {
     );
   });
 
-  it("maps Mongoose validation errors to 400 with field details", () => {
+  it("maps Mongoose validation errors to 400 with field details", async () => {
     const user = new User({ name: "A", email: "not-an-email", password: "123" });
-    const validationError = user.validateSync();
+    const validationError = await user.validate().catch((error) => error);
 
     expect(validationError).toBeTruthy();
 

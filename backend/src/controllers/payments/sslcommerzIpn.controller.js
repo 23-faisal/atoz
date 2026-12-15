@@ -87,7 +87,7 @@ const sslcommerzIpn = async (req, res, next) => {
             "payment.paidAt": new Date(),
           },
         },
-        { new: true }
+        { returnDocument: "after" }
       );
 
       if (!updated) {

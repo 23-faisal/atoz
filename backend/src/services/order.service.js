@@ -33,7 +33,7 @@ export const reserveStock = async (items = []) => {
           countInStock: { $gte: item.quantity },
         },
         { $inc: { countInStock: -item.quantity } },
-        { new: true }
+        { returnDocument: "after" }
       );
 
       if (!product) {

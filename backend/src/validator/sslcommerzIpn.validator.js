@@ -6,11 +6,11 @@ import { z } from "zod";
  */
 export const sslcommerzIpnSchema = z.object({
   tran_id: z
-    .string({ required_error: "tran_id is required" })
+    .string({ error: "tran_id is required" })
     .trim()
     .min(1, "tran_id is required"),
   status: z
-    .string({ required_error: "status is required" })
+    .string({ error: "status is required" })
     .trim()
     .min(1, "status is required"),
   val_id: z.string().trim().optional(),

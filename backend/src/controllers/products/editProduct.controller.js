@@ -17,7 +17,7 @@ const editProduct = async (req, res, next) => {
     const updatedProduct = await Product.findByIdAndUpdate(
       productId,
       { ...product },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!updatedProduct) {
