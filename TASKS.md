@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 364 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 369 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 292 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1056,17 +1056,17 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** SEC-02.
 - **Acceptance criteria:** errors are traceable; no sensitive data logged.
 - **Testing:** log-capture tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — every request now gets a server-generated UUID (`x-request-id` response header, inbound values ignored) used by a structured JSON request log and by a centralized error middleware that logs unexpected 5xx failures once with request id, method, path, status, name, message, and stack. Logs omit query strings, headers, cookies, and bodies so passwords/tokens never leak, and client errors stay unlogged; 5 log-capture tests cover id uniqueness, spoofing, request-log shape, error-log shape, and the 4xx path; backend now at 369 tests; commit `29bde91`.
 
 ---
 
 # Recommended first task
 
-**MON-01 — Add structured error logging with request ids.**
+**PROD-FIX-08 — Standardize API response shapes.**
 
-Why: the app logs requests but not failures, so production issues cannot be correlated to a specific request without exposing request bodies or secrets.
+Why: response bodies vary (`{ products, total, page }`, `{ metrics }`, raw arrays), so the frontend and the upcoming API reference (`DOC-04`) have to special-case each route.
 
-**Definition of done:** every request gets an id that appears in request and error logs, unexpected errors are logged once with method/path/status/request id (never passwords, tokens, cookies, or bodies), the client still receives the generic error, and tests capture the log output for both handled and unexpected failures.
+**Definition of done:** every route returns `{ success, message, data }` (or a documented, consistently named resource key) with errors keeping `{ success: false, message, details? }`; frontend clients are updated to match; the full backend and frontend suites pass.
 
 ---
 
@@ -1083,4 +1083,4 @@ Why: the app logs requests but not failures, so production issues cannot be corr
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** MON-01, PROD-FIX-08, A11Y-01, DOC-04, DEPLOY-01.
+- **P2:** PROD-FIX-08, A11Y-01, DOC-04, DEPLOY-01.

@@ -182,3 +182,5 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
   in place yet.
 - A full API reference (`DOC-04`) is still being written; the overview above is
   the current contract.
+- Request and error logs are single-line JSON with a per-request `x-request-id`;
+  there is no log aggregation or alerting yet.

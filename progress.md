@@ -24,7 +24,7 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, and image uploads |
 | Frontend UI | All planned screens are built and API-driven; `/admin/shop` remains a placeholder |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin product/user/order management, works against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (364 tests: smoke, CORS, bootstrap, products, auth, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, MongoDB). **Frontend:** Vitest + Testing Library (292 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard, 404). |
+| Automated tests | **Backend:** Vitest + Supertest (369 tests: smoke, CORS, bootstrap, products, auth, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (292 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard, 404). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 known `react-refresh` warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview), `backend/.env.example` / `frontend/.env.example`, `TASKS.md`, and this file. A full API reference (`DOC-04`) is still pending. |
 | Deployability | Production builds pass; deployment configuration and a health check (`DEPLOY-01`) are pending |
@@ -324,7 +324,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 2. **Saved addresses** and **refresh tokens** are not implemented; checkout collects an address per order.
 3. **Transactional email/notifications** are not implemented.
 4. **API response shape** is mostly `{ success, message, <resource> }` but not yet standardized/documented (`PROD-FIX-08`, `DOC-04`).
-5. **Production deployment, health check, and structured error logging** remain (`DEPLOY-01`, `MON-01`).
+5. **Production deployment and a health check** remain (`DEPLOY-01`).
 6. **Accessibility audit** with axe and a route-level code-splitting pass remain (`A11Y-01`).
 
 ### Required environment variables
@@ -454,7 +454,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 94% | Auth, product, cart, checkout, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 85% | 656 automated tests (364 backend + 292 frontend); CI runs lint, coverage thresholds, tests, and build |
+| Testing / CI / docs | 86% | 661 automated tests (369 backend + 292 frontend); CI runs lint, coverage thresholds, tests, and build |
 | **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -478,8 +478,8 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Add request ids + structured error logging** (`MON-01`).
-2. **Standardize/document response shapes** (`PROD-FIX-08`) and use that contract for the API reference (`DOC-04`).
+1. **Standardize response shapes** (`PROD-FIX-08`) across every route.
+2. **Write the API reference** (`DOC-04`) against that contract.
 3. **Run an accessibility pass** (`A11Y-01`) and add route-level code splitting.
 4. **Finish release work**: health check and deployment docs (`DEPLOY-01`).
 
