@@ -28,7 +28,7 @@
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04` done; `PROD-FIX-05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: cart backend (`CART-BE-01`..`05`) is done; `CART-FE-01` is next, with `CART-BE-06` (guest merge) still pending. Remaining Phase 0 P1 work: `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04` done; `PROD-FIX-05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: cart backend (`CART-BE-01`..`05`) is done; `CART-FE-01` is next, with `CART-BE-06` (guest merge) still pending. Phase 0 tooling and security work is complete.
 
 ## Verified status snapshot
 
@@ -190,7 +190,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** TOOL-01, TOOL-02.
 - **Acceptance criteria:** `npm audit --omit=dev` reports no high/critical issues; all backend tests pass after the upgrade; breaking changes documented.
 - **Testing:** full backend suite + manual API smoke test.
-- **Status:** `TODO`
+- **Status:** `DONE` — upgraded to Mongoose 9.13 and Zod 4.6, migrated validators from `required_error`/`invalid_type_error` to Zod 4's `error` option, replaced deprecated `new: true` options with `returnDocument: "after"`, and updated the validation error test; all 268 backend tests and lint pass and `npm audit --omit=dev` reports 0 vulnerabilities; commit `85360bd`.
 
 ### DB-01 — Connect DB before listening
 - **Priority:** P0
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**SEC-03 — Upgrade vulnerable production dependencies.**
+**TEST-01 — Backend coverage target.**
 
-Why: `npm audit --omit=dev` reports 2 critical and 1 high advisory in `mongodb` (via Mongoose) and `zod`; the fix requires major upgrades to Mongoose 9 and Zod 4.
+Why: CI now runs the suite, but there is no coverage report or enforced threshold, so regressions in auth, products, cart, or orders can slip through untested paths.
 
-**Definition of done:** backend dependencies are upgraded deliberately, breaking changes are handled and documented, all backend tests and lint pass, and `npm audit --omit=dev` reports no high/critical issues.
+**Definition of done:** the backend has a coverage script and report, auth/products/cart/orders meet the agreed >=70% target, and CI publishes or enforces the report.
 
 ---
 
@@ -1071,6 +1071,6 @@ Why: `npm audit --omit=dev` reports 2 critical and 1 high advisory in `mongodb` 
 
 # Task index by priority
 
-- **P1:** SEC-03.
-- **P1:** PROD-FIX-08, TEST-01.
+- **P1:** TEST-01.
+- **P1:** PROD-FIX-08.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.

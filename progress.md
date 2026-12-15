@@ -29,7 +29,7 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 7 (Admin APIs/UI). Admin user management, product listing/editing/deletion, and create-user are done; dashboard metrics (`ADMIN-BE-04`/`ADMIN-FE-04`) remain. CI and baseline security middleware are in place; dependency upgrades (`SEC-03`) are next.
+**Current phase:** Phase 7 (Admin APIs/UI). Admin user management, product listing/editing/deletion, and create-user are done; dashboard metrics (`ADMIN-BE-04`/`ADMIN-FE-04`) remain. CI, security middleware, and dependency upgrades are complete; coverage enforcement is next.
 
 ---
 
@@ -504,10 +504,10 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Upgrade vulnerable dependencies**: `SEC-03` (Mongoose 9 / Zod 4 major upgrades, then re-run the full backend suite).
+1. **Add backend coverage enforcement**: `TEST-01` (coverage script/report, >=70% target, CI integration).
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
-4. Remaining P1 work (`PROD-FIX-08`, `TEST-01`) and the admin dashboard can land alongside the above.
+4. Remaining P1 work (`PROD-FIX-08`) and the admin dashboard can land alongside the above.
 
 ---
 
