@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 276 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 229 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users/products/editor) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 245 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -730,7 +730,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-FE-01.
 - **Acceptance criteria:** accessible after checkout; direct access with invalid id shows not-found.
 - **Testing:** route/component tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — added the protected `/orders/:orderId/confirmation` route backed by `useOrder` and `GET /api/orders/:id`; the page shows the order id, date, status/payment badges, item lines with totals, address, and a full price breakdown. COD checkout now navigates to it, the SSLCommerz retry view links to it, and My Orders links each order id to it; 404/foreign ids show a not-found state and other failures remain retryable; 8 new tests (6 page + 2 hook); commit `b9fd9f7`.
 
 ---
 
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ORDER-FE-04 — Add an order confirmation page.**
+**REV-01 — Add the Review model.**
 
-Why: checkout currently renders an inline confirmation, so a refresh loses the order summary and there is no shareable/bookmarkable confirmation route.
+Why: product ratings currently have no backing data model, blocking review routes (`REV-02`) and the product-page review UI (`REV-03`).
 
-**Definition of done:** `/orders/:id/confirmation` (or similar) loads the order through the existing detail query, shows the id, items, and total, redirects unauthenticated users, and shows a not-found state for invalid or foreign order ids; route and component tests cover those cases.
+**Definition of done:** a `Review` model stores product, user, rating 1–5, optional comment, and timestamps; a compound unique index enforces one review per user/product; model tests cover the rating bounds and duplicate rejection.
 
 ---
 
@@ -1073,4 +1073,4 @@ Why: checkout currently renders an inline confirmation, so a refresh loses the o
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** ORDER-FE-04, PROD-FIX-08, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** REV-01..03, PROD-FIX-08, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
