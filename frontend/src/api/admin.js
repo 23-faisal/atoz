@@ -10,6 +10,8 @@ import { api } from "@/lib/api.js";
 export const getAdminUsers = (query = {}) =>
   api.get("/admin/users", { query });
 
+export const getAdminMetrics = () => api.get("/admin/metrics");
+
 export const updateAdminUserRole = (userId, role) =>
   api.patch(`/admin/users/${userId}/role`, { role });
 

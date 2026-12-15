@@ -77,6 +77,7 @@ export const queryKeys = {
     detail: (orderId) => ["orders", orderId],
   },
   admin: {
+    metrics: ["admin", "metrics"],
     usersRoot: ["admin", "users"],
     users: (filters = {}) => ["admin", "users", filters],
     productsRoot: ["admin", "products"],
