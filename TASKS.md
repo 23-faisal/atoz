@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 276 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 287 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 245 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -892,7 +892,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-03 (verified-purchase optional).
 - **Acceptance criteria:** uniqueness enforced; rating bounds validated.
 - **Testing:** model tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — added `Review` (`product`, `user`, integer `rating` 1–5, trimmed optional comment ≤1000 chars, timestamps) with a unique compound `{ product, user }` index; 11 model tests cover persistence, optional comments, rating bounds, required refs, comment length, duplicate rejection, and cross-product/cross-user cases; backend now at 287 tests; commit `ccd06a6`.
 
 ### REV-02 — Add review routes and rating aggregation
 - **Priority:** P2
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**REV-01 — Add the Review model.**
+**REV-02 — Add review routes and rating aggregation.**
 
-Why: product ratings currently have no backing data model, blocking review routes (`REV-02`) and the product-page review UI (`REV-03`).
+Why: the model exists but customers cannot submit or read reviews, and `product.rating`/`numReviews` never change.
 
-**Definition of done:** a `Review` model stores product, user, rating 1–5, optional comment, and timestamps; a compound unique index enforces one review per user/product; model tests cover the rating bounds and duplicate rejection.
+**Definition of done:** authenticated `POST /api/products/:id/reviews` upserts only the caller's review, public `GET /api/products/:id/reviews` lists reviews newest first with reviewer names, and product `rating`/`numReviews` are recomputed after create/update/delete; integration tests cover one-review-per-user, invalid ratings, and aggregate correctness.
 
 ---
 
@@ -1073,4 +1073,4 @@ Why: product ratings currently have no backing data model, blocking review route
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** REV-01..03, PROD-FIX-08, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** REV-02..03, PROD-FIX-08, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
