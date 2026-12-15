@@ -151,6 +151,7 @@ All routes are prefixed with `/api`.
 | POST   | `/api/wishlist`                | Auth   | Save a product                 |
 | DELETE | `/api/wishlist/:productId`     | Auth   | Remove a saved product         |
 | POST   | `/api/coupons/validate`        | Auth   | Preview a coupon for the cart  |
+| POST   | `/api/admin/uploads/image`     | Admin  | Upload a product image         |
 
 Authentication accepts either the `httpOnly` session cookie set at login or
 an `Authorization: Bearer <token>` header.
@@ -178,4 +179,5 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 ## Known limitations
 
 - Production deployment configuration (`DEPLOY-01`) is not in place yet.
-- Product image uploads are still in progress (see `TASKS.md`).
+- The admin product editor does not use the image upload endpoint yet
+  (`IMG-02`).

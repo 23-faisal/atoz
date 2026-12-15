@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 350 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 364 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 285 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -962,7 +962,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** SEC-02.
 - **Acceptance criteria:** rejects non-images/oversized files; credentials stay server-side; returns a stored secure URL.
 - **Testing:** upload validation tests with a mocked Cloudinary client.
-- **Status:** `TODO`
+- **Status:** `DONE` — added `POST /api/admin/uploads/image` (auth + admin) using a multer memory upload limited to 5MB and JPEG/PNG/WebP MIME types, plus a Cloudinary stream service that reads credentials only from `CLOUDINARY_*` env vars and returns `{ url, publicId }`. Multer and provider failures are normalized to safe client/server errors, and missing credentials disable uploads instead of leaking config. 14 tests cover auth/role, missing/oversized/unsupported/unexpected files, the mocked upload success path, provider failures, and the service's config/stream branches; backend now at 364 tests; commit `2557b60`.
 
 ### IMG-02 — Add image upload UI
 - **Priority:** P2
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**IMG-01 — Add the Cloudinary upload backend.**
+**IMG-02 — Add the image upload UI.**
 
-Why: product images are the main missing storefront capability, and the admin editor still has no working upload path.
+Why: the admin upload API is ready but the product editor still cannot attach uploaded images.
 
-**Definition of done:** an authenticated admin upload endpoint accepts one multipart image, rejects wrong MIME types and files over the size limit before calling Cloudinary, uploads through a mocked-in-tests Cloudinary service using server-side credentials, and returns the secure URL plus public id; integration tests cover auth, validation, and the success path.
+**Definition of done:** the admin product editor uploads selected images through the new endpoint, shows progress/errors, displays previews with the ability to remove them, and submits the resulting `{ url, altText }` entries with the product; component tests cover upload, failure, and removal.
 
 ---
 
@@ -1073,4 +1073,4 @@ Why: product images are the main missing storefront capability, and the admin ed
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** IMG-01/02, PROD-FIX-08, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** IMG-02, PROD-FIX-08, A11Y-01, DOC-04, DEPLOY-01, MON-01.
