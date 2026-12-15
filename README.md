@@ -178,5 +178,4 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 ## Known limitations
 
 - Production deployment configuration (`DEPLOY-01`) is not in place yet.
-- Coupon management is API-only (the checkout UI is pending) and image uploads
-  are still in progress (see `TASKS.md`).
+- Product image uploads are still in progress (see `TASKS.md`).

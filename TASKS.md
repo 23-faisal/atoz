@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 350 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 277 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 285 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -952,7 +952,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** COUP-01.
 - **Acceptance criteria:** totals update from server response.
 - **Testing:** component tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — checkout now has a coupon form that previews a code through the backend, shows the server-computed subtotal/discount/total, and lets the customer remove it; validation errors appear inline without blocking checkout, and the applied code is sent with the order (the backend re-validates it and owns the discount). 8 new tests (4 form + 2 hook + 2 checkout); 285 frontend tests; commit `8e8df37`.
 
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**COUP-02 — Add the coupon UI.**
+**IMG-01 — Add the Cloudinary upload backend.**
 
-Why: the coupon API is complete but customers cannot enter a code in the cart or checkout.
+Why: product images are the main missing storefront capability, and the admin editor still has no working upload path.
 
-**Definition of done:** the cart or checkout page lets the customer apply and remove a code, shows API validation errors inline, and displays the discount and new total from the server response; component and hook tests cover applying, rejecting, and removing a coupon.
+**Definition of done:** an authenticated admin upload endpoint accepts one multipart image, rejects wrong MIME types and files over the size limit before calling Cloudinary, uploads through a mocked-in-tests Cloudinary service using server-side credentials, and returns the secure URL plus public id; integration tests cover auth, validation, and the success path.
 
 ---
 
@@ -1073,4 +1073,4 @@ Why: the coupon API is complete but customers cannot enter a code in the cart or
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** COUP-02, IMG-01/02, PROD-FIX-08, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** IMG-01/02, PROD-FIX-08, A11Y-01, DOC-04, DEPLOY-01, MON-01.
