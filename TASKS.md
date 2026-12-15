@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs/UI) in progress — `ADMIN-BE-01`..`03`/`06` and `ADMIN-FE-01`..`03` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs/UI) in progress — `ADMIN-BE-01`..`03`/`05`/`06` and `ADMIN-FE-01`..`03` done; admin dashboard metrics remain.
 
 ## Status legend
 
@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 253 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 264 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 229 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users/products/editor) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -838,7 +838,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ADMIN-BE-02.
 - **Acceptance criteria:** admin-only; hashes the password; validates name/email/password/role; duplicate email returns 409; returns public fields only.
 - **Testing:** role, validation, duplicate-email, and serialization tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — `POST /api/admin/users` is admin-only, validates name/email/password/role, hashes passwords, defaults role to customer, returns only public fields, and maps existing emails (case-insensitive) to 409; 11 integration tests (39 admin-user tests total); commit `4dc5ab7`.
 
 ### ADMIN-BE-06 — List all products for admins
 - **Priority:** P1
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ADMIN-BE-05 — Create a user from the admin UI.**
+**TOOL-04 — Add a CI pipeline.**
 
-Why: user management is fully wired except for adding accounts; the page had to drop its fake "Add user" form because no backend endpoint exists.
+Why: 493 automated tests exist but nothing runs them automatically on push or pull request.
 
-**Definition of done:** an admin-only `POST /api/admin/users` validates name/email/password/role, hashes the password, returns only public fields, maps duplicate emails to 409, and is covered by role, validation, duplicate-email, and serialization tests.
+**Definition of done:** a GitHub Actions workflow on push/PR to `main` installs backend and frontend dependencies, runs backend lint and tests, runs frontend lint, tests, and production build, and is locally validated against the same commands.
 
 ---
 
@@ -1071,6 +1071,6 @@ Why: user management is fully wired except for adding accounts; the page had to 
 
 # Task index by priority
 
-- **P1:** ADMIN-BE-05.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-08, TEST-01.
+- **P1:** TOOL-04.
+- **P1:** SEC-02, SEC-03, PROD-FIX-08, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
