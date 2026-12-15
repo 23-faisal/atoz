@@ -147,6 +147,9 @@ All routes are prefixed with `/api`.
 | GET    | `/api/products/:id/reviews`    | Public | List a product's reviews       |
 | POST   | `/api/products/:id/reviews`    | Auth   | Create or update your review   |
 | DELETE | `/api/products/:id/reviews`    | Auth   | Delete your review             |
+| GET    | `/api/wishlist`                | Auth   | List saved products            |
+| POST   | `/api/wishlist`                | Auth   | Save a product                 |
+| DELETE | `/api/wishlist/:productId`     | Auth   | Remove a saved product         |
 
 Authentication accepts either the `httpOnly` session cookie set at login or
 an `Authorization: Bearer <token>` header.

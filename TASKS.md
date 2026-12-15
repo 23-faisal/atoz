@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 307 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 320 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 261 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -922,7 +922,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** AUTH-01.
 - **Acceptance criteria:** per-user isolation; duplicates prevented.
 - **Testing:** integration tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — added a per-user `Wishlist` model (unique user, product refs), `GET/POST /api/wishlist` and `DELETE /api/wishlist/:productId`, all authenticated. Saves are idempotent via `$addToSet`, removal is idempotent, drafts disappear from reads, and responses expose only catalogue-safe product fields; 13 integration tests cover auth, isolation, duplicates, unpublished products, summary shape, and malformed ids; backend now at 320 tests; commit `8357fc1`.
 
 ### WISH-02 — Add wishlist UI
 - **Priority:** P2
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**WISH-01 — Add the wishlist API.**
+**WISH-02 — Add the wishlist UI.**
 
-Why: there is no way for customers to save products for later, and the catalog depth work now has a working reviews pattern to build on.
+Why: the wishlist API is complete but customers have no way to save products from the catalogue or view their saved list.
 
-**Definition of done:** a per-user wishlist model prevents duplicate entries, authenticated endpoints add/remove/list wishlist products, and requests are scoped to the signed-in user with populated product summaries; integration tests cover isolation, duplicates, and unknown products.
+**Definition of done:** product details show a save/remove toggle that requires login, a protected wishlist page lists saved products with links and empty/error states, and both use TanStack Query hooks with invalidation; component and hook tests cover guest prompts, toggling, and removal.
 
 ---
 
@@ -1073,4 +1073,4 @@ Why: there is no way for customers to save products for later, and the catalog d
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** WISH-01/02, PROD-FIX-08, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** WISH-02, PROD-FIX-08, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
