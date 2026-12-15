@@ -612,3 +612,39 @@ describe("PUT /api/products/edit-product/:id", () => {
     expect(response.body.message).toBe("Product not found");
   });
 });
+
+describe("DELETE /api/products/delete-product/:id", () => {
+  const deleteProduct = (productId, token = adminToken) => {
+    const agent = request(app).delete(
+      `/api/products/delete-product/${productId}`
+    );
+    return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
+  };
+
+  it("requires authentication", async () => {
+    const product = await Product.findOne({ sku: "TEST-CLASSIC-TEE" });
+
+    const response = await deleteProduct(product._id, null);
+
+    expect(response.status).toBe(401);
+    expect(await Product.findById(product._id)).not.toBeNull();
+  });
+
+  it("returns 404 for an unknown product", async () => {
+    const response = await deleteProduct(new mongoose.Types.ObjectId());
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Product not found");
+  });
+
+  it("deletes the product and leaves the rest of the catalogue intact", async () => {
+    const product = await Product.findOne({ sku: "TEST-CLASSIC-TEE" });
+
+    const response = await deleteProduct(product._id);
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toBe("Product deleted successfully");
+    expect(await Product.findById(product._id)).toBeNull();
+    expect(await Product.countDocuments()).toBe(seedProducts.length - 1);
+  });
+});

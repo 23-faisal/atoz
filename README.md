@@ -93,6 +93,7 @@ Never commit the real `.env` file. Commit only `.env.example`.
 | `npm start`     | Start the server                         |
 | `npm test`      | Run the Vitest + Supertest suite         |
 | `npm run test:watch` | Run tests in watch mode             |
+| `npm run test:coverage` | Run tests with coverage and thresholds |
 | `npm run lint`  | Run ESLint                               |
 
 ## Frontend setup
@@ -157,9 +158,10 @@ cd frontend && npm test && npm run lint && npm run build
 ```
 
 These same checks run automatically in GitHub Actions for every push and pull
-request to `main` (see `.github/workflows/ci.yml`). The backend job runs the
-Vitest + Supertest suite (using an in-memory MongoDB) and ESLint; the frontend
-job runs ESLint, the Vitest + Testing Library suite, and the production build.
+request to `main` (see `.github/workflows/ci.yml`). The backend job runs ESLint
+and the Vitest + Supertest suite with coverage thresholds (using an in-memory
+MongoDB); the frontend job runs ESLint, the Vitest + Testing Library suite, and
+the production build.
 
 ## Project status
 
