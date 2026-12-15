@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 364 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 285 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 290 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -880,6 +880,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component test.
 - **Status:** `DONE` — `AdminHomePage` now loads `GET /api/admin/metrics` through `useAdminMetrics`, shows loader/error/empty states, renders revenue (cancelled excluded), order/product/user totals, and the five newest orders with customer names, emails, totals, and status badges; 8 new tests (5 page + 3 hook); 237 frontend tests total; commit `0d5f1a6`.
 
+### ADMIN-FE-05 — Fix admin sidebar logout
+- **Priority:** P2
+- **Module:** Admin UI
+- **Objective:** Clear the session when an admin logs out from the sidebar.
+- **Likely files:** `frontend/src/components/Admin/AdminSidebar.jsx`.
+- **Dependencies:** ADMIN-FE-04.
+- **Acceptance criteria:** Logout calls `authStore.logout`, clears the user, and redirects to `/login`; failures show an error instead of silently navigating.
+- **Testing:** component test with a mocked store.
+- **Status:** `TODO`
+
 ---
 
 # Phase 8 — Catalog Depth
@@ -912,7 +922,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** REV-02.
 - **Acceptance criteria:** logged-in users can review; guests see a login prompt.
 - **Testing:** component tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — product details render a `ProductReviews` section with the rating summary, newest-first list, loader/error/empty states, and a star + comment form for signed-in customers (guests get a login link); the form prefills and updates the caller's own review and supports deleting it. Hooks invalidate the review list, product detail, and cached product lists after writes; 16 tests (11 component + 5 hook); commit `eeeb2d5`.
 
 ### WISH-01 — Add wishlist API
 - **Priority:** P2
@@ -972,7 +982,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** IMG-01.
 - **Acceptance criteria:** uploads appear in the product and persist.
 - **Testing:** component test with mocked upload.
-- **Status:** `TODO`
+- **Status:** `DONE` — the admin editor now uploads images through `POST /api/admin/uploads/image`, validates type/size locally for fast feedback, appends secure URLs with filename-derived alt text, shows previews with remove actions, keeps partial successes, and reports failures inline. 7 new tests (5 editor + 1 API + 1 existing suite path); 290 frontend tests; commit `86556fe`.
 
 ### INV-01 — Inventory rules
 - **Priority:** P2
@@ -1052,11 +1062,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**IMG-02 — Add the image upload UI.**
+**ADMIN-FE-05 — Fix admin sidebar logout.**
 
-Why: the admin upload API is ready but the product editor still cannot attach uploaded images.
+Why: the dashboard Logout button only navigates to `/login`; the session stays active, so the admin is still signed in on the next visit.
 
-**Definition of done:** the admin product editor uploads selected images through the new endpoint, shows progress/errors, displays previews with the ability to remove them, and submits the resulting `{ url, altText }` entries with the product; component tests cover upload, failure, and removal.
+**Definition of done:** clicking Logout awaits `authStore.logout`, redirects to `/login`, and surfaces an inline error when the API call fails, with a component test proving the store action is called and the route changes.
 
 ---
 
@@ -1073,4 +1083,4 @@ Why: the admin upload API is ready but the product editor still cannot attach up
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** IMG-02, PROD-FIX-08, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** ADMIN-FE-05, PROD-FIX-08, A11Y-01, DOC-04, DEPLOY-01, MON-01.

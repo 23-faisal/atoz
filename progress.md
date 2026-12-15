@@ -21,15 +21,15 @@ The project is in an **integration phase**. The backend has a real, working foun
 
 | Area | Reality |
 |---|---|
-| Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
-| Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
-| End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (364 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (285 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
-| Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
-| Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
-| Deployability | Not deployable end-to-end today |
+| Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, and image uploads |
+| Frontend UI | All planned screens are built and API-driven; `/admin/shop` remains a placeholder |
+| End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin product/user/order management, works against the real API |
+| Automated tests | **Backend:** Vitest + Supertest (364 tests: smoke, CORS, bootstrap, products, auth, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, MongoDB). **Frontend:** Vitest + Testing Library (290 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard, 404). |
+| Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 known `react-refresh` warning). |
+| Documentation | Root `README.md` (setup, env, scripts, API overview), `backend/.env.example` / `frontend/.env.example`, `TASKS.md`, and this file. A full API reference (`DOC-04`) is still pending. |
+| Deployability | Production builds pass; deployment configuration and a health check (`DEPLOY-01`) are pending |
 
-**Current phase:** Phase 8 (Catalog Depth). Admin APIs/UI and the order confirmation flow are complete. CI, security, dependency upgrades, and coverage enforcement are done; reviews (`REV-01`..`03`), wishlists (`WISH-01`/`WISH-02`), inventory rules (`INV-01`), coupons (`COUP-01`/`COUP-02`), and the image upload API (`IMG-01`) are complete; the admin upload UI remains.
+**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including reviews, wishlists, inventory rules, coupons, and Cloudinary image uploads. Remaining work is the admin-sidebar logout fix, API response standardization, accessibility, API documentation, deployment, and monitoring.
 
 ---
 
@@ -177,7 +177,7 @@ The backend and frontend are two disconnected applications that happen to live i
 | GET | `/api/products/similar-product/:id` | Public | `getSimilarProduct` | Same gender + category, limit 4 |
 | GET | `/api/products/:id` | Public | `getSingleProductById` | Single product |
 
-**Missing backend domains:** cart routes/controllers, orders, payments, reviews, wishlist, coupons, addresses, admin user management, admin order management, logout, refresh tokens, image upload.
+**Not implemented:** password reset/email verification, saved addresses, refresh tokens, and transactional email/notifications.
 
 ### 6.3 Data models
 
@@ -237,63 +237,46 @@ The backend and frontend are two disconnected applications that happen to live i
 | Path | Page | Guard |
 |---|---|---|
 | `/` | `HomePage` | none |
-| `/login` | `LoginPage` | none |
-| `/register` | `RegisterPage` | none |
-| `/profile` | `ProfilePage` | **none (should require auth)** |
+| `/login`, `/register` | `LoginPage`, `RegisterPage` | none |
 | `/collections/:collection` | `CollectionPage` | none |
-| `/checkout` | `CheckOutPage` | none |
 | `/product/:productId` | `ProductDetails` | none |
-| `/admin` | `AdminHomePage` | **none (should require admin)** |
-| `/admin/users` | `AdminUserManagement` | none |
-| `/admin/products` | `AdminProductsManagement` | none |
-| `/admin/products/:productId/edit` | `AdminEditProductPage` | none |
-| `/admin/orders` | `AdminOrderManagementPage` | none |
-| `/admin/shop` | `<div>Shop</div>` placeholder | none |
-
-No frontend 404/catch-all route.
+| `/profile` | `ProfilePage` | `ProtectedRoute` (auth) |
+| `/checkout` | `CheckOutPage` | `ProtectedRoute` (auth) |
+| `/wishlist` | `WishlistPage` | `ProtectedRoute` (auth) |
+| `/orders/:orderId/confirmation` | `OrderConfirmationPage` | `ProtectedRoute` (auth) |
+| `/admin` (+ `users`, `products`, `products/:productId/edit`, `orders`) | Admin pages | `ProtectedRoute requireAdmin` + `AdminLayout` |
+| `/admin/shop` | placeholder | `ProtectedRoute requireAdmin` |
+| `*` | `NotFoundPage` | none |
 
 ### 7.2 Screens & wiring status
 
 | Screen | Visual | Data | Actions |
 |---|---|---|---|
-| Home (hero, gender collections, new arrivals, best sellers, featured) | ✅ | ✅ API (new arrivals, best sellers, women's picks) | collection links fixed |
-| Collection listing | ✅ | ✅ API (filters/sort/pagination query) | sidebar/sort drive the URL and the query |
-| Product details | ✅ | ✅ API (product + similar) | add-to-cart = toast only (cart API pending) |
-| Cart drawer | ✅ | 🔴 hard-coded 4 items | +/−/delete = no handlers |
-| Checkout | ✅ | 🔴 mock orders | submit = toast; PayPal = decorative |
-| Login | ✅ | ✅ `authStore.login` → API | redirects to the intended page; inline errors |
-| Register | ✅ | ✅ `authStore.register` → API | sends `name`; inline errors; redirects home |
-| Profile | ✅ | ✅ session user | logout calls the API and redirects to login |
-| My Orders | ✅ | 🔴 mock array | none |
-| Admin dashboard | ✅ | 🔴 mock orders/metrics | none |
-| Admin products | ✅ | 🔴 mock 3 products | delete = toast |
-| Admin edit product | ✅ | 🔴 hard-coded default product | ignores route `:productId`; submit = toast |
-| Admin users | ✅ | 🔴 mock 1 user | add/role/delete = toast |
-| Admin orders | ✅ | 🔴 mock 1 order | status change = local state only |
+| Home (hero, gender collections, new arrivals, best sellers, featured) | ✅ | ✅ API | collection links carry real filters |
+| Collection listing | ✅ | ✅ API | filters/sort/pagination drive the query |
+| Product details | ✅ | ✅ API (product + similar + reviews) | add to cart, wishlist toggle, review create/update/delete |
+| Cart drawer | ✅ | ✅ API | quantity, remove, subtotal, guest cart merged on login |
+| Checkout | ✅ | ✅ API | shipping address, coupon preview, COD or SSLCommerz |
+| Login / Register | ✅ | ✅ API | inline errors, redirect to the intended page |
+| Profile | ✅ | ✅ session user | logout calls the API and redirects |
+| My Orders | ✅ | ✅ API | links to order confirmation |
+| Order confirmation | ✅ | ✅ API | persists across reloads |
+| Wishlist | ✅ | ✅ API | list, open product, remove |
+| Admin dashboard | ✅ | ✅ API metrics | recent orders |
+| Admin products | ✅ | ✅ API | paginate, edit, delete, low-stock badge |
+| Admin edit product | ✅ | ✅ API | save, upload/preview/remove images |
+| Admin users | ✅ | ✅ API | create, change role, delete |
+| Admin orders | ✅ | ✅ API | status transitions |
+| Admin shop | ✅ | placeholder | none |
 
 ### 7.3 Verified frontend bugs & gaps
 
 | # | Severity | File | Issue |
 |---|---|---|---|
-| F1 | High | entire `src/` | **No API integration at all** — no fetch/axios, no `VITE_` env, no `/api` calls. |
-| F2 | High | `LoginPage.jsx:40-43`, `RegisterPage.jsx:45-49` | Auth is simulated; never contacts `/api/users/login|register`. |
-| F3 | High | `RegisterPage.jsx` | Field is `username`, backend expects `name`; schema/controller mismatch. |
-| F4 | High | `AdminSidebar.jsx:28-34` (and all NavLinks) | `className` uses `${({ isActive }) => ...}` inside a template literal, so a **function source string is rendered**; active states never work. |
-| F5 | ~~High~~ | `GenderBasedCollection.jsx:21,42`; `Navbar.jsx` | **Fixed** (INT-09, INT-15) — links target `/collections/all` with filters. |
-| F6 | High | `CollectionPage.jsx:7-14` | Ignores the `:collection` param and URL filters/sort; always shows all 20 local products. |
-| F7 | High | `CartContent.jsx` | Hard-coded cart; quantity and delete buttons have no handlers; badge hard-coded to `4`. |
-| F8 | High | `ProfilePage.jsx` | No auth check; hard-coded user; logout does nothing. |
-| F9 | High | `App.jsx` | No protected routes for `/profile` or `/admin/*`. |
-| F10 | Medium | `CheckOut.jsx` | Form is cosmetic; order summary is mock; no order creation or payment. |
-| F11 | Medium | `AdminEditProductPage.jsx` | Uses hard-coded product, ignores `useParams`; `sizes`/`colors` registered as text but Zod expects arrays → form would fail validation; file input not processed. |
-| F12 | Medium | `AdminUserManagement.jsx:23` | Role enum includes `editor`/`moderator`, but backend only allows `customer`/`admin`. |
-| F13 | Medium | `SortOptions.jsx:33-34` | Labels are swapped: `priceAsc` says "High To Low" but means ascending. |
-| F14 | Medium | `Navbar.jsx` | **Partly fixed** (INT-15) — nav links carry real filters; Admin is still visible to everyone (INT-18). |
-| F15 | Medium | `Header.jsx:1,15` | Imports `CartDrawer` but never renders it (Navbar does); dead import. |
-| F16 | ~~Low~~ | `SearchBar.jsx` | **Fixed** — search navigates to the catalog (INT-12). |
-| F17 | Low | `HomePage.jsx` | Imports unused `ProductDetails`/`FeaturedCollection` ordering is fine but `ProductDetails` is reused as a "best sellers" block without an id. |
-| F18 | Low | `package.json` | `zustand` installed but unused; no state management despite cart/auth needs. |
-| F19 | Low | Frontend | No loading/error/empty states tied to real requests; only artificial timeouts. |
+| F20 | Medium | `AdminSidebar.jsx` | Logout only navigates; the session is not cleared (`ADMIN-FE-05`). |
+| F21 | Low | `App.jsx` | `/admin/shop` is still a placeholder. |
+| F22 | Low | production build | Main chunk exceeds 500 kB; route-level code splitting is pending. |
+| F23 | Low | `ui/button.jsx` | Pre-existing `react-refresh/only-export-components` lint warning. |
 
 ### 7.4 Styling / UX notes
 - Tailwind theme defines a custom `hello-red` color used across components; dark mode (`next-themes`) is installed but not wired.
@@ -304,7 +287,7 @@ No frontend 404/catch-all route.
 
 ## 8. Feature Completion Matrix
 
-Legend: ✅ Done · 🟡 Partial/Stubbed · 🔴 Missing
+Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 | Feature | Backend | Frontend UI | Frontend Wiring | Overall |
 |---|---|---|---|---|
@@ -313,50 +296,42 @@ Legend: ✅ Done · 🟡 Partial/Stubbed · 🔴 Missing
 | JWT auth (cookie + bearer) | ✅ | n/a | ✅ | ✅ |
 | Auth-guarded routes | ✅ | ✅ | ✅ | ✅ |
 | User profile | ✅ | ✅ | ✅ | ✅ |
-| Logout | ✅ | ✅ | ✅ | ✅ |
-| Product CRUD (admin) | ✅ | ✅ | 🔴 | 🟡 |
-| Product listing | ✅ | ✅ | ✅ | ✅ |
-| Product details | ✅ | ✅ | ✅ | ✅ |
-| Search | ✅ | ✅ | ✅ | ✅ |
-| Filtering | ✅ | ✅ | ✅ | ✅ |
-| Sorting | ✅ | ✅ | ✅ | ✅ |
-| New arrivals | ✅ | ✅ | ✅ | ✅ |
-| Best sellers | ✅ | ✅ | ✅ | ✅ |
-| Similar products | ✅ | ✅ | ✅ | ✅ |
-| Cart | 🔴 (model only) | ✅ | 🔴 | 🔴 |
-| Checkout | 🔴 | ✅ | 🔴 | 🔴 |
-| Orders | 🔴 | ✅ | 🔴 | 🔴 |
-| Payments | 🔴 | 🟡 (button) | 🔴 | 🔴 |
-| Reviews / ratings | 🔴 (fields only) | 🔴 | 🔴 | 🔴 |
-| Wishlist | 🔴 | 🔴 | 🔴 | 🔴 |
-| Coupons / discounts | 🔴 (price field only) | 🔴 | 🔴 | 🔴 |
-| Inventory management | 🟡 (`countInStock` field) | 🟡 (display) | 🔴 | 🟡 |
-| Admin dashboard | 🔴 | ✅ | 🔴 | 🔴 |
-| Admin user management | 🔴 | ✅ | 🔴 | 🔴 |
-| Admin order management | 🔴 | ✅ | 🔴 | 🔴 |
-| Image upload | 🔴 | 🟡 (file input) | 🔴 | 🔴 |
+| Logout | ✅ | ✅ (admin sidebar fix pending) | ✅ | ✅ |
+| Product CRUD (admin) | ✅ | ✅ | ✅ | ✅ |
+| Product listing/search/filter/sort/pagination | ✅ | ✅ | ✅ | ✅ |
+| Product details + similar | ✅ | ✅ | ✅ | ✅ |
+| Cart (guest + user, merge on login) | ✅ | ✅ | ✅ | ✅ |
+| Checkout | ✅ | ✅ | ✅ | ✅ |
+| Orders (customer + admin) | ✅ | ✅ | ✅ | ✅ |
+| Payments (SSLCommerz sandbox/live-ready) | ✅ | ✅ | ✅ | ✅ |
+| Reviews / ratings | ✅ | ✅ | ✅ | ✅ |
+| Wishlist | ✅ | ✅ | ✅ | ✅ |
+| Coupons / discounts | ✅ | ✅ | ✅ | ✅ |
+| Inventory rules + low-stock signal | ✅ | ✅ | ✅ | ✅ |
+| Admin dashboard | ✅ | ✅ | ✅ | ✅ |
+| Admin user management | ✅ | ✅ | ✅ | ✅ |
+| Admin order management | ✅ | ✅ | ✅ | ✅ |
+| Image upload (Cloudinary) | ✅ | ✅ | ✅ | ✅ |
 | Email / notifications | 🔴 | 🔴 | 🔴 | 🔴 |
-| Tests | 🔴 | 🔴 | — | 🔴 |
-| CI/CD | 🔴 | 🔴 | — | 🔴 |
+| Tests | ✅ | ✅ | — | ✅ |
+| CI | ✅ | ✅ | — | ✅ |
+| Deployment / monitoring / API reference | 🔴 | — | — | 🔴 |
 
 ---
 
 ## 9. Incomplete Work (Stubs & Dead Code)
 
-1. **Cart model is orphaned** — defined, never imported by any route/controller.
-2. **No Order model** despite frontend admin/order/profile screens.
-3. **No Review model** despite `rating`/`numReviews` on products.
-4. **Frontend mock data** lives in `src/data/products.js` and inline arrays in every page/component.
-5. **Auth is cosmetic** in the UI; `zustand` (the intended store) is unused.
-6. **`/admin/shop`** is a literal `<div>Shop</div>`.
-7. **Image handling** is URL-only; the admin file input does nothing.
-8. **No environment templates** — onboarding requires guessing `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, `PORT`, `NODE_ENV`.
-9. **No error/loading/empty states** based on real network conditions.
-10. **No pagination** on the product API.
+1. **`/admin/shop`** is still a literal placeholder.
+2. **Saved addresses** and **refresh tokens** are not implemented; checkout collects an address per order.
+3. **Transactional email/notifications** are not implemented.
+4. **API response shape** is mostly `{ success, message, <resource> }` but not yet standardized/documented (`PROD-FIX-08`, `DOC-04`).
+5. **Production deployment, health check, and structured error logging** remain (`DEPLOY-01`, `MON-01`).
+6. **Accessibility audit** with axe and a route-level code-splitting pass remain (`A11Y-01`).
 
-### Required env vars (inferred from source; not documented)
-Backend: `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, `PORT` (default 3000), `NODE_ENV`.
-Frontend: none referenced yet — but an API base URL (e.g. `VITE_API_URL`) will be needed.
+### Required environment variables
+
+Backend (see `backend/.env.example`): `NODE_ENV`, `PORT`, `CLIENT_URL`, `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, optional `LOW_STOCK_THRESHOLD`, `LOG_REQUESTS`, rate-limit overrides, `SSLCZ_*`, and `CLOUDINARY_*`.
+Frontend: `VITE_API_URL` (defaults to `http://localhost:3000/api`).
 
 ---
 
@@ -479,9 +454,9 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Backend — cart/orders/payments | 72% | Cart + order lifecycle + payment sessions + IPN confirmation done |
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 94% | Auth, product, cart, checkout, payments, order history, and admin orders/users/products/editor wired |
-| Integration (end-to-end) | 78% | Auth, product, cart, checkout, payments, order history, and admin order/user flows reach the backend |
-| Testing / CI / docs | 83% | 649 automated tests (364 backend + 285 frontend); CI runs lint, coverage thresholds, tests, and build |
-| **Overall project** | **~50%** | Storefront discovery + auth connected end to end; commerce domains pending |
+| Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
+| Testing / CI / docs | 85% | 654 automated tests (364 backend + 290 frontend); CI runs lint, coverage thresholds, tests, and build |
+| **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
 
@@ -497,17 +472,17 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | M8 — Cart | ✅ |
 | M9 — Checkout & orders | ✅ |
 | M10 — Payments | ✅ |
-| M11 — Reviews/wishlist/coupons | 🔴 |
-| M12 — Tests, CI/CD, docs | 🟡 (tests, docs, and CI done; deployment pending) |
+| M11 — Reviews/wishlist/coupons/inventory/uploads | ✅ |
+| M12 — Tests, CI/CD, docs | 🟡 (tests, docs, and CI done; deployment and API reference pending) |
 
 ---
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Wire up the upload UI**: `IMG-02` (upload, preview, and remove images in the admin product editor).
-2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
-3. Only then build **orders → checkout → payments**.
-4. Standardize the API response shape (`PROD-FIX-08`) before adding the review and wishlist endpoints.
+1. **Fix admin sidebar logout** (`ADMIN-FE-05`) so leaving the dashboard clears the session.
+2. **Standardize response shapes** (`PROD-FIX-08`) and use that contract for the API reference (`DOC-04`).
+3. **Run an accessibility pass** (`A11Y-01`) and add route-level code splitting.
+4. **Finish release work**: health check + deployment docs (`DEPLOY-01`) and structured error logging (`MON-01`).
 
 ---
 
