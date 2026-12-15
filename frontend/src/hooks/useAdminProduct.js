@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAdminProduct, updateAdminProduct } from "@/api/admin.js";
+import {
+  getAdminProduct,
+  updateAdminProduct,
+  uploadAdminImage,
+} from "@/api/admin.js";
 import { queryKeys } from "@/lib/queryClient.js";
 
 /**
@@ -31,3 +35,12 @@ export const useUpdateProduct = () => {
     },
   });
 };
+
+/**
+ * Upload one product image. The API returns the Cloudinary secure URL and
+ * public id; the editor only stores the URL.
+ */
+export const useUploadProductImage = () =>
+  useMutation({
+    mutationFn: (file) => uploadAdminImage(file),
+  });

@@ -29,3 +29,10 @@ export const updateAdminProduct = (productId, product) =>
 
 export const deleteAdminProduct = (productId) =>
   api.delete(`/products/delete-product/${productId}`);
+
+export const uploadAdminImage = (file) => {
+  const formData = new FormData();
+  formData.append("image", file);
+
+  return api.post("/admin/uploads/image", formData);
+};

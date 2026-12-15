@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/useAdminProduct", () => ({
   useAdminProduct: vi.fn(),
   useUpdateProduct: vi.fn(),
+  useUploadProductImage: vi.fn(),
 }));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -14,6 +15,7 @@ import AdminEditProductPage from "@/pages/AdminEditProductPage";
 import {
   useAdminProduct,
   useUpdateProduct,
+  useUploadProductImage,
 } from "@/hooks/useAdminProduct";
 import { toast } from "sonner";
 
@@ -51,6 +53,7 @@ const productState = (overrides = {}) => ({
 });
 
 let updateProduct;
+let uploadImage;
 
 const renderPage = (productId = "p1") =>
   render(
@@ -73,6 +76,18 @@ beforeEach(() => {
   useAdminProduct.mockReturnValue(productState());
   useUpdateProduct.mockReturnValue({
     mutateAsync: updateProduct,
+    isPending: false,
+  });
+
+  uploadImage = vi.fn().mockResolvedValue({
+    success: true,
+    image: {
+      url: "https://cdn.example.com/new-shirt.png",
+      publicId: "atoz/products/new-shirt",
+    },
+  });
+  useUploadProductImage.mockReturnValue({
+    mutateAsync: uploadImage,
     isPending: false,
   });
 });
@@ -191,6 +206,68 @@ describe("AdminEditProductPage", () => {
     );
     expect(toast.success).toHaveBeenCalledWith(
       "Product updated successfully"
+    );
+  });
+
+  it("uploads a selected image and appends it to the image lines", async () => {
+    renderPage();
+
+    const file = new File(["image-bytes"], "new-shirt.png", {
+      type: "image/png",
+    });
+    fireEvent.change(screen.getByLabelText("Upload images"), {
+      target: { files: [file] },
+    });
+
+    await waitFor(() => expect(uploadImage).toHaveBeenCalledWith(file));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(/Image URLs/)).toHaveValue(
+        "https://example.com/front.jpg | Front\nhttps://example.com/back.jpg\nhttps://cdn.example.com/new-shirt.png | new shirt"
+      )
+    );
+    expect(screen.getByAltText("new shirt")).toBeInTheDocument();
+  });
+
+  it("rejects an unsupported file before uploading", async () => {
+    renderPage();
+
+    const file = new File(["notes"], "notes.txt", { type: "text/plain" });
+    fireEvent.change(screen.getByLabelText("Upload images"), {
+      target: { files: [file] },
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Only JPEG, PNG, or WebP images can be uploaded"
+    );
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it("reports upload failures inline", async () => {
+    uploadImage.mockRejectedValue(new Error("Image uploads are not configured"));
+    renderPage();
+
+    const file = new File(["image-bytes"], "new-shirt.png", {
+      type: "image/png",
+    });
+    fireEvent.change(screen.getByLabelText("Upload images"), {
+      target: { files: [file] },
+    });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Image uploads are not configured"
+    );
+  });
+
+  it("removes an image from the image lines", async () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove image 1" }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(/Image URLs/)).toHaveValue(
+        "https://example.com/back.jpg"
+      )
     );
   });
 

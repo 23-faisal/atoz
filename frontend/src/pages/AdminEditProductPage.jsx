@@ -10,6 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import ErrorState from "@/components/Common/ErrorState";
 import Loader from "@/components/Common/Loader";
+import ProductImageUploader from "@/components/Admin/ProductImageUploader";
 import {
   useAdminProduct,
   useUpdateProduct,
@@ -48,6 +49,13 @@ const parseImageLines = (value) =>
         ...(altText ? { altText } : {}),
       };
     });
+
+const serializeImageLines = (images) =>
+  images
+    .map((image) =>
+      image.altText ? `${image.url} | ${image.altText}` : image.url
+    )
+    .join("\n");
 
 const listField = (label) =>
   z
@@ -194,6 +202,7 @@ const AdminEditProductPage = () => {
     register,
     handleSubmit,
     reset,
+    setValue,
     watch,
     formState: { errors },
   } = useForm({
@@ -478,18 +487,15 @@ const AdminEditProductPage = () => {
               <p className="text-sm text-red-500">{errors.images.message}</p>
             )}
 
-            {imageLines.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {imageLines.map((image, index) => (
-                  <img
-                    key={`${image.url}-${index}`}
-                    src={image.url}
-                    alt={image.altText || "Product Image"}
-                    className="h-20 w-20 rounded object-cover"
-                  />
-                ))}
-              </div>
-            )}
+            <ProductImageUploader
+              images={imageLines}
+              onChange={(nextImages) =>
+                setValue("images", serializeImageLines(nextImages), {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
           </div>
 
           <div className="mb-6 flex flex-col gap-2">
