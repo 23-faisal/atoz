@@ -14,6 +14,12 @@ export const createOrderSchema = z.object({
       method: z.enum(["cod", "sslcommerz"]).optional(),
     })
     .optional(),
+  couponCode: z
+    .string()
+    .trim()
+    .max(40, "Coupon code is too long")
+    .optional()
+    .transform((value) => value || undefined),
 });
 
 export default createOrderSchema;

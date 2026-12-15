@@ -41,6 +41,68 @@ const toQuantity = (value) => {
 const roundCurrency = (value) => Math.round(value * 100) / 100;
 
 /**
+ * Rebuild the owner's cart as order lines using the current catalogue.
+ *
+ * Prices, names, and stock always come from the database; anything the client
+ * previously sent about cart lines is ignored. Shared by order creation and
+ * coupon validation so both agree on the subtotal.
+ */
+export const buildCartItems = async (user) => {
+  const cart = await Cart.findOne({ user });
+
+  if (!cart || cart.products.length === 0) {
+    throw errorHandler(400, "Your cart is empty");
+  }
+
+  const products = await Product.find({
+    _id: { $in: cart.products.map((line) => line.productId) },
+  });
+  const productsById = new Map(
+    products.map((product) => [String(product._id), product])
+  );
+
+  const items = cart.products.map((line) => {
+    const product = productsById.get(String(line.productId));
+
+    if (!product) {
+      throw errorHandler(
+        400,
+        "A product in your cart is no longer available"
+      );
+    }
+
+    const quantity = Number(line.quantity);
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw errorHandler(400, "A cart item has an invalid quantity");
+    }
+
+    if (quantity > product.countInStock) {
+      throw errorHandler(
+        400,
+        `Only ${product.countInStock} item(s) of ${product.name} are available`
+      );
+    }
+
+    return {
+      productId: product._id,
+      name: product.name,
+      image: product.images?.[0]?.url,
+      price: getEffectivePrice(product),
+      size: line.size,
+      color: line.color,
+      quantity,
+    };
+  });
+
+  const itemsPrice = roundCurrency(
+    items.reduce((total, item) => total + item.price * item.quantity, 0)
+  );
+
+  return { cart, items, itemsPrice };
+};
+
+/**
  * Load the owner's cart, creating an empty one on first use.
  */
 export const getOrCreateCart = async ({ user, guestId } = {}) => {

@@ -1,9 +1,9 @@
-import Cart from "../models/cart.model.js";
 import Order from "../models/order.model.js";
 import Product from "../models/product.model.js";
 import mongoose from "mongoose";
 import errorHandler from "../utils/errorHandler.js";
-import { getEffectivePrice } from "./cart.service.js";
+import { buildCartItems } from "./cart.service.js";
+import { validateCouponForSubtotal } from "./coupon.service.js";
 
 export const ALLOWED_STATUS_TRANSITIONS = {
   pending: ["processing", "cancelled"],
@@ -88,64 +88,32 @@ export const createOrderFromCart = async ({
   user,
   shippingAddress,
   paymentMethod = "cod",
+  couponCode,
 }) => {
   if (!user) {
     throw errorHandler(401, "Authentication required");
   }
 
-  const cart = await Cart.findOne({ user });
+  const { cart, items, itemsPrice } = await buildCartItems(user);
 
-  if (!cart || cart.products.length === 0) {
-    throw errorHandler(400, "Your cart is empty");
+  let discountAmount = 0;
+  let appliedCouponCode;
+
+  if (couponCode) {
+    const { coupon, discount } = await validateCouponForSubtotal({
+      code: couponCode,
+      subtotal: itemsPrice,
+    });
+
+    discountAmount = discount;
+    appliedCouponCode = coupon.code;
   }
 
-  const products = await Product.find({
-    _id: { $in: cart.products.map((line) => line.productId) },
-  });
-  const productsById = new Map(
-    products.map((product) => [String(product._id), product])
-  );
-
-  const items = cart.products.map((line) => {
-    const product = productsById.get(String(line.productId));
-
-    if (!product) {
-      throw errorHandler(
-        400,
-        "A product in your cart is no longer available"
-      );
-    }
-
-    const quantity = Number(line.quantity);
-
-    if (!Number.isInteger(quantity) || quantity < 1) {
-      throw errorHandler(400, "A cart item has an invalid quantity");
-    }
-
-    if (quantity > product.countInStock) {
-      throw errorHandler(
-        400,
-        `Only ${product.countInStock} item(s) of ${product.name} are available`
-      );
-    }
-
-    return {
-      productId: product._id,
-      name: product.name,
-      image: product.images?.[0]?.url,
-      price: getEffectivePrice(product),
-      size: line.size,
-      color: line.color,
-      quantity,
-    };
-  });
-
-  const itemsPrice = roundCurrency(
-    items.reduce((total, item) => total + item.price * item.quantity, 0)
-  );
   const shippingPrice = 0;
   const taxPrice = 0;
-  const totalPrice = roundCurrency(itemsPrice + shippingPrice + taxPrice);
+  const totalPrice = roundCurrency(
+    itemsPrice - discountAmount + shippingPrice + taxPrice
+  );
 
   const reserved = await reserveStock(items);
 
@@ -160,7 +128,9 @@ export const createOrderFromCart = async ({
         method: paymentMethod,
         status: "pending",
       },
+      couponCode: appliedCouponCode,
       itemsPrice,
+      discountAmount,
       shippingPrice,
       taxPrice,
       totalPrice,

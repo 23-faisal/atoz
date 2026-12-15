@@ -10,12 +10,15 @@ import createOrderSchema from "../../validator/orderSchema.validator.js";
  */
 const createOrder = async (req, res, next) => {
   try {
-    const { shippingAddress, payment } = createOrderSchema.parse(req.body);
+    const { shippingAddress, payment, couponCode } = createOrderSchema.parse(
+      req.body
+    );
 
     const order = await createOrderFromCart({
       user: req.user?._id,
       shippingAddress,
       paymentMethod: payment?.method,
+      couponCode,
     });
 
     res.status(201).json({
