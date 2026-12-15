@@ -1,5 +1,6 @@
 import User from "../../models/user.model.js";
 import { normalizeError } from "../../utils/errorHandler.js";
+import { paginationMeta, sendSuccess } from "../../utils/response.js";
 import adminUsersQuerySchema from "../../validator/adminUsersQuery.validator.js";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -47,14 +48,16 @@ const listUsers = async (req, res, next) => {
       User.countDocuments(filter),
     ]);
 
-    return res.status(200).json({
-      success: true,
+    return sendSuccess(res, {
       message: "Users fetched successfully",
-      users,
-      total,
-      page: currentPage,
-      pageSize: currentPageSize,
-      totalPages: Math.ceil(total / currentPageSize),
+      data: {
+        ...paginationMeta({
+          total,
+          page: currentPage,
+          pageSize: currentPageSize,
+        }),
+        users,
+      },
     });
   } catch (error) {
     return next(normalizeError(error));

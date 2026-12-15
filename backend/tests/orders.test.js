@@ -363,7 +363,7 @@ describe("GET /api/orders", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.orders).toEqual([]);
-    expect(response.body.count).toBe(0);
+    expect(response.body).not.toHaveProperty("count");
   });
 
   it("returns only the customer's orders, newest first", async () => {
@@ -375,7 +375,8 @@ describe("GET /api/orders", () => {
     const response = await getMyOrders();
 
     expect(response.status).toBe(200);
-    expect(response.body.count).toBe(2);
+    expect(response.body).not.toHaveProperty("count");
+    expect(response.body.orders).toHaveLength(2);
     expect(response.body.orders.map((order) => order._id)).toEqual([
       second._id.toString(),
       first._id.toString(),
@@ -471,7 +472,8 @@ describe("GET /api/orders/admin/all", () => {
     const response = await getAllOrders();
 
     expect(response.status).toBe(200);
-    expect(response.body.count).toBe(2);
+    expect(response.body).not.toHaveProperty("count");
+    expect(response.body.orders).toHaveLength(2);
     expect(response.body.orders.map((order) => order._id)).toEqual([
       second._id.toString(),
       first._id.toString(),

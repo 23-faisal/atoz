@@ -15,6 +15,7 @@ import paymentRouter from "./routes/payment.route.js";
 import wishlistRouter from "./routes/wishlist.route.js";
 import couponRouter from "./routes/coupon.route.js";
 import errorHandler from "./utils/errorHandler.js";
+import { sendSuccess } from "./utils/response.js";
 
 const app = express();
 
@@ -46,11 +47,9 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-app.get("/", (req, res) => {
-  res.status(200).json({
-    message: "Welcome to the backend server",
-  });
-});
+app.get("/", (req, res) =>
+  sendSuccess(res, { message: "Welcome to the backend server" })
+);
 
 // API routes
 // @api/users

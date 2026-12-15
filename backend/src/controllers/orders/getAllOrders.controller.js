@@ -16,7 +16,6 @@ const getAllOrders = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "Orders fetched successfully",
-      count: orders.length,
       orders,
     });
   } catch (error) {

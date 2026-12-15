@@ -1,5 +1,6 @@
 import Product from "../../models/product.model.js";
 import { normalizeError } from "../../utils/errorHandler.js";
+import { paginationMeta, sendSuccess } from "../../utils/response.js";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -127,15 +128,16 @@ const getAllProducts = async (req, res, next) => {
       Product.countDocuments(query),
     ]);
 
-    res.status(200).json({
-      success: true,
+    return sendSuccess(res, {
       message: "Products fetched successfully",
-      length: products.length,
-      total,
-      page: currentPage,
-      pageSize: currentPageSize,
-      totalPages: Math.ceil(total / currentPageSize),
-      products,
+      data: {
+        ...paginationMeta({
+          total,
+          page: currentPage,
+          pageSize: currentPageSize,
+        }),
+        products,
+      },
     });
   } catch (error) {
     next(normalizeError(error));

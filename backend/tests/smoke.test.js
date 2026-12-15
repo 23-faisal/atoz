@@ -8,6 +8,7 @@ describe("GET /", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
+      success: true,
       message: "Welcome to the backend server",
     });
   });
