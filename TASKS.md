@@ -878,7 +878,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ADMIN-BE-04.
 - **Acceptance criteria:** dashboard shows DB-backed numbers.
 - **Testing:** component test.
-- **Status:** `TODO`
+- **Status:** `DONE` — `AdminHomePage` now loads `GET /api/admin/metrics` through `useAdminMetrics`, shows loader/error/empty states, renders revenue (cancelled excluded), order/product/user totals, and the five newest orders with customer names, emails, totals, and status badges; 8 new tests (5 page + 3 hook); 237 frontend tests total; commit `0d5f1a6`.
 
 ---
 
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ADMIN-FE-04 — Connect the admin dashboard.**
+**ORDER-FE-04 — Add an order confirmation page.**
 
-Why: the metrics endpoint now exists, but the dashboard still renders hardcoded revenue, counts, and ten fake orders.
+Why: checkout currently renders an inline confirmation, so a refresh loses the order summary and there is no shareable/bookmarkable confirmation route.
 
-**Definition of done:** the page loads `GET /api/admin/metrics` through a TanStack Query hook, shows loading/error/empty states, renders real totals and the five recent orders, and has component and hook tests.
+**Definition of done:** `/orders/:id/confirmation` (or similar) loads the order through the existing detail query, shows the id, items, and total, redirects unauthenticated users, and shows a not-found state for invalid or foreign order ids; route and component tests cover those cases.
 
 ---
 
@@ -1071,6 +1071,6 @@ Why: the metrics endpoint now exists, but the dashboard still renders hardcoded 
 
 # Task index by priority
 
-- **P1:** PROD-FIX-08.
-- **P2:** ADMIN-FE-04.
-- **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
+
+- **P2:** ORDER-FE-04, PROD-FIX-08, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
