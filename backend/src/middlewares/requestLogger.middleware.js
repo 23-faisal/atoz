@@ -1,3 +1,5 @@
+import { logRequest } from "../utils/logger.js";
+
 const isLoggingEnabled = () => {
   if (process.env.LOG_REQUESTS === "true") {
     return true;
@@ -13,9 +15,10 @@ const isLoggingEnabled = () => {
 /**
  * Logs one structured line per completed request.
  *
- * Only the method, path (without query string), status, and duration are
- * recorded. Bodies, query strings, headers, and cookies are deliberately
- * omitted so passwords, tokens, and guest identifiers never reach logs.
+ * Only the request id, method, path (without query string), status, and
+ * duration are recorded. Bodies, query strings, headers, and cookies are
+ * deliberately omitted so passwords, tokens, and guest identifiers never
+ * reach logs.
  */
 const requestLogger = (req, res, next) => {
   if (!isLoggingEnabled()) {
@@ -27,16 +30,14 @@ const requestLogger = (req, res, next) => {
   res.on("finish", () => {
     const durationMs =
       Number(process.hrtime.bigint() - startedAt) / 1_000_000;
-    const path = (req.originalUrl || req.url || "").split("?")[0];
 
-    console.log(
-      JSON.stringify({
-        method: req.method,
-        path,
-        status: res.statusCode,
-        durationMs: Math.round(durationMs * 100) / 100,
-      })
-    );
+    logRequest({
+      requestId: req.id,
+      method: req.method,
+      path: req.originalUrl || req.url,
+      status: res.statusCode,
+      durationMs: Math.round(durationMs * 100) / 100,
+    });
   });
 
   return next();
