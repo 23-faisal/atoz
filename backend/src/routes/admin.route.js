@@ -7,6 +7,7 @@ import deleteUser from "../controllers/admin/deleteUser.controller.js";
 import listProducts from "../controllers/admin/listProducts.controller.js";
 import getProduct from "../controllers/admin/getProduct.controller.js";
 import createUser from "../controllers/admin/createUser.controller.js";
+import getDashboardMetrics from "../controllers/admin/getDashboardMetrics.controller.js";
 
 const adminRouter = Router();
 
@@ -39,5 +40,10 @@ adminRouter.get("/products", authMiddleware, isAdmin, listProducts);
 // @desc get one product, including drafts (admin only)
 
 adminRouter.get("/products/:id", authMiddleware, isAdmin, getProduct);
+
+// @api/admin/metrics
+// @desc dashboard totals and recent orders (admin only)
+
+adminRouter.get("/metrics", authMiddleware, isAdmin, getDashboardMetrics);
 
 export default adminRouter;
