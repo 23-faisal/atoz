@@ -8,6 +8,9 @@ vi.mock("@/hooks/useOrders", () => ({
 vi.mock("@/hooks/usePayments", () => ({
   useCreatePaymentSession: vi.fn(),
 }));
+vi.mock("@/hooks/useCoupons", () => ({
+  useValidateCoupon: vi.fn(),
+}));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -15,6 +18,7 @@ vi.mock("sonner", () => ({
 import CheckOut from "@/components/Cart/CheckOut";
 import { useCreateOrder } from "@/hooks/useOrders";
 import { useCreatePaymentSession } from "@/hooks/usePayments";
+import { useValidateCoupon } from "@/hooks/useCoupons";
 import { toast } from "sonner";
 import useAuthStore from "@/store/authStore";
 import useCartStore from "@/store/cartStore";
@@ -43,6 +47,7 @@ const makeCart = (products, totalPrice) => ({
 let mutateAsync;
 let fetchCart;
 let startPaymentSession;
+let validateCoupon;
 let redirectToGateway;
 
 const renderCheckout = ({
@@ -109,6 +114,19 @@ beforeEach(() => {
   useCreatePaymentSession.mockReturnValue({
     mutateAsync: startPaymentSession,
   });
+
+  validateCoupon = vi.fn().mockResolvedValue({
+    success: true,
+    coupon: { code: "SAVE10" },
+    itemsPrice: 2000,
+    discountAmount: 200,
+    totalPrice: 1800,
+  });
+  useValidateCoupon.mockReturnValue({
+    mutateAsync: validateCoupon,
+    isPending: false,
+  });
+
   redirectToGateway = vi.fn();
 
   useAuthStore.setState(
@@ -193,6 +211,49 @@ describe("CheckOut", () => {
     expect(
       await screen.findByText("Order confirmation route")
     ).toBeInTheDocument();
+  });
+
+  it("applies a coupon and sends the code with the order", async () => {
+    renderCheckout();
+
+    fireEvent.change(screen.getByLabelText("Coupon code"), {
+      target: { value: " save10 " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+    expect(
+      await screen.findByRole("status")
+    ).toHaveTextContent("Coupon SAVE10 applied");
+    expect(validateCoupon).toHaveBeenCalledWith("save10");
+    expect(screen.getByText("Subtotal")).toBeInTheDocument();
+    expect(screen.getByText("- $ 200")).toBeInTheDocument();
+    expect(screen.getByText("$ 1,800")).toBeInTheDocument();
+
+    fillShippingAddress();
+    fireEvent.click(screen.getByRole("button", { name: "Place Order" }));
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ couponCode: "SAVE10" })
+      )
+    );
+  });
+
+  it("shows coupon errors without blocking checkout", async () => {
+    validateCoupon.mockRejectedValue(new Error("This coupon has expired"));
+    renderCheckout();
+
+    fireEvent.change(screen.getByLabelText("Coupon code"), {
+      target: { value: "OLD10" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This coupon has expired"
+    );
+    expect(
+      screen.getByRole("button", { name: "Place Order" })
+    ).toBeEnabled();
   });
 
   it("shows API errors and keeps the form filled in", async () => {

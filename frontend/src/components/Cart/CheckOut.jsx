@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import EmptyState from "../Common/EmptyState";
+import CouponForm from "./CouponForm";
 import { useCreateOrder } from "@/hooks/useOrders";
 import { useCreatePaymentSession } from "@/hooks/usePayments";
 import useAuthStore from "@/store/authStore";
@@ -57,6 +58,7 @@ const CheckOut = ({
   const [paymentError, setPaymentError] = useState("");
   const [isStartingPayment, setIsStartingPayment] = useState(false);
   const [pendingOrderId, setPendingOrderId] = useState(readPendingPaymentOrder);
+  const [coupon, setCoupon] = useState(null);
 
   // The gateway returns with `?payment=success|failed|cancelled`.
   const paymentReturnStatus = searchParams.get("payment");
@@ -116,10 +118,13 @@ const CheckOut = ({
           country: data.country,
         },
         payment: { method: paymentMethod },
+        // The backend re-validates the code; only its result is trusted.
+        ...(coupon ? { couponCode: coupon.code } : {}),
       });
 
       const order = payload?.order ?? null;
       setPlacedOrder(order);
+      setCoupon(null);
       toast.success("Order placed successfully!");
       reset();
 
@@ -490,9 +495,28 @@ const CheckOut = ({
                   <p>{formatPrice(line.price * line.quantity)}</p>
                 </div>
               ))}
+              <CouponForm
+                appliedCoupon={coupon}
+                onApplied={setCoupon}
+                onRemove={() => setCoupon(null)}
+              />
+
+              {coupon && (
+                <>
+                  <div className="flex justify-between pt-4 text-slate-600">
+                    <span>Subtotal</span>
+                    <span>{formatPrice(coupon.itemsPrice ?? totalPrice)}</span>
+                  </div>
+                  <div className="flex justify-between text-green-700">
+                    <span>Discount ({coupon.code})</span>
+                    <span>- {formatPrice(coupon.discountAmount)}</span>
+                  </div>
+                </>
+              )}
+
               <div className="flex items-center justify-between pt-4 font-semibold">
                 <span>Total</span>
-                <span>{formatPrice(totalPrice)}</span>
+                <span>{formatPrice(coupon?.totalPrice ?? totalPrice)}</span>
               </div>
             </>
           )}
