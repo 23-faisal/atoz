@@ -6,6 +6,7 @@ import updateUserRole from "../controllers/admin/updateUserRole.controller.js";
 import deleteUser from "../controllers/admin/deleteUser.controller.js";
 import listProducts from "../controllers/admin/listProducts.controller.js";
 import getProduct from "../controllers/admin/getProduct.controller.js";
+import createUser from "../controllers/admin/createUser.controller.js";
 
 const adminRouter = Router();
 
@@ -13,6 +14,11 @@ const adminRouter = Router();
 // @desc list users (admin only)
 
 adminRouter.get("/users", authMiddleware, isAdmin, listUsers);
+
+// @api/admin/users
+// @desc create a user (admin only)
+
+adminRouter.post("/users", authMiddleware, isAdmin, createUser);
 
 // @api/admin/users/:id/role
 // @desc change a user's role (admin only)

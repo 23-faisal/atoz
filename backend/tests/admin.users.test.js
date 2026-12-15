@@ -10,12 +10,14 @@ import {
   it,
   vi,
 } from "vitest";
+import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 
 process.env.JWT_SECRET = "test-admin-jwt-secret";
+process.env.SALT_ROUNDS = "4";
 
 const mongoVersion = process.env.MONGOMS_VERSION || "8.2.6";
 const cachedBinary = path.join(
@@ -54,6 +56,11 @@ const patchRole = (userId, body, token = adminToken) => {
 
 const deleteUserRequest = (userId, token = adminToken) => {
   const agent = request(app).delete(`/api/admin/users/${userId}`);
+  return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
+};
+
+const createUserRequest = (body, token = adminToken) => {
+  const agent = request(app).post("/api/admin/users").send(body);
   return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
 };
 
@@ -309,6 +316,108 @@ describe("PATCH /api/admin/users/:id/role", () => {
     expect(response.status).toBe(400);
     expect(response.body.message).toBe("Cannot remove the last admin");
     expect((await User.findById(admin._id)).role).toBe("admin");
+  });
+});
+
+describe("POST /api/admin/users", () => {
+  const validPayload = (overrides = {}) => ({
+    name: "New User",
+    email: "new-user@seed.com",
+    password: "secret123",
+    role: "customer",
+    ...overrides,
+  });
+
+  it("requires authentication", async () => {
+    const response = await createUserRequest(validPayload(), null);
+
+    expect(response.status).toBe(401);
+    expect(await User.findOne({ email: "new-user@seed.com" })).toBeNull();
+  });
+
+  it("forbids non-admins", async () => {
+    const response = await createUserRequest(
+      validPayload(),
+      customerToken
+    );
+
+    expect(response.status).toBe(403);
+    expect(await User.findOne({ email: "new-user@seed.com" })).toBeNull();
+  });
+
+  it("creates a customer with a hashed password and public fields only", async () => {
+    const response = await createUserRequest(
+      validPayload({
+        name: "  New Customer  ",
+        email: "  New-Customer@SEED.com  ",
+      })
+    );
+
+    expect(response.status).toBe(201);
+    expect(response.body.message).toBe("User created successfully");
+    expect(response.body.user).toMatchObject({
+      name: "New Customer",
+      email: "new-customer@seed.com",
+      role: "customer",
+    });
+    expect(response.body.user).not.toHaveProperty("password");
+
+    const stored = await User.findOne({ email: "new-customer@seed.com" });
+    expect(stored).not.toBeNull();
+    expect(stored.password).not.toBe("secret123");
+    expect(bcrypt.compareSync("secret123", stored.password)).toBe(true);
+    expect(JSON.stringify(response.body)).not.toContain("secret123");
+  });
+
+  it("creates an admin when requested", async () => {
+    const response = await createUserRequest(
+      validPayload({ email: "new-admin@seed.com", role: "admin" })
+    );
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.role).toBe("admin");
+    expect((await User.findOne({ email: "new-admin@seed.com" })).role).toBe(
+      "admin"
+    );
+  });
+
+  it("defaults the role to customer", async () => {
+    const { role: _role, ...payload } = validPayload({
+      email: "default-role@seed.com",
+    });
+
+    const response = await createUserRequest(payload);
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.role).toBe("customer");
+  });
+
+  it("returns 409 for an existing email, case-insensitively", async () => {
+    const response = await createUserRequest(
+      validPayload({ email: "CUSTOMER@ATOZ.COM" })
+    );
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe(
+      "A user with this email already exists"
+    );
+    expect(await User.countDocuments({ email: "customer@atoz.com" })).toBe(1);
+  });
+
+  it.each([
+    ["missing name", { name: undefined }],
+    ["short name", { name: "Al" }],
+    ["invalid email", { email: "not-an-email" }],
+    ["short password", { password: "123" }],
+    ["invalid role", { role: "editor" }],
+  ])("rejects %s", async (_label, overrides) => {
+    const response = await createUserRequest(
+      validPayload({ email: "invalid@seed.com", ...overrides })
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+    expect(await User.findOne({ email: "invalid@seed.com" })).toBeNull();
   });
 });
 
