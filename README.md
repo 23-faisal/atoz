@@ -150,6 +150,7 @@ All routes are prefixed with `/api`.
 | GET    | `/api/wishlist`                | Auth   | List saved products            |
 | POST   | `/api/wishlist`                | Auth   | Save a product                 |
 | DELETE | `/api/wishlist/:productId`     | Auth   | Remove a saved product         |
+| POST   | `/api/coupons/validate`        | Auth   | Preview a coupon for the cart  |
 
 Authentication accepts either the `httpOnly` session cookie set at login or
 an `Authorization: Bearer <token>` header.
@@ -177,4 +178,5 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 ## Known limitations
 
 - Production deployment configuration (`DEPLOY-01`) is not in place yet.
-- Coupons and image uploads are still in progress (see `TASKS.md`).
+- Coupon management is API-only (the checkout UI is pending) and image uploads
+  are still in progress (see `TASKS.md`).

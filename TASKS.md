@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 329 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 350 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 277 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -942,7 +942,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-02.
 - **Acceptance criteria:** expired/invalid codes rejected; discount cannot be forged.
 - **Testing:** tests per rule.
-- **Status:** `TODO`
+- **Status:** `DONE` — added a `Coupon` model (case-insensitive unique code, percentage/fixed value, minimum order, expiry, active flag, optional percentage cap) and an authenticated `POST /api/coupons/validate` that rebuilds the cart subtotal from catalogue prices and returns the server-computed discount. Order creation accepts an optional `couponCode`, re-validates it before reserving stock, and stores `couponCode`/`discountAmount` with a reduced `totalPrice` (which payment sessions already consume); forged totals are ignored. 21 integration tests cover auth, validation, inactive/expired codes, minimums, caps, rounding, case-insensitivity, forged payloads, and order-time rejection without stock changes; backend now at 350 tests; commit `db9228b`.
 
 ### COUP-02 — Add coupon UI
 - **Priority:** P2
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**COUP-01 — Add the coupon API.**
+**COUP-02 — Add the coupon UI.**
 
-Why: coupon codes are the main remaining checkout feature, and discounts must be computed on the server so a client cannot forge a lower total.
+Why: the coupon API is complete but customers cannot enter a code in the cart or checkout.
 
-**Definition of done:** a coupon model stores code, percentage/fixed value, minimum order, expiry, and active state; `POST /api/coupons/validate` rejects invalid/expired/inactive codes and returns the server-computed discount; order creation applies the discount to the stored totals without trusting client amounts, with integration tests for each rule.
+**Definition of done:** the cart or checkout page lets the customer apply and remove a code, shows API validation errors inline, and displays the discount and new total from the server response; component and hook tests cover applying, rejecting, and removing a coupon.
 
 ---
 
@@ -1073,4 +1073,4 @@ Why: coupon codes are the main remaining checkout feature, and discounts must be
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** COUP-01/02, IMG-01/02, PROD-FIX-08, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** COUP-02, IMG-01/02, PROD-FIX-08, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
