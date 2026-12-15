@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 287 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 307 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 245 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -902,7 +902,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** REV-01.
 - **Acceptance criteria:** aggregates update on create/delete; only one review per user/product.
 - **Testing:** aggregation tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — added public `GET /api/products/:id/reviews` (newest first, reviewer name only), authenticated `POST` (creates, or updates the caller's existing review; trims/blanks empty comments) and `DELETE` (caller's own review only), all scoped to published products; `review.service.js` recomputes `product.rating`/`numReviews` to one decimal after every write; 20 integration tests cover auth, validation, draft/unknown products, duplicate handling, trimming, listing order, ownership, and aggregate resets; backend now at 307 tests; commit `78fb970`.
 
 ### REV-03 — Add review UI
 - **Priority:** P2
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**REV-02 — Add review routes and rating aggregation.**
+**REV-03 — Add the review UI.**
 
-Why: the model exists but customers cannot submit or read reviews, and `product.rating`/`numReviews` never change.
+Why: the review API is complete but the product page still cannot show reviews or let signed-in customers write one.
 
-**Definition of done:** authenticated `POST /api/products/:id/reviews` upserts only the caller's review, public `GET /api/products/:id/reviews` lists reviews newest first with reviewer names, and product `rating`/`numReviews` are recomputed after create/update/delete; integration tests cover one-review-per-user, invalid ratings, and aggregate correctness.
+**Definition of done:** product details load reviews through a TanStack Query hook, show the current rating/count and a newest-first list with empty/error states, and show a validated star/comment form to signed-in customers (guests see a login prompt); submitting refreshes both the list and product summary, with component and hook tests.
 
 ---
 
@@ -1073,4 +1073,4 @@ Why: the model exists but customers cannot submit or read reviews, and `product.
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** REV-02..03, PROD-FIX-08, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** REV-03, PROD-FIX-08, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.

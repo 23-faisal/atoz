@@ -144,9 +144,12 @@ All routes are prefixed with `/api`.
 | POST   | `/api/products/create-product` | Admin  | Create a product               |
 | PUT    | `/api/products/edit-product/:id` | Admin | Update a product              |
 | DELETE | `/api/products/delete-product/:id` | Admin | Delete a product            |
+| GET    | `/api/products/:id/reviews`    | Public | List a product's reviews       |
+| POST   | `/api/products/:id/reviews`    | Auth   | Create or update your review   |
+| DELETE | `/api/products/:id/reviews`    | Auth   | Delete your review             |
 
-Authentication accepts an `Authorization: Bearer <token>` header. Cookie-based
-auth is planned.
+Authentication accepts either the `httpOnly` session cookie set at login or
+an `Authorization: Bearer <token>` header.
 
 ## Testing
 
@@ -170,6 +173,6 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 
 ## Known limitations
 
-- Some dependencies have open security advisories; upgrades are tracked in
-  `TASKS.md` (`SEC-03`).
 - Production deployment configuration (`DEPLOY-01`) is not in place yet.
+- Reviews, wishlists, coupons, image uploads, and inventory rules are still in
+  progress (see `TASKS.md`).
