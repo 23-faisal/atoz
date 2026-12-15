@@ -24,12 +24,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (268 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (229 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
+| Automated tests | **Backend:** Vitest + Supertest (271 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (229 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 7 (Admin APIs/UI). Admin user management, product listing/editing/deletion, and create-user are done; dashboard metrics (`ADMIN-BE-04`/`ADMIN-FE-04`) remain. CI, security middleware, and dependency upgrades are complete; coverage enforcement is next.
+**Current phase:** Phase 7 (Admin APIs/UI). Admin user management, product listing/editing/deletion, and create-user are done; dashboard metrics (`ADMIN-BE-04`/`ADMIN-FE-04`) are next. CI, security, dependency upgrades, and coverage enforcement are complete.
 
 ---
 
@@ -480,7 +480,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 94% | Auth, product, cart, checkout, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 78% | Auth, product, cart, checkout, payments, order history, and admin order/user flows reach the backend |
-| Testing / CI / docs | 80% | 497 automated tests (268 backend + 229 frontend); GitHub Actions CI runs lint, tests, and build |
+| Testing / CI / docs | 83% | 500 automated tests (271 backend + 229 frontend); CI runs lint, coverage thresholds, tests, and build |
 | **Overall project** | **~50%** | Storefront discovery + auth connected end to end; commerce domains pending |
 
 ### Milestone tracker
@@ -504,10 +504,10 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Add backend coverage enforcement**: `TEST-01` (coverage script/report, >=70% target, CI integration).
+1. **Add dashboard metrics**: `ADMIN-BE-04` (revenue/order/product/user counts and recent orders), then wire `ADMIN-FE-04`.
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
-4. Remaining P1 work (`PROD-FIX-08`) and the admin dashboard can land alongside the above.
+4. Remaining P1 work (`PROD-FIX-08`) can land alongside the admin dashboard.
 
 ---
 

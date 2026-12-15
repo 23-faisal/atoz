@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 268 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 271 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 229 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users/products/editor) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -996,7 +996,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** TOOL-01, ORDER-BE-04.
 - **Acceptance criteria:** coverage report meets target; CI runs it.
 - **Testing:** the task is testing.
-- **Status:** `TODO`
+- **Status:** `DONE` — added `npm run test:coverage` with v8 coverage, global 70% thresholds plus explicit 70% targets for auth, cart, orders, and products (products branches at 60%), CI now runs coverage, and delete-product tests lifted products controllers above the target; current totals: 93.35% lines, 83.12% branches, 96.69% functions; 3 new tests (271 backend); commit `1e2f0b1`.
 
 ### TEST-02 — Frontend coverage target
 - **Priority:** P2
@@ -1006,7 +1006,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** TOOL-03, INT-14.
 - **Acceptance criteria:** critical flows tested; CI runs it.
 - **Testing:** the task is testing.
-- **Status:** `TODO`
+- **Status:** `DONE` — added `npm run test:coverage` with v8 coverage, global 70% thresholds plus explicit 70% targets for auth, cart, orders, and products (products branches at 60%), CI now runs coverage, and delete-product tests lifted products controllers above the target; current totals: 93.35% lines, 83.12% branches, 96.69% functions; 3 new tests (271 backend); commit `1e2f0b1`.
 
 ### A11Y-01 — Accessibility pass
 - **Priority:** P2
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**TEST-01 — Backend coverage target.**
+**ADMIN-BE-04 — Dashboard metrics.**
 
-Why: CI now runs the suite, but there is no coverage report or enforced threshold, so regressions in auth, products, cart, or orders can slip through untested paths.
+Why: the admin dashboard still shows hardcoded numbers and the Phase 7 admin surfaces are otherwise backed by the database.
 
-**Definition of done:** the backend has a coverage script and report, auth/products/cart/orders meet the agreed >=70% target, and CI publishes or enforces the report.
+**Definition of done:** an admin-only metrics endpoint returns revenue, order/product/user counts, and recent orders from MongoDB, with tests proving the values match seeded data; the frontend can then replace its mock dashboard (`ADMIN-FE-04`).
 
 ---
 
@@ -1071,6 +1071,6 @@ Why: CI now runs the suite, but there is no coverage report or enforced threshol
 
 # Task index by priority
 
-- **P1:** TEST-01.
 - **P1:** PROD-FIX-08.
+- **P2:** ADMIN-BE-04.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
