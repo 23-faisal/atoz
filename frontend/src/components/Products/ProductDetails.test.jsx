@@ -6,12 +6,22 @@ vi.mock("@/hooks/useProducts", () => ({
   useProduct: vi.fn(),
   useSimilarProducts: vi.fn(),
 }));
+vi.mock("@/hooks/useReviews", () => ({
+  useProductReviews: vi.fn(),
+  useSaveReview: vi.fn(),
+  useDeleteReview: vi.fn(),
+}));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
 import ProductDetails from "@/components/Products/ProductDetails";
 import { useProduct, useSimilarProducts } from "@/hooks/useProducts";
+import {
+  useDeleteReview,
+  useProductReviews,
+  useSaveReview,
+} from "@/hooks/useReviews";
 import useCartStore from "@/store/cartStore";
 import { toast } from "sonner";
 
@@ -53,6 +63,15 @@ beforeEach(() => {
   vi.clearAllMocks();
   useProduct.mockReturnValue(productState());
   useSimilarProducts.mockReturnValue({ data: [] });
+  useProductReviews.mockReturnValue({
+    data: [],
+    isPending: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  });
+  useSaveReview.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
+  useDeleteReview.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
   useCartStore.setState({
     addItem: vi.fn().mockResolvedValue({ products: [], totalPrice: 0 }),
   });

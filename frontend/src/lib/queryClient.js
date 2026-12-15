@@ -62,9 +62,11 @@ export const queryKeys = {
     profile: ["auth", "profile"],
   },
   products: {
+    listsRoot: ["products", "list"],
     all: (filters = {}) => ["products", "list", filters],
     detail: (productId) => ["products", "detail", productId],
     similar: (productId) => ["products", "similar", productId],
+    reviews: (productId) => ["products", "reviews", productId],
     bestSellers: ["products", "best-sellers"],
     newArrivals: ["products", "new-arrivals"],
   },

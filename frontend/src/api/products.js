@@ -16,3 +16,12 @@ export const getSingleProduct = (productId) =>
 
 export const getSimilarProducts = (productId) =>
   api.get(`/products/similar-product/${productId}`);
+
+export const getProductReviews = (productId) =>
+  api.get(`/products/${productId}/reviews`);
+
+export const saveProductReview = (productId, review) =>
+  api.post(`/products/${productId}/reviews`, review);
+
+export const deleteProductReview = (productId) =>
+  api.delete(`/products/${productId}/reviews`);

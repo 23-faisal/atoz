@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
 import ProductGrid from "./ProductGrid";
+import ProductReviews from "../Reviews/ProductReviews";
 import Loader from "@/components/Common/Loader";
 import ErrorState from "@/components/Common/ErrorState";
 import EmptyState from "@/components/Common/EmptyState";
@@ -283,6 +284,12 @@ const ProductDetails = () => {
           </div>
         </div>
       </div>
+
+      <ProductReviews
+        productId={product._id}
+        rating={product.rating}
+        numReviews={product.numReviews}
+      />
 
       {/* You may also like section */}
       {similarSection("You may also like")}
