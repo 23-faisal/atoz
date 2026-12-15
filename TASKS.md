@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs/UI) in progress — `ADMIN-BE-01`..`03`/`06` and `ADMIN-FE-01`/`02` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs/UI) in progress — `ADMIN-BE-01`..`03`/`06` and `ADMIN-FE-01`..`03` done.
 
 ## Status legend
 
@@ -21,9 +21,9 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 249 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 253 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 219 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users/products) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 229 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users/products/editor) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -868,7 +868,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ADMIN-FE-02.
 - **Acceptance criteria:** loads/saves real product; invalid input shows field errors.
 - **Testing:** test load, save, validation.
-- **Status:** `TODO`
+- **Status:** `DONE` — the page loads `GET /api/admin/products/:id` (admins can edit drafts), pre-fills every field, validates numbers/arrays/image URLs, saves through `PUT /api/products/edit-product/:id`, shows field-level errors, and handles loading/not-found/API-error states; 7 component tests plus 3 hook tests and 4 new admin-product API tests; commit `e62ca64`.
 
 ### ADMIN-FE-04 — Connect admin dashboard
 - **Priority:** P2
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ADMIN-FE-03 — Connect edit product.**
+**ADMIN-BE-05 — Create a user from the admin UI.**
 
-Why: the admin product table is real, but the edit page still loads mock data, so admins cannot change a product.
+Why: user management is fully wired except for adding accounts; the page had to drop its fake "Add user" form because no backend endpoint exists.
 
-**Definition of done:** the page loads `GET /api/products/:id`, pre-fills the form with real values, validates arrays/numbers, saves through `PUT /api/products/edit-product/:id`, shows field-level errors, and handles loading/not-found/error states; component tests cover load, save, and validation.
+**Definition of done:** an admin-only `POST /api/admin/users` validates name/email/password/role, hashes the password, returns only public fields, maps duplicate emails to 409, and is covered by role, validation, duplicate-email, and serialization tests.
 
 ---
 
@@ -1071,6 +1071,6 @@ Why: the admin product table is real, but the edit page still loads mock data, s
 
 # Task index by priority
 
-- **P1:** ADMIN-FE-03.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-08, ADMIN-BE-05, TEST-01.
+- **P1:** ADMIN-BE-05.
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-08, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
