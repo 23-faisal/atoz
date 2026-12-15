@@ -73,6 +73,9 @@ export const queryKeys = {
   cart: {
     root: ["cart"],
   },
+  wishlist: {
+    root: ["wishlist"],
+  },
   orders: {
     all: ["orders"],
     adminAll: ["orders", "admin", "all"],

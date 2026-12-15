@@ -10,6 +10,7 @@ import CollectionPage from "./pages/CollectionPage";
 import ProductDetails from "./components/Products/ProductDetails";
 import CheckOutPage from "./pages/CheckOutPage";
 import OrderConfirmationPage from "./pages/OrderConfirmationPage";
+import WishlistPage from "./pages/WishlistPage";
 import AdminLayout from "./components/Admin/AdminLayout";
 import AdminHomePage from "./pages/AdminHomePage";
 import AdminUserManagement from "./pages/AdminUserManagement";
@@ -32,6 +33,7 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="profile" element={<ProfilePage />} />
               <Route path="checkout" element={<CheckOutPage />} />
+              <Route path="wishlist" element={<WishlistPage />} />
               <Route
                 path="orders/:orderId/confirmation"
                 element={<OrderConfirmationPage />}

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "../ui/button";
 import ProductGrid from "./ProductGrid";
 import ProductReviews from "../Reviews/ProductReviews";
+import WishlistButton from "../Wishlist/WishlistButton";
 import Loader from "@/components/Common/Loader";
 import ErrorState from "@/components/Common/ErrorState";
 import EmptyState from "@/components/Common/EmptyState";
@@ -265,6 +266,8 @@ const ProductDetails = () => {
           >
             {isButtonDisable ? "Adding..." : "Add to Cart"}
           </Button>
+
+          <WishlistButton productId={product._id} className="mb-4 w-full" />
 
           {/* Product Characteristics */}
           <div className="mt-10 text-slate-700">

@@ -111,6 +111,15 @@ const Navbar = () => {
             <CgProfile className="w-6 h-6 " />
           </Link>
 
+          {user && (
+            <Link
+              to="/wishlist"
+              className="text-slate-700 hover:text-black text-sm font-medium uppercase"
+            >
+              Wishlist
+            </Link>
+          )}
+
           {user ? (
             <button
               type="button"
@@ -235,6 +244,13 @@ const Navbar = () => {
                   className="uppercase block text-slate-700 "
                 >
                   profile
+                </Link>
+                <Link
+                  onClick={mobileNavbarToggle}
+                  to="/wishlist"
+                  className="uppercase block text-slate-700 "
+                >
+                  wishlist
                 </Link>
                 <button
                   type="button"
