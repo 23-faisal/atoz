@@ -1,7 +1,18 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { logoutMock } = vi.hoisted(() => ({ logoutMock: vi.fn() }));
+
+vi.mock("@/store/authStore", () => ({
+  default: (selector) => selector({ logout: logoutMock }),
+}));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+
 import AdminSidebar from "@/components/Admin/AdminSidebar";
+import { toast } from "sonner";
 
 const renderSidebar = (entry = "/admin/users") =>
   render(
@@ -9,6 +20,21 @@ const renderSidebar = (entry = "/admin/users") =>
       <AdminSidebar />
     </MemoryRouter>
   );
+
+const renderWithLoginRoute = (entry = "/admin/users") =>
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <Routes>
+        <Route path="/admin/*" element={<AdminSidebar />} />
+        <Route path="/login" element={<p>Login page</p>} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  logoutMock.mockResolvedValue();
+});
 
 describe("AdminSidebar", () => {
   it("highlights the active section", () => {
@@ -42,5 +68,28 @@ describe("AdminSidebar", () => {
     expect(screen.getByRole("link", { name: /products/i })).toHaveClass(
       "text-gray-300"
     );
+  });
+
+  it("logs out through the store and redirects to login", async () => {
+    renderWithLoginRoute();
+
+    fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+
+    await waitFor(() => expect(logoutMock).toHaveBeenCalledTimes(1));
+    expect(toast.success).toHaveBeenCalledWith("Logged out successfully");
+    expect(await screen.findByText("Login page")).toBeInTheDocument();
+  });
+
+  it("keeps the admin signed in and explains a failed logout", async () => {
+    logoutMock.mockRejectedValue(new Error("Network request failed"));
+    renderWithLoginRoute();
+
+    fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Network request failed"
+    );
+    expect(screen.queryByText("Login page")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Logout" })).toBeEnabled();
   });
 });

@@ -5,8 +5,11 @@ import {
   FaStore,
   FaUser,
 } from "react-icons/fa";
+import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { Button } from "../ui/button";
+import useAuthStore from "@/store/authStore";
 
 // `NavLink` expects a function here; stringifying the function broke the
 // active-item highlight.
@@ -19,8 +22,23 @@ const navLinkClass = ({ isActive }) =>
 
 const AdminSidebar = () => {
   const navigate = useNavigate();
-  const handleLogout = () => {
-    navigate("/login");
+  const logout = useAuthStore((state) => state.logout);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleLogout = async () => {
+    setError("");
+    setLoggingOut(true);
+
+    try {
+      await logout();
+      toast.success("Logged out successfully");
+      navigate("/login", { replace: true });
+    } catch (logoutError) {
+      setError(logoutError?.message || "Unable to log out. Please try again.");
+    } finally {
+      setLoggingOut(false);
+    }
   };
   return (
     <div className="p-6 ">
@@ -52,13 +70,20 @@ const AdminSidebar = () => {
           <span className="ml-4 text-xl ">Shop</span>
         </NavLink>
 
+        {error && (
+          <p role="alert" className="text-sm text-red-300">
+            {error}
+          </p>
+        )}
+
         <Button
           onClick={handleLogout}
           variant="destructive"
           className="text-lg mt-4 "
+          disabled={loggingOut}
         >
           <FaSignOutAlt />
-          <span>Logout</span>
+          <span>{loggingOut ? "Logging out…" : "Logout"}</span>
         </Button>
       </nav>
 
