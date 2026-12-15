@@ -996,7 +996,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** TOOL-01, ORDER-BE-04.
 - **Acceptance criteria:** coverage report meets target; CI runs it.
 - **Testing:** the task is testing.
-- **Status:** `DONE` — added `npm run test:coverage` with v8 coverage, global 70% thresholds plus explicit 70% targets for auth, cart, orders, and products (products branches at 60%), CI now runs coverage, and delete-product tests lifted products controllers above the target; current totals: 93.35% lines, 83.12% branches, 96.69% functions; 3 new tests (271 backend); commit `1e2f0b1`.
+- **Status:** `DONE` — added `npm run test:coverage` with v8 coverage, global 70% thresholds plus explicit 70% targets for auth, cart, orders, and products (products branches at 60%), CI now runs coverage, and delete-product tests lifted products controllers above the target; current totals: 93.35% lines, 83.12% branches, 96.69% functions; 3 new tests (271 backend); commit `650b668`.
 
 ### TEST-02 — Frontend coverage target
 - **Priority:** P2
@@ -1006,7 +1006,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** TOOL-03, INT-14.
 - **Acceptance criteria:** critical flows tested; CI runs it.
 - **Testing:** the task is testing.
-- **Status:** `DONE` — added `npm run test:coverage` with v8 coverage, global 70% thresholds plus explicit 70% targets for auth, cart, orders, and products (products branches at 60%), CI now runs coverage, and delete-product tests lifted products controllers above the target; current totals: 93.35% lines, 83.12% branches, 96.69% functions; 3 new tests (271 backend); commit `1e2f0b1`.
+- **Status:** `DONE` — added `npm run test:coverage` with v8 coverage, global 70% thresholds plus explicit 70% targets for auth, cart, orders, and products (products branches at 60%), CI now runs coverage, and delete-product tests lifted products controllers above the target; current totals: 93.35% lines, 83.12% branches, 96.69% functions; 3 new tests (271 backend); commit `650b668`.
 
 ### A11Y-01 — Accessibility pass
 - **Priority:** P2
