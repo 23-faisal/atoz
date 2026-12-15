@@ -5,6 +5,7 @@ import listUsers from "../controllers/admin/listUsers.controller.js";
 import updateUserRole from "../controllers/admin/updateUserRole.controller.js";
 import deleteUser from "../controllers/admin/deleteUser.controller.js";
 import listProducts from "../controllers/admin/listProducts.controller.js";
+import getProduct from "../controllers/admin/getProduct.controller.js";
 
 const adminRouter = Router();
 
@@ -27,5 +28,10 @@ adminRouter.delete("/users/:id", authMiddleware, isAdmin, deleteUser);
 // @desc list every product, including drafts (admin only)
 
 adminRouter.get("/products", authMiddleware, isAdmin, listProducts);
+
+// @api/admin/products/:id
+// @desc get one product, including drafts (admin only)
+
+adminRouter.get("/products/:id", authMiddleware, isAdmin, getProduct);
 
 export default adminRouter;

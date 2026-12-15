@@ -222,3 +222,47 @@ describe("GET /api/admin/products", () => {
     expect(response.body.message).toBe("Validation failed");
   });
 });
+
+describe("GET /api/admin/products/:id", () => {
+  const getProduct = (id, token = adminToken) => {
+    const agent = request(app).get(`/api/admin/products/${id}`);
+    return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
+  };
+
+  it("requires authentication", async () => {
+    const product = await Product.findOne({ sku: "ADMIN-SHIRT-1" });
+
+    const response = await getProduct(product._id, null);
+
+    expect(response.status).toBe(401);
+  });
+
+  it("forbids non-admins", async () => {
+    const product = await Product.findOne({ sku: "ADMIN-SHIRT-1" });
+
+    const response = await getProduct(product._id, customerToken);
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toMatch(/Forbidden/);
+  });
+
+  it("returns a draft so it can be edited", async () => {
+    const product = await Product.findOne({ sku: "ADMIN-DRAFT-1" });
+
+    const response = await getProduct(product._id);
+
+    expect(response.status).toBe(200);
+    expect(response.body.product.sku).toBe("ADMIN-DRAFT-1");
+    expect(response.body.product.isPublished).toBe(false);
+  });
+
+  it("returns 404 for an unknown or invalid id", async () => {
+    const unknown = await getProduct(new mongoose.Types.ObjectId());
+    const invalid = await getProduct("not-an-id");
+
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.message).toBe("Product not found");
+    expect(invalid.status).toBe(404);
+    expect(invalid.body.message).toBe("Product not found");
+  });
+});

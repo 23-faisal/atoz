@@ -19,5 +19,11 @@ export const deleteAdminUser = (userId) =>
 export const getAdminProducts = (query = {}) =>
   api.get("/admin/products", { query });
 
+export const getAdminProduct = (productId) =>
+  api.get(`/admin/products/${productId}`);
+
+export const updateAdminProduct = (productId, product) =>
+  api.put(`/products/edit-product/${productId}`, product);
+
 export const deleteAdminProduct = (productId) =>
   api.delete(`/products/delete-product/${productId}`);

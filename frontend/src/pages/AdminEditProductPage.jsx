@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -6,219 +8,506 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import ErrorState from "@/components/Common/ErrorState";
+import Loader from "@/components/Common/Loader";
+import {
+  useAdminProduct,
+  useUpdateProduct,
+} from "@/hooks/useAdminProduct";
 
-// Zod schema for validation
+const toNumber = (value) => {
+  if (
+    value === "" ||
+    value === null ||
+    value === undefined ||
+    (typeof value === "number" && Number.isNaN(value))
+  ) {
+    return undefined;
+  }
+
+  return value;
+};
+
+const parseList = (value) =>
+  String(value ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+const parseImageLines = (value) =>
+  String(value ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [url, ...altParts] = line.split("|");
+      const altText = altParts.join("|").trim();
+
+      return {
+        url: url.trim(),
+        ...(altText ? { altText } : {}),
+      };
+    });
+
+const listField = (label) =>
+  z
+    .string()
+    .superRefine((value, ctx) => {
+      if (parseList(value).length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `At least one ${label} is required`,
+        });
+      }
+    })
+    .transform(parseList);
+
+const imagesField = z
+  .string()
+  .superRefine((value, ctx) => {
+    const images = parseImageLines(value);
+
+    if (images.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "At least one image is required",
+      });
+      return;
+    }
+
+    if (
+      images.some(
+        (image) => !z.string().url().safeParse(image.url).success
+      )
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Each image line needs a valid URL",
+      });
+    }
+  })
+  .transform(parseImageLines);
+
 const productSchema = z.object({
-  _id: z.string(), // Assuming _id is a string (common in MongoDB)
-  name: z.string().min(1, "Product name is required"),
-  description: z.string().min(1, "Description is required"),
-  price: z
-    .number({ invalid_type_error: "Price must be a number" })
-    .positive("Price must be greater than 0"),
-  discountPrice: z
-    .number({ invalid_type_error: "Discount price must be a number" })
-    .positive("Discount price must be greater than 0")
-    .optional(), // Discount price is optional
-  countInStock: z
-    .number({ invalid_type_error: "Stock must be a number" })
-    .nonnegative("Stock must be 0 or more"),
-  sku: z.string().min(1, "SKU is required"),
-  category: z.string().min(1, "Category is required"),
-  brand: z.string().min(1, "Brand is required"),
-  sizes: z.array(z.string()).min(1, "At least one size is required"),
-  colors: z.array(z.string()).min(1, "At least one color is required"),
-  collections: z.string().optional(),
-  material: z.string().optional(),
-  gender: z.enum(["Men", "Women"]).optional(),
-  images: z
-    .array(
-      z.object({
-        url: z.string().url("Invalid URL format"),
-        altText: z.string().optional(),
+  name: z.string().trim().min(1, "Product name is required"),
+  description: z.string().trim().min(1, "Description is required"),
+  price: z.preprocess(
+    toNumber,
+    z
+      .number({
+        required_error: "Price is required",
+        invalid_type_error: "Price must be a number",
       })
-    )
-    .min(1, "At least one image is required"),
-  rating: z
-    .number({ invalid_type_error: "Rating must be a number" })
-    .min(0, "Rating cannot be negative")
-    .max(5, "Rating cannot be more than 5")
-    .optional(),
-  numReviews: z
-    .number({ invalid_type_error: "Number of reviews must be a number" })
-    .nonnegative("Number of reviews cannot be negative")
-    .int("Number of reviews must be an integer")
-    .optional(),
+      .positive("Price must be greater than 0")
+  ),
+  discountPrice: z.preprocess(
+    toNumber,
+    z
+      .number({ invalid_type_error: "Discount price must be a number" })
+      .positive("Discount price must be greater than 0")
+      .optional()
+  ),
+  countInStock: z.preprocess(
+    toNumber,
+    z
+      .number({
+        required_error: "Stock is required",
+        invalid_type_error: "Stock must be a number",
+      })
+      .int("Stock must be a whole number")
+      .min(0, "Stock cannot be negative")
+  ),
+  sku: z.string().trim().min(1, "SKU is required"),
+  category: z.string().trim().min(1, "Category is required"),
+  brand: z.string().trim().optional(),
+  collections: z.string().trim().min(1, "Collection is required"),
+  material: z.string().trim().optional(),
+  gender: z.preprocess(
+    (value) => (value === "" || value === null ? undefined : value),
+    z.enum(["Men", "Women", "Unisex"]).optional()
+  ),
+  sizes: listField("size"),
+  colors: listField("color"),
+  images: imagesField,
+  isPublished: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+});
+
+const EMPTY_FORM = {
+  name: "",
+  description: "",
+  price: "",
+  discountPrice: "",
+  countInStock: "",
+  sku: "",
+  category: "",
+  brand: "",
+  collections: "",
+  material: "",
+  gender: "",
+  sizes: "",
+  colors: "",
+  images: "",
+  isPublished: false,
+  isFeatured: false,
+};
+
+const productToFormValues = (product) => ({
+  ...EMPTY_FORM,
+  name: product.name ?? "",
+  description: product.description ?? "",
+  price: product.price ?? "",
+  discountPrice: product.discountPrice ?? "",
+  countInStock: product.countInStock ?? "",
+  sku: product.sku ?? "",
+  category: product.category ?? "",
+  brand: product.brand ?? "",
+  collections: product.collections ?? "",
+  material: product.material ?? "",
+  gender: product.gender ?? "",
+  sizes: Array.isArray(product.sizes) ? product.sizes.join(", ") : "",
+  colors: Array.isArray(product.colors) ? product.colors.join(", ") : "",
+  images: Array.isArray(product.images)
+    ? product.images
+        .map((image) =>
+          image.altText ? `${image.url} | ${image.altText}` : image.url
+        )
+        .join("\n")
+    : "",
+  isPublished: Boolean(product.isPublished),
+  isFeatured: Boolean(product.isFeatured),
 });
 
 const AdminEditProductPage = () => {
-  const defaultProduct = {
-    _id: "product1",
-    name: "Classic Oxford Button-Down Shirt",
-    description:
-      "This classic Oxford shirt is tailored for a polished yet casual look. Crafted from high-quality cotton, it features a button-down collar and a comfortable, slightly relaxed fit. Perfect for both formal and casual occasions, it comes with long sleeves, a button placket, and a yoke at the back. The shirt is finished with a gently rounded hem and adjustable button cuffs.",
-    price: 39.99,
-    discountPrice: 34.99,
-    countInStock: 20,
-    sku: "OX-SH-001",
-    category: "Top Wear",
-    brand: "Urban Threads",
-    sizes: ["S", "M", "L", "XL"],
-    colors: ["Red", "Blue", "Green"],
-    collections: "Business Casual",
-    material: "Cotton",
-    gender: "Men",
-    images: [
-      {
-        url: "https://picsum.photos/500/500?random=39",
-        altText: "Classic Oxford Button-Down Shirt Front View",
-      },
-      {
-        url: "https://picsum.photos/500/500?random=40",
-        altText: "Classic Oxford Button-Down Shirt Back View",
-      },
-    ],
-    rating: 4.5,
-    numReviews: 12,
-  };
+  const { productId } = useParams();
+  const {
+    data: product,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useAdminProduct(productId);
+  const { mutateAsync: updateProduct, isPending: isSaving } =
+    useUpdateProduct();
+
   const {
     register,
     handleSubmit,
-    formState: { errors },
     reset,
+    watch,
+    formState: { errors },
   } = useForm({
     resolver: zodResolver(productSchema),
-    defaultValues: defaultProduct,
+    defaultValues: EMPTY_FORM,
   });
 
-  const onSubmit = (data) => {
-   console.log(data);
-   
-    toast.success("Product updated successfully!");
-    reset();
+  useEffect(() => {
+    if (product) {
+      reset(productToFormValues(product));
+    }
+  }, [product, reset]);
+
+  const onSubmit = async (data) => {
+    try {
+      const result = await updateProduct({
+        productId,
+        product: {
+          name: data.name,
+          description: data.description,
+          price: data.price,
+          discountPrice: data.discountPrice,
+          countInStock: data.countInStock,
+          sku: data.sku,
+          category: data.category,
+          brand: data.brand,
+          collections: data.collections,
+          material: data.material,
+          gender: data.gender,
+          sizes: data.sizes,
+          colors: data.colors,
+          images: data.images,
+          isPublished: Boolean(data.isPublished),
+          isFeatured: Boolean(data.isFeatured),
+        },
+      });
+
+      toast.success("Product updated successfully");
+
+      if (result?.product) {
+        reset(productToFormValues(result.product));
+      }
+    } catch (err) {
+      toast.error(err?.message || "Could not update the product");
+    }
   };
 
+  const imageLines = parseImageLines(watch("images"));
+
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 shadow-md rounded">
-      <h1 className="text-2xl md:text-3xl font-bold mb-6">Edit Product</h1>
+    <div className="mx-auto max-w-3xl p-4 shadow-md rounded md:p-6">
+      <div className="mb-6">
+        <Link
+          to="/admin/products"
+          className="text-sm text-slate-600 hover:underline"
+        >
+          ← Back to products
+        </Link>
+        <h1 className="mt-2 text-2xl font-bold md:text-3xl">Edit Product</h1>
+      </div>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
-        {/* Product name */}
-        <div className="mb-4">
-          <Label>Product Name</Label>
-          <Input type="text" placeholder="Product Name" {...register("name")} />
-          {errors.name && (
-            <p className="text-sm text-red-500">{errors.name.message}</p>
-          )}
-        </div>
+      {isPending && <Loader message="Loading product…" />}
 
-        {/* Description */}
-        <div className="mb-4">
-          <Label>Description</Label>
-          <Textarea
-            rows={4}
-            placeholder="Product description"
-            {...register("description")}
-          />
-          {errors.description && (
-            <p className="text-sm text-red-500">{errors.description.message}</p>
-          )}
-        </div>
+      {isError && (
+        <ErrorState
+          message={error?.message || "Could not load the product"}
+          onRetry={refetch}
+        />
+      )}
 
-        {/* Price */}
-        <div className="mb-4">
-          <Label>Price</Label>
-          <Input
-            type="number"
-            step="0.01"
-            placeholder="Price"
-            {...register("price", { valueAsNumber: true })}
-          />
-          {errors.price && (
-            <p className="text-sm text-red-500">{errors.price.message}</p>
-          )}
-        </div>
+      {!isPending && !isError && !product && (
+        <ErrorState
+          message="Product not found"
+          onRetry={refetch}
+          retryLabel="Reload"
+        />
+      )}
 
-        {/* Stock */}
-        <div className="mb-4">
-          <Label>Stock</Label>
-          <Input
-            type="number"
-            placeholder="Stock"
-            {...register("countInStock", { valueAsNumber: true })}
-          />
-          {errors.countInStock && (
-            <p className="text-sm text-red-500">
-              {errors.countInStock.message}
-            </p>
-          )}
-        </div>
-
-        {/* SKU */}
-        <div className="mb-4">
-          <Label>SKU</Label>
-          <Input type="text" placeholder="SKU" {...register("sku")} />
-          {errors.sku && (
-            <p className="text-sm text-red-500">{errors.sku.message}</p>
-          )}
-        </div>
-
-        {/* Sizes */}
-        <div className="mb-4">
-          <Label>Sizes (comma-separated)</Label>
-          <Input
-            type="text"
-            placeholder="e.g. S, M, L"
-            {...register("sizes")}
-          />
-          {errors.sizes && (
-            <p className="text-sm text-red-500">{errors.sizes.message}</p>
-          )}
-        </div>
-
-        {/* Colors */}
-        <div className="mb-4">
-          <Label>Colors (comma-separated)</Label>
-          <Input
-            type="text"
-            placeholder="e.g. Red, Blue, Green"
-            {...register("colors")}
-          />
-          {errors.colors && (
-            <p className="text-sm text-red-500">{errors.colors.message}</p>
-          )}
-        </div>
-
-        {/* Images */}
-        <div className="mb-4">
-          <Label>Images (Max 6)</Label>
-          <Input
-            type="file"
-            accept="image/*"
-            multiple
-            {...register("images")}
-          />
-          {errors.images && (
-            <p className="text-sm text-red-500">{errors.images.message}</p>
-          )}
-
-          <div className="mt-2 flex flex-wrap gap-2">
-            {/* show image here */}
-
-            {defaultProduct.images.map((image, index) => (
-              <img
-                key={index}
-                src={image.url}
-                alt={image.altText || "Product Image"}
-                className="h-20 w-20 object-cover rounded"
-              />
-            ))}
+      {!isPending && !isError && product && (
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <div className="mb-4">
+            <Label htmlFor="product-name">Product Name</Label>
+            <Input
+              id="product-name"
+              type="text"
+              placeholder="Product Name"
+              {...register("name")}
+            />
+            {errors.name && (
+              <p className="text-sm text-red-500">{errors.name.message}</p>
+            )}
           </div>
-        </div>
 
-        <Button type="submit" className="mt-4 w-full ">
-          Update Product
-        </Button>
-      </form>
+          <div className="mb-4">
+            <Label htmlFor="product-description">Description</Label>
+            <Textarea
+              id="product-description"
+              rows={4}
+              placeholder="Product description"
+              {...register("description")}
+            />
+            {errors.description && (
+              <p className="text-sm text-red-500">
+                {errors.description.message}
+              </p>
+            )}
+          </div>
+
+          <div className="mb-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="product-price">Price</Label>
+              <Input
+                id="product-price"
+                type="number"
+                step="0.01"
+                placeholder="Price"
+                {...register("price", { valueAsNumber: true })}
+              />
+              {errors.price && (
+                <p className="text-sm text-red-500">{errors.price.message}</p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="product-discount-price">Discount Price</Label>
+              <Input
+                id="product-discount-price"
+                type="number"
+                step="0.01"
+                placeholder="Optional"
+                {...register("discountPrice", { valueAsNumber: true })}
+              />
+              {errors.discountPrice && (
+                <p className="text-sm text-red-500">
+                  {errors.discountPrice.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="product-stock">Stock</Label>
+              <Input
+                id="product-stock"
+                type="number"
+                step="1"
+                placeholder="Stock"
+                {...register("countInStock", { valueAsNumber: true })}
+              />
+              {errors.countInStock && (
+                <p className="text-sm text-red-500">
+                  {errors.countInStock.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="product-sku">SKU</Label>
+              <Input
+                id="product-sku"
+                type="text"
+                placeholder="SKU"
+                {...register("sku")}
+              />
+              {errors.sku && (
+                <p className="text-sm text-red-500">{errors.sku.message}</p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="product-category">Category</Label>
+              <Input
+                id="product-category"
+                type="text"
+                placeholder="e.g. Shirts"
+                {...register("category")}
+              />
+              {errors.category && (
+                <p className="text-sm text-red-500">
+                  {errors.category.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="product-brand">Brand</Label>
+              <Input
+                id="product-brand"
+                type="text"
+                placeholder="Optional"
+                {...register("brand")}
+              />
+              {errors.brand && (
+                <p className="text-sm text-red-500">{errors.brand.message}</p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="product-collection">Collection</Label>
+              <Input
+                id="product-collection"
+                type="text"
+                placeholder="e.g. Summer"
+                {...register("collections")}
+              />
+              {errors.collections && (
+                <p className="text-sm text-red-500">
+                  {errors.collections.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="product-material">Material</Label>
+              <Input
+                id="product-material"
+                type="text"
+                placeholder="Optional"
+                {...register("material")}
+              />
+              {errors.material && (
+                <p className="text-sm text-red-500">
+                  {errors.material.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="product-gender">Gender</Label>
+              <select
+                id="product-gender"
+                className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                {...register("gender")}
+              >
+                <option value="">Not specified</option>
+                <option value="Men">Men</option>
+                <option value="Women">Women</option>
+                <option value="Unisex">Unisex</option>
+              </select>
+              {errors.gender && (
+                <p className="text-sm text-red-500">{errors.gender.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="mb-4">
+            <Label htmlFor="product-sizes">Sizes (comma-separated)</Label>
+            <Input
+              id="product-sizes"
+              type="text"
+              placeholder="e.g. S, M, L"
+              {...register("sizes")}
+            />
+            {errors.sizes && (
+              <p className="text-sm text-red-500">{errors.sizes.message}</p>
+            )}
+          </div>
+
+          <div className="mb-4">
+            <Label htmlFor="product-colors">Colors (comma-separated)</Label>
+            <Input
+              id="product-colors"
+              type="text"
+              placeholder="e.g. Red, Blue, Green"
+              {...register("colors")}
+            />
+            {errors.colors && (
+              <p className="text-sm text-red-500">{errors.colors.message}</p>
+            )}
+          </div>
+
+          <div className="mb-4">
+            <Label htmlFor="product-images">
+              Image URLs (one per line, optional alt text after |)
+            </Label>
+            <Textarea
+              id="product-images"
+              rows={4}
+              placeholder="https://example.com/image.jpg | Front view"
+              {...register("images")}
+            />
+            {errors.images && (
+              <p className="text-sm text-red-500">{errors.images.message}</p>
+            )}
+
+            {imageLines.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {imageLines.map((image, index) => (
+                  <img
+                    key={`${image.url}-${index}`}
+                    src={image.url}
+                    alt={image.altText || "Product Image"}
+                    className="h-20 w-20 rounded object-cover"
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="mb-6 flex flex-col gap-2">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" {...register("isPublished")} />
+              Published
+            </label>
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" {...register("isFeatured")} />
+              Featured
+            </label>
+          </div>
+
+          <Button type="submit" className="w-full" disabled={isSaving}>
+            {isSaving ? "Saving…" : "Update Product"}
+          </Button>
+        </form>
+      )}
     </div>
   );
 };

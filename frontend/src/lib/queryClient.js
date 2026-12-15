@@ -81,6 +81,7 @@ export const queryKeys = {
     users: (filters = {}) => ["admin", "users", filters],
     productsRoot: ["admin", "products"],
     products: (filters = {}) => ["admin", "products", filters],
+    product: (productId) => ["admin", "products", "detail", productId],
   },
 };
 
