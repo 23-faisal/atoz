@@ -174,5 +174,5 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 ## Known limitations
 
 - Production deployment configuration (`DEPLOY-01`) is not in place yet.
-- Reviews, wishlists, coupons, image uploads, and inventory rules are still in
-  progress (see `TASKS.md`).
+- Wishlists, coupons, image uploads, and inventory rules are still in progress
+  (see `TASKS.md`).

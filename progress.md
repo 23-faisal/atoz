@@ -24,12 +24,12 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | ~60% of the *product & auth* slice; 0% of cart/order/payment domains |
 | Frontend UI | ~85% of visual screens exist; ~0% wired to the API |
 | End-to-end flows | **None** work against real data |
-| Automated tests | **Backend:** Vitest + Supertest (307 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (245 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
+| Automated tests | **Backend:** Vitest + Supertest (307 tests: smoke, CORS, bootstrap, product reads/filters/published visibility/pagination, error mapping, auth transports, logout, auth validation, authorization codes, auth flow, in-memory MongoDB). **Frontend:** Vitest + Testing Library (261 tests: smoke, API client, query client/provider, auth store, session bootstrap, route guards, auth pages, profile, product API/queries, home/catalog/detail pages, filter/sort controls, search, shared data states, navigation links, admin sidebar, 404 route). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 warning). |
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 8 (Catalog Depth). Admin APIs/UI and the order confirmation flow are complete. CI, security, dependency upgrades, and coverage enforcement are done; reviews are complete on the backend (`REV-01`/`REV-02`); the review UI (`REV-03`), wishlist, coupons, images, and inventory rules remain.
+**Current phase:** Phase 8 (Catalog Depth). Admin APIs/UI and the order confirmation flow are complete. CI, security, dependency upgrades, and coverage enforcement are done; reviews are complete end to end (`REV-01`..`03`); wishlist, coupons, images, and inventory rules remain.
 
 ---
 
@@ -480,7 +480,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 94% | Auth, product, cart, checkout, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 78% | Auth, product, cart, checkout, payments, order history, and admin order/user flows reach the backend |
-| Testing / CI / docs | 83% | 552 automated tests (307 backend + 245 frontend); CI runs lint, coverage thresholds, tests, and build |
+| Testing / CI / docs | 83% | 568 automated tests (307 backend + 261 frontend); CI runs lint, coverage thresholds, tests, and build |
 | **Overall project** | **~50%** | Storefront discovery + auth connected end to end; commerce domains pending |
 
 ### Milestone tracker
@@ -504,7 +504,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Build the review UI**: `REV-03` (list/submit reviews on product details with loading, error, empty, and guest states).
+1. **Add wishlists**: `WISH-01` (per-user wishlist model and authenticated add/remove/list endpoints).
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
 4. Standardize the API response shape (`PROD-FIX-08`) before adding the review and wishlist endpoints.

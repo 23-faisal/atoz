@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 307 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 245 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 261 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**REV-03 — Add the review UI.**
+**WISH-01 — Add the wishlist API.**
 
-Why: the review API is complete but the product page still cannot show reviews or let signed-in customers write one.
+Why: there is no way for customers to save products for later, and the catalog depth work now has a working reviews pattern to build on.
 
-**Definition of done:** product details load reviews through a TanStack Query hook, show the current rating/count and a newest-first list with empty/error states, and show a validated star/comment form to signed-in customers (guests see a login prompt); submitting refreshes both the list and product summary, with component and hook tests.
+**Definition of done:** a per-user wishlist model prevents duplicate entries, authenticated endpoints add/remove/list wishlist products, and requests are scoped to the signed-in user with populated product summaries; integration tests cover isolation, duplicates, and unknown products.
 
 ---
 
@@ -1073,4 +1073,4 @@ Why: the review API is complete but the product page still cannot show reviews o
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** REV-03, PROD-FIX-08, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
+- **P2:** WISH-01/02, PROD-FIX-08, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
