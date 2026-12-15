@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import EmptyState from "@/components/Common/EmptyState";
 import ErrorState from "@/components/Common/ErrorState";
 import Loader from "@/components/Common/Loader";
@@ -85,7 +86,14 @@ const MyOrders = () => {
                     />
                   )}
                 </TableCell>
-                <TableCell className="font-medium">#{order._id}</TableCell>
+                <TableCell className="font-medium">
+                  <Link
+                    className="text-blue-700 underline"
+                    to={`/orders/${order._id}/confirmation`}
+                  >
+                    #{order._id}
+                  </Link>
+                </TableCell>
                 <TableCell className="font-medium">
                   {new Date(order.createdAt).toLocaleDateString()}
                 </TableCell>

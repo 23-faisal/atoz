@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/useOrders", () => ({
@@ -46,7 +47,11 @@ describe("MyOrders", () => {
   it("shows a loader while orders are loading", () => {
     useMyOrders.mockReturnValue(orderState({ isPending: true }));
 
-    render(<MyOrders />);
+    render(
+      <MemoryRouter>
+        <MyOrders />
+      </MemoryRouter>
+    );
 
     expect(screen.getByRole("status")).toHaveTextContent(
       "Loading your orders…"
@@ -63,7 +68,11 @@ describe("MyOrders", () => {
       })
     );
 
-    render(<MyOrders />);
+    render(
+      <MemoryRouter>
+        <MyOrders />
+      </MemoryRouter>
+    );
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Could not load your orders"
@@ -75,7 +84,11 @@ describe("MyOrders", () => {
   });
 
   it("shows an empty state when there are no orders", () => {
-    render(<MyOrders />);
+    render(
+      <MemoryRouter>
+        <MyOrders />
+      </MemoryRouter>
+    );
 
     expect(
       screen.getByText("You have not placed any orders yet.")
@@ -102,10 +115,20 @@ describe("MyOrders", () => {
       })
     );
 
-    render(<MyOrders />);
+    render(
+      <MemoryRouter>
+        <MyOrders />
+      </MemoryRouter>
+    );
 
-    expect(screen.getByText("#order-1")).toBeInTheDocument();
-    expect(screen.getByText("#order-2")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "#order-1" })).toHaveAttribute(
+      "href",
+      "/orders/order-1/confirmation"
+    );
+    expect(screen.getByRole("link", { name: "#order-2" })).toHaveAttribute(
+      "href",
+      "/orders/order-2/confirmation"
+    );
     expect(screen.getByText("Dhaka")).toBeInTheDocument();
     expect(screen.getByText("Chattogram")).toBeInTheDocument();
     expect(screen.getByText("$ 2,000")).toBeInTheDocument();

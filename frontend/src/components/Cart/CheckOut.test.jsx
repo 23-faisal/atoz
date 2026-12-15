@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/useOrders", () => ({
@@ -51,7 +51,16 @@ const renderCheckout = ({
 } = {}) =>
   render(
     <MemoryRouter initialEntries={initialEntries}>
-      <CheckOut redirectToGateway={redirect} />
+      <Routes>
+        <Route
+          path="/checkout"
+          element={<CheckOut redirectToGateway={redirect} />}
+        />
+        <Route
+          path="/orders/:orderId/confirmation"
+          element={<div>Order confirmation route</div>}
+        />
+      </Routes>
     </MemoryRouter>
   );
 
@@ -179,9 +188,11 @@ describe("CheckOut", () => {
     expect(toast.success).toHaveBeenCalledWith("Order placed successfully!");
     expect(fetchCart).toHaveBeenCalledTimes(1);
 
-    expect(await screen.findByText("Order placed")).toBeInTheDocument();
-    expect(screen.getByText("order-1")).toBeInTheDocument();
-    expect(screen.getByText("$ 2,500")).toBeInTheDocument();
+    // COD orders land on the confirmation route so the summary survives a
+    // refresh.
+    expect(
+      await screen.findByText("Order confirmation route")
+    ).toBeInTheDocument();
   });
 
   it("shows API errors and keeps the form filled in", async () => {
@@ -262,6 +273,10 @@ describe("CheckOut", () => {
     );
     expect(redirectToGateway).not.toHaveBeenCalled();
     expect(screen.getByText("Order placed")).toBeInTheDocument();
+    expect(screen.getByText("$ 2,500")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "View order details" })
+    ).toHaveAttribute("href", "/orders/order-1/confirmation");
 
     startPaymentSession.mockResolvedValue({
       payment: {

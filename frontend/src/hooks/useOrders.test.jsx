@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/api/orders", () => ({
   createOrder: vi.fn(),
   getMyOrders: vi.fn(),
+  getOrder: vi.fn(),
   getAllOrders: vi.fn(),
   updateOrderStatus: vi.fn(),
 }));
@@ -13,12 +14,14 @@ import {
   createOrder,
   getAllOrders,
   getMyOrders,
+  getOrder,
   updateOrderStatus,
 } from "@/api/orders";
 import {
   useAllOrders,
   useCreateOrder,
   useMyOrders,
+  useOrder,
   useUpdateOrderStatus,
 } from "@/hooks/useOrders";
 
@@ -60,6 +63,30 @@ describe("useMyOrders", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toEqual([]);
+  });
+});
+
+describe("useOrder", () => {
+  it("fetches a single order and unwraps it", async () => {
+    getOrder.mockResolvedValue({ order: { _id: "o1", totalPrice: 500 } });
+
+    const { result } = renderHook(() => useOrder("o1"), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(getOrder).toHaveBeenCalledWith("o1");
+    expect(result.current.data).toEqual({ _id: "o1", totalPrice: 500 });
+  });
+
+  it("does not request an order without an id", () => {
+    const { result } = renderHook(() => useOrder(undefined), {
+      wrapper: createWrapper(),
+    });
+
+    expect(getOrder).not.toHaveBeenCalled();
+    expect(result.current.fetchStatus).toBe("idle");
   });
 });
 

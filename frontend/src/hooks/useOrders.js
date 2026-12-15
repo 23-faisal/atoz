@@ -3,6 +3,7 @@ import {
   createOrder,
   getAllOrders,
   getMyOrders,
+  getOrder,
   updateOrderStatus,
 } from "@/api/orders.js";
 import { queryKeys } from "@/lib/queryClient.js";
@@ -26,6 +27,20 @@ export const useMyOrders = () =>
     queryKey: queryKeys.orders.all,
     queryFn: getMyOrders,
     select: (payload) => (Array.isArray(payload?.orders) ? payload.orders : []),
+  });
+
+/**
+ * Fetch a single order belonging to the signed-in customer.
+ *
+ * Invalid, foreign, and missing ids all return 404, so the page can show one
+ * "not found" state without leaking whether an order exists.
+ */
+export const useOrder = (orderId) =>
+  useQuery({
+    queryKey: queryKeys.orders.detail(orderId),
+    queryFn: () => getOrder(orderId),
+    select: (payload) => payload?.order ?? null,
+    enabled: Boolean(orderId),
   });
 
 /**

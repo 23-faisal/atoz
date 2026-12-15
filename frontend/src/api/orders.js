@@ -9,6 +9,8 @@ export const createOrder = (payload) => api.post("/orders", payload);
 
 export const getMyOrders = () => api.get("/orders");
 
+export const getOrder = (orderId) => api.get(`/orders/${orderId}`);
+
 export const getAllOrders = () => api.get("/orders/admin/all");
 
 export const updateOrderStatus = (orderId, status) =>

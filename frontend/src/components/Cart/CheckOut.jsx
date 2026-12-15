@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
@@ -49,6 +49,7 @@ const CheckOut = ({
   const { mutateAsync } = useCreateOrder();
   const { mutateAsync: startPaymentSession } = useCreatePaymentSession();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [placedOrder, setPlacedOrder] = useState(null);
@@ -129,6 +130,10 @@ const CheckOut = ({
 
       if (order && paymentMethod === "sslcommerz") {
         await startPayment(order._id);
+      } else if (order) {
+        // Keep the summary on its own route so a refresh or a later visit
+        // from "My orders" shows the same details.
+        navigate(`/orders/${order._id}/confirmation`);
       }
     } catch (error) {
       const message = error?.message || "Could not place your order";
@@ -257,9 +262,17 @@ const CheckOut = ({
             </div>
           )}
 
-          <Link className="text-blue-700 underline" to="/">
-            Continue shopping
-          </Link>
+          <div className="flex flex-col items-center gap-3">
+            <Link
+              className="text-blue-700 underline"
+              to={`/orders/${placedOrder._id}/confirmation`}
+            >
+              View order details
+            </Link>
+            <Link className="text-blue-700 underline" to="/">
+              Continue shopping
+            </Link>
+          </div>
         </div>
       </div>
     );
