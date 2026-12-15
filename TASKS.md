@@ -21,14 +21,14 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 247 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 249 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 219 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users/products) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04`/`05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: cart backend (`CART-BE-01`..`05`) is done; `CART-FE-01` is next, with `CART-BE-06` (guest merge) still pending. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04` done; `PROD-FIX-05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: cart backend (`CART-BE-01`..`05`) is done; `CART-FE-01` is next, with `CART-BE-06` (guest merge) still pending. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -254,7 +254,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** TOOL-01.
 - **Acceptance criteria:** editing does not change `product.user`; one DB write path.
 - **Testing:** integration test asserting owner is unchanged.
-- **Status:** `TODO`
+- **Status:** `DONE` — the edit controller no longer writes `user` or calls a redundant `save()` after `findByIdAndUpdate`; integration tests assert the owner is preserved and unknown ids return 404; commit `f6c5f93`.
 
 ### PROD-FIX-05 — Handle duplicate SKU as 409
 - **Priority:** P1
@@ -1072,5 +1072,5 @@ Why: the admin product table is real, but the edit page still loads mock data, s
 # Task index by priority
 
 - **P1:** ADMIN-FE-03.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/08, ADMIN-BE-05, TEST-01.
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-08, ADMIN-BE-05, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
