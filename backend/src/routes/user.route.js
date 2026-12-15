@@ -5,6 +5,7 @@ import registerUser, {
   logoutUser,
 } from "../controllers/user.controller.js";
 import authMiddleware from "../middlewares/auth.middleware.js";
+import { authRateLimiter } from "../middlewares/rateLimit.middleware.js";
 
 const userRouter = Router();
 
@@ -14,11 +15,11 @@ export default userRouter;
 
 // register user
 
-userRouter.post("/register", registerUser);
+userRouter.post("/register", authRateLimiter, registerUser);
 
 // login user
 
-userRouter.post("/login", loginUser);
+userRouter.post("/login", authRateLimiter, loginUser);
 
 // profile
 

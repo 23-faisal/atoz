@@ -1,6 +1,9 @@
 import express from "express";
+import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import requestLogger from "./middlewares/requestLogger.middleware.js";
+import { cartRateLimiter } from "./middlewares/rateLimit.middleware.js";
 import userRouter from "./routes/user.route.js";
 import adminRouter from "./routes/admin.route.js";
 import productsRouter from "./routes/product.route.js";
@@ -19,6 +22,8 @@ const configuredOrigins = (process.env.CLIENT_URL || "")
 const allowedOrigins =
   configuredOrigins.length > 0 ? configuredOrigins : defaultAllowedOrigins;
 
+app.use(helmet());
+app.use(requestLogger);
 app.use(
   cors({
     origin(origin, callback) {
@@ -53,7 +58,7 @@ app.use("/api/admin", adminRouter);
 app.use("/api/products", productsRouter);
 
 // @api/cart
-app.use("/api/cart", cartRouter);
+app.use("/api/cart", cartRateLimiter, cartRouter);
 
 // @api/orders
 app.use("/api/orders", ordersRouter);
