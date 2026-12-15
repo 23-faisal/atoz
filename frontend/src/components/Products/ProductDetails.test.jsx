@@ -109,6 +109,20 @@ describe("ProductDetails", () => {
     expect(useProduct).toHaveBeenCalledWith("p1");
   });
 
+  it("shows a low-stock warning when the product is flagged", () => {
+    useProduct.mockReturnValue(
+      productState({
+        data: { ...product, countInStock: 2, isLowStock: true },
+      })
+    );
+
+    renderDetails();
+
+    expect(
+      screen.getByText("Only 2 left in stock — order soon.")
+    ).toBeInTheDocument();
+  });
+
   it("shows a struck-through original price when discounted", () => {
     useProduct.mockReturnValue(
       productState({ data: { ...product, discountPrice: 900 } })

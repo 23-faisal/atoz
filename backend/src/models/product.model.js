@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+const lowStockThreshold = Number(process.env.LOW_STOCK_THRESHOLD) || 5;
+
 const productSchema = new mongoose.Schema(
   {
     name: {
@@ -116,5 +118,20 @@ const productSchema = new mongoose.Schema(
 
   { timestamps: true }
 );
+
+/**
+ * Low-stock signal used by the storefront and admin tables.
+ *
+ * Out-of-stock is reported separately (countInStock === 0) rather than as
+ * "low", so callers can distinguish sold out from running out.
+ */
+productSchema.virtual("isLowStock").get(function () {
+  return this.countInStock > 0 && this.countInStock <= lowStockThreshold;
+});
+
+// Expose the virtual without leaking Mongoose internals such as `_id` changes.
+productSchema.set("toJSON", { virtuals: ["isLowStock"] });
+productSchema.set("toObject", { virtuals: ["isLowStock"] });
+
 const Product = mongoose.model("Product", productSchema);
 export default Product;

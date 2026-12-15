@@ -194,6 +194,21 @@ describe("GET /api/products/:id", () => {
       message: "Product not found",
     });
   });
+
+  it("exposes the derived low-stock flag", async () => {
+    const product = await Product.findOne({ sku: "TEST-SUMMER-SHIRT" });
+    await Product.updateOne(
+      { _id: product._id },
+      { $set: { countInStock: 2 } }
+    );
+
+    const response = await request(app).get(`/api/products/${product._id}`);
+
+    expect(response.body.product).toMatchObject({
+      countInStock: 2,
+      isLowStock: true,
+    });
+  });
 });
 
 describe("GET /api/products/similar-product/:id", () => {

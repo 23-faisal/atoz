@@ -185,6 +185,12 @@ const ProductDetails = () => {
 
           <p className="text-slate-600 mb-4">{product.description}</p>
 
+          {product.isLowStock && (
+            <p className="mb-4 text-sm font-medium text-amber-700" role="status">
+              Only {product.countInStock} left in stock — order soon.
+            </p>
+          )}
+
           {/* Color Selection */}
           <div className="mb-4">
             <p className="text-slate-700">Color: </p>

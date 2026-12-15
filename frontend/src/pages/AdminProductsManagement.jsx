@@ -175,6 +175,11 @@ const AdminProductsManagement = () => {
                       <td className="whitespace-nowrap p-4">{product.sku}</td>
                       <td className="whitespace-nowrap p-4">
                         {product.countInStock ?? 0}
+                        {product.isLowStock && (
+                          <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-700">
+                            Low
+                          </span>
+                        )}
                       </td>
                       <td className="whitespace-nowrap p-4">
                         <span

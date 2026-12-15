@@ -104,7 +104,7 @@ describe("AdminProductsManagement", () => {
       productsState({
         data: {
           products: [
-            makeProduct(),
+            makeProduct({ isLowStock: true }),
             makeProduct({
               _id: "product-2",
               name: "Draft Jacket",
@@ -133,6 +133,7 @@ describe("AdminProductsManagement", () => {
     expect(screen.getByText("SKU-2")).toBeInTheDocument();
     const table = within(screen.getByRole("table"));
     expect(table.getByText("Published")).toBeInTheDocument();
+    expect(table.getByText("Low")).toBeInTheDocument();
     expect(table.getByText("Draft")).toBeInTheDocument();
     expect(screen.getByText("12 products")).toBeInTheDocument();
     expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
