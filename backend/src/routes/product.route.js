@@ -9,6 +9,9 @@ import getSingleProductById from "../controllers/products/singleProduct.controll
 import getSimilarProduct from "../controllers/products/getSimilarProduct.controller.js";
 import getBestSellerProduct from "../controllers/products/getBestSellerProduct.controller.js";
 import getNewArrivalsProduct from "../controllers/products/newArrivalsProduct.controller.js";
+import getProductReviews from "../controllers/reviews/getProductReviews.controller.js";
+import upsertReview from "../controllers/reviews/upsertReview.controller.js";
+import deleteReview from "../controllers/reviews/deleteReview.controller.js";
 
 const productsRouter = Router();
 
@@ -50,6 +53,12 @@ productsRouter.delete(
   isAdmin,
   deleteProduct
 );
+
+// reviews for a product
+
+productsRouter.get("/:id/reviews", getProductReviews);
+productsRouter.post("/:id/reviews", authMiddleware, upsertReview);
+productsRouter.delete("/:id/reviews", authMiddleware, deleteReview);
 
 // get single product by id
 
