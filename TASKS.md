@@ -120,7 +120,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** TOOL-01, TOOL-02, TOOL-03.
 - **Acceptance criteria:** workflow defined for push/PR to `main`; runs all checks.
 - **Testing:** validate YAML; run equivalent commands locally.
-- **Status:** `TODO`
+- **Status:** `DONE` — `.github/workflows/ci.yml` defines backend (install, lint, test) and frontend (install, lint, test, build) jobs on push/PR to `main`; YAML validated and the equivalent local commands pass; commit `05a7ddb`.
 
 ### TOOL-05 — Resolve pre-existing frontend lint errors
 - **Priority:** P1
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**TOOL-04 — Add a CI pipeline.**
+**SEC-02 — Add security middleware.**
 
-Why: 493 automated tests exist but nothing runs them automatically on push or pull request.
+Why: the API currently lacks security headers and login/cart rate limiting, both baseline production protections.
 
-**Definition of done:** a GitHub Actions workflow on push/PR to `main` installs backend and frontend dependencies, runs backend lint and tests, runs frontend lint, tests, and production build, and is locally validated against the same commands.
+**Definition of done:** Helmet sets security headers, repeated login/cart writes are rate limited (429 after threshold), and request logging omits passwords/tokens; integration tests cover headers and rate limiting.
 
 ---
 
@@ -1071,6 +1071,6 @@ Why: 493 automated tests exist but nothing runs them automatically on push or pu
 
 # Task index by priority
 
-- **P1:** TOOL-04.
-- **P1:** SEC-02, SEC-03, PROD-FIX-08, TEST-01.
+- **P1:** SEC-02.
+- **P1:** SEC-03, PROD-FIX-08, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.

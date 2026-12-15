@@ -29,7 +29,7 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Documentation | Root `README.md` (setup, env, scripts, API overview) and `backend/.env.example` / `frontend/.env.example` exist. No API reference docs yet. |
 | Deployability | Not deployable end-to-end today |
 
-**Current phase:** Phase 7 (Admin APIs/UI). Admin user management, product listing/editing/deletion, and create-user are done; dashboard metrics (`ADMIN-BE-04`/`ADMIN-FE-04`) remain. Hardening (`TOOL-04`, `SEC-02`) is next.
+**Current phase:** Phase 7 (Admin APIs/UI). Admin user management, product listing/editing/deletion, and create-user are done; dashboard metrics (`ADMIN-BE-04`/`ADMIN-FE-04`) remain. CI is in place; security hardening (`SEC-02`) is next.
 
 ---
 
@@ -480,7 +480,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 94% | Auth, product, cart, checkout, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 78% | Auth, product, cart, checkout, payments, order history, and admin order/user flows reach the backend |
-| Testing / CI / docs | 76% | 493 automated tests (264 backend + 229 frontend); no CI yet (`TOOL-04`) |
+| Testing / CI / docs | 80% | 493 automated tests (264 backend + 229 frontend); GitHub Actions CI runs lint, tests, and build |
 | **Overall project** | **~50%** | Storefront discovery + auth connected end to end; commerce domains pending |
 
 ### Milestone tracker
@@ -498,16 +498,16 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | M9 — Checkout & orders | ✅ |
 | M10 — Payments | ✅ |
 | M11 — Reviews/wishlist/coupons | 🔴 |
-| M12 — Tests, CI/CD, docs | 🟡 (tests + docs done; no CI) |
+| M12 — Tests, CI/CD, docs | 🟡 (tests, docs, and CI done; deployment pending) |
 
 ---
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Add CI**: `TOOL-04` (GitHub Actions running lint, tests, and the frontend build).
+1. **Add security middleware**: `SEC-02` (Helmet headers, login/cart rate limiting, safe request logging).
 2. **Implement cart backend routes** against the existing `cart.model.js`, then a `cartStore`.
 3. Only then build **orders → checkout → payments**.
-4. Remaining P1 hardening (`SEC-02`, `SEC-03`) and the product response-shape fix (`PROD-FIX-08`) can land alongside the above.
+4. Remaining P1 hardening (`SEC-03`) and the product response-shape fix (`PROD-FIX-08`) can land alongside the above.
 
 ---
 
