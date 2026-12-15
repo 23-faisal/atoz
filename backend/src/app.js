@@ -10,6 +10,7 @@ import productsRouter from "./routes/product.route.js";
 import cartRouter from "./routes/cart.route.js";
 import ordersRouter from "./routes/order.route.js";
 import paymentRouter from "./routes/payment.route.js";
+import wishlistRouter from "./routes/wishlist.route.js";
 import errorHandler from "./utils/errorHandler.js";
 
 const app = express();
@@ -65,6 +66,9 @@ app.use("/api/orders", ordersRouter);
 
 // @api/payments
 app.use("/api/payments", paymentRouter);
+
+// @api/wishlist
+app.use("/api/wishlist", wishlistRouter);
 
 // 404 error handler
 app.use((req, res, next) => {
