@@ -21,14 +21,14 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 264 tests passing (incl. in-memory MongoDB) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 268 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 229 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users/products/editor) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04` done; `PROD-FIX-05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: cart backend (`CART-BE-01`..`05`) is done; `CART-FE-01` is next, with `CART-BE-06` (guest merge) still pending. Remaining Phase 0 P1 work: `TOOL-04` (CI), `SEC-02` (security middleware), `SEC-03` (dependency upgrades).
+> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04` done; `PROD-FIX-05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: cart backend (`CART-BE-01`..`05`) is done; `CART-FE-01` is next, with `CART-BE-06` (guest merge) still pending. Remaining Phase 0 P1 work: `SEC-03` (dependency upgrades).
 
 ## Verified status snapshot
 
@@ -180,7 +180,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** TOOL-01.
 - **Acceptance criteria:** headers present; repeated login attempts are limited; logs omit passwords/tokens.
 - **Testing:** integration test for 429 after threshold; header assertions.
-- **Status:** `TODO`
+- **Status:** `DONE` — Helmet sets security headers and hides `x-powered-by`, auth endpoints share a configurable rate limiter, cart routes have their own limiter, and structured request logs include only method/path/status/duration (no bodies, query strings, headers, or cookies); 4 integration tests cover headers, redaction, and both 429 paths; commit `3184292`.
 
 ### SEC-03 — Upgrade vulnerable production dependencies
 - **Priority:** P1
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**SEC-02 — Add security middleware.**
+**SEC-03 — Upgrade vulnerable production dependencies.**
 
-Why: the API currently lacks security headers and login/cart rate limiting, both baseline production protections.
+Why: `npm audit --omit=dev` reports 2 critical and 1 high advisory in `mongodb` (via Mongoose) and `zod`; the fix requires major upgrades to Mongoose 9 and Zod 4.
 
-**Definition of done:** Helmet sets security headers, repeated login/cart writes are rate limited (429 after threshold), and request logging omits passwords/tokens; integration tests cover headers and rate limiting.
+**Definition of done:** backend dependencies are upgraded deliberately, breaking changes are handled and documented, all backend tests and lint pass, and `npm audit --omit=dev` reports no high/critical issues.
 
 ---
 
@@ -1071,6 +1071,6 @@ Why: the API currently lacks security headers and login/cart rate limiting, both
 
 # Task index by priority
 
-- **P1:** SEC-02.
-- **P1:** SEC-03, PROD-FIX-08, TEST-01.
+- **P1:** SEC-03.
+- **P1:** PROD-FIX-08, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
