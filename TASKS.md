@@ -3,7 +3,7 @@
 > **Analysis date:** 2026-12-12
 > **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
 > **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs/UI) in progress — `ADMIN-BE-01`..`03`/`06` and `ADMIN-FE-01` done.
+> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs/UI) in progress — `ADMIN-BE-01`..`03`/`06` and `ADMIN-FE-01`/`02` done.
 
 ## Status legend
 
@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 247 tests passing (incl. in-memory MongoDB) |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 206 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 219 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, cart drawer, add-to-cart, checkout/payments, order history, admin orders/users/products) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -858,7 +858,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** PROD-FIX-01, PROD-FIX-05, ADMIN-BE-06.
 - **Acceptance criteria:** list reflects DB; delete persists.
 - **Testing:** component tests.
-- **Status:** `TODO`
+- **Status:** `DONE` — the page fetches `GET /api/admin/products` with search/status filters and pagination, shows price/stock/publish state, links to the editor, deletes through `DELETE /api/products/delete-product/:id` with confirmation, invalidates both admin and public product queries, and surfaces API errors; 10 component tests plus 3 hook tests; commit `5a30252`.
 
 ### ADMIN-FE-03 — Connect edit product
 - **Priority:** P1
@@ -1052,11 +1052,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ADMIN-FE-01 — Connect user management.**
+**ADMIN-FE-03 — Connect edit product.**
 
-Why: all three user-management endpoints now exist, and the admin users page still shows hardcoded data.
+Why: the admin product table is real, but the edit page still loads mock data, so admins cannot change a product.
 
-**Definition of done:** the page lists real users with pagination, changes roles through `PATCH /api/admin/users/:id/role`, deletes through `DELETE /api/admin/users/:id`, and shows loading/empty/error states plus the backend's last-admin errors. "Add user" stays out of scope until an admin create-user endpoint exists; record it as a new backend task.
+**Definition of done:** the page loads `GET /api/products/:id`, pre-fills the form with real values, validates arrays/numbers, saves through `PUT /api/products/edit-product/:id`, shows field-level errors, and handles loading/not-found/error states; component tests cover load, save, and validation.
 
 ---
 
@@ -1071,6 +1071,6 @@ Why: all three user-management endpoints now exist, and the admin users page sti
 
 # Task index by priority
 
-- **P1:** ADMIN-FE-02.
-- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/08, ADMIN-BE-05, ADMIN-FE-03, TEST-01.
+- **P1:** ADMIN-FE-03.
+- **P1:** TOOL-04, TOOL-05, SEC-02, SEC-03, PROD-FIX-04/08, ADMIN-BE-05, TEST-01.
 - **P2:** PROD-FIX-08, INT-16/17/18, ORDER-FE-04, ADMIN-BE-03/04, ADMIN-FE-04, REV-01..03, WISH-01/02, COUP-01/02, IMG-01/02, INV-01, TEST-02, A11Y-01, DOC-04, DEPLOY-01, MON-01.
