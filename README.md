@@ -142,6 +142,10 @@ failures.
 | POST   | `/api/users/register`          | Public | Register a user                |
 | POST   | `/api/users/login`             | Public | Log in and receive a JWT cookie|
 | GET    | `/api/users/profile`           | Auth   | Current user profile           |
+| GET    | `/api/users/addresses`         | Auth   | List saved addresses           |
+| POST   | `/api/users/addresses`         | Auth   | Save an address                |
+| PATCH  | `/api/users/addresses/:addressId` | Auth | Update a saved address        |
+| DELETE | `/api/users/addresses/:addressId` | Auth | Delete a saved address        |
 | POST   | `/api/users/logout`            | Public | Clear the auth cookie          |
 | GET    | `/api/products/all-products`   | Public | List products                  |
 | GET    | `/api/products/best-seller`    | Public | Best-selling products          |

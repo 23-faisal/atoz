@@ -24,7 +24,7 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, and image uploads |
 | Frontend UI | All planned screens are built and API-driven; the admin Shop entry opens the customer storefront in a new tab |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin product/user/order management, works against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (379 tests: smoke, CORS, bootstrap, products, auth, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (326 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard/sidebar, error boundary, 404). |
+| Automated tests | **Backend:** Vitest + Supertest (392 tests: smoke, CORS, bootstrap, products, auth, saved addresses, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (326 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard/sidebar, error boundary, 404). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; build/start commands, the env checklist, health probe, and smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
@@ -319,7 +319,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 ## 9. Incomplete Work
 
-1. **Saved addresses** and **refresh tokens** are not implemented; checkout collects an address per order.
+1. **Saved addresses** are available through the API (`ADDR-01`) but not yet surfaced in checkout or the profile (`ADDR-02`). **Refresh tokens** are not implemented.
 2. **Transactional email/notifications** are not implemented.
 3. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes.
 4. **No environment has been provisioned yet**; the deployment procedure and health probe are documented (`DEPLOY-01`), but the post-deploy smoke test still has to run somewhere real.
@@ -446,13 +446,13 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 | Layer | Estimate | Basis |
 |---|---|---|
-| Backend — auth & users | 92% | Cookie + bearer auth, logout, validation, admin user list/roles/delete done; no password reset/verification |
+| Backend — auth & users | 94% | Cookie + bearer auth, logout, saved addresses, validation, admin user list/roles/delete done; no password reset/verification |
 | Backend — products | 83% | CRUD + published-only reads + pagination + 409 conflicts; owner/response-shape fixes remain |
 | Backend — cart/orders/payments | 72% | Cart + order lifecycle + payment sessions + IPN confirmation done |
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 94% | Auth, product, cart, checkout, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 89% | 705 automated tests (379 backend + 326 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| Testing / CI / docs | 89% | 718 automated tests (392 backend + 326 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
 | **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -476,7 +476,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Add saved addresses to the user API** (`ADDR-01`), then surface them in checkout and the profile (`ADDR-02`).
+1. **Surface saved addresses in checkout and the profile** (`ADDR-02`) using the new address API.
 2. **Provision a staging environment** and run the documented smoke test against it.
 
 ---

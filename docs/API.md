@@ -81,6 +81,10 @@ Exceeding a limit returns `429` with the standard error envelope.
 | POST | `/api/users/register` | Public |
 | POST | `/api/users/login` | Public |
 | GET | `/api/users/profile` | Auth |
+| GET | `/api/users/addresses` | Auth |
+| POST | `/api/users/addresses` | Auth |
+| PATCH | `/api/users/addresses/:addressId` | Auth |
+| DELETE | `/api/users/addresses/:addressId` | Auth |
 | POST | `/api/users/logout` | Public |
 | GET | `/api/products/all-products` | Public |
 | GET | `/api/products/best-seller` | Public |
@@ -232,6 +236,58 @@ Public. Clears the `token` cookie. `200`:
 ```json
 { "success": true, "message": "User logged out successfully" }
 ```
+
+### Saved addresses
+
+Every address route is scoped to the signed-in user; another customer's
+address id always returns `404`. An address has `_id`, `label`, `fullName`,
+`phone`, `address`, `city`, `postalCode`, `country`, and `isDefault`. A list
+holds at most 10 addresses, and the first one saved becomes the default.
+
+#### GET `/api/users/addresses`
+
+Auth. `200`:
+
+```json
+{
+  "success": true,
+  "message": "Addresses fetched successfully",
+  "addresses": [
+    {
+      "_id": "...",
+      "label": "Home",
+      "fullName": "AtoZ Customer",
+      "phone": "01700000000",
+      "address": "12 Test Street",
+      "city": "Dhaka",
+      "postalCode": "1207",
+      "country": "Bangladesh",
+      "isDefault": true
+    }
+  ]
+}
+```
+
+#### POST `/api/users/addresses`
+
+Auth. Body: `fullName`, `phone`, `address`, and `city` are required; `label`,
+`postalCode`, `country` (defaults to `"Bangladesh"`), and `isDefault` are
+optional. `201` returns the created `address` and the full `addresses` list.
+`400` when validation fails or the 10-address limit is reached.
+
+#### PATCH `/api/users/addresses/:addressId`
+
+Auth. Accepts any subset of the create fields. Sending `isDefault: true` moves
+the default flag from the previous address; `isDefault: false` is ignored so a
+non-empty list always keeps one default. `200` returns the updated `address`
+and the full `addresses` list. `400` for an empty body, `404` for an unknown or
+foreign address.
+
+#### DELETE `/api/users/addresses/:addressId`
+
+Auth. Removes the address; if it was the default, the next saved address is
+promoted. `200` returns the remaining `addresses`. `404` for an unknown or
+foreign address.
 
 ---
 

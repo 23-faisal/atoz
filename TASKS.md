@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 379 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 392 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 326 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1108,6 +1108,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component test for the link target/rel plus the full suite, lint, and build.
 - **Status:** `DONE` — the sidebar's Shop item is now a plain link to `/` with `target="_blank"`, `rel="noopener noreferrer"`, and an sr-only "(opens in a new tab)" note; the placeholder route and `FaStore`-only page are gone. Two tests were added to the existing sidebar suite (7 tests total) covering the storefront link and the remaining admin links. All 326 tests, lint, and the build pass; commit `545164b`.
 
+### ADDR-01 — Saved addresses API
+- **Priority:** P2
+- **Module:** Users / checkout
+- **Objective:** Let customers save and reuse shipping addresses.
+- **Likely files:** `backend/src/models/user.model.js`, `backend/src/services/address.service.js`, `backend/src/controllers/addresses/**`, `backend/src/routes/user.route.js`, `backend/tests/addresses.test.js`.
+- **Dependencies:** none.
+- **Acceptance criteria:** authenticated list/create/update/delete, one default, 10-address cap, validation, and ownership enforced on every route.
+- **Testing:** Supertest cases for authentication, CRUD, defaults, limits, validation, and cross-user access.
+- **Status:** `DONE` — addresses are embedded on the user document and served at `GET/POST /api/users/addresses` and `PATCH/DELETE /api/users/addresses/:addressId`, all behind `authMiddleware`. The first address becomes the default; `isDefault: true` moves the flag, `false` is ignored, deleting the default promotes the next address, and the list is capped at 10. Unknown or foreign ids return `404`, so cross-user access is impossible. 13 Supertest cases cover auth, CRUD, defaults, the cap, validation, and isolation; backend now at 392 tests. `docs/API.md` and the README route table document the endpoints; commit `c66edc4`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1122,11 +1132,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ADDR-01 — Add saved addresses to the user API.**
+**ADDR-02 — Use saved addresses in the storefront.**
 
-Why: checkout re-enters the same address on every order; the app lists saved addresses as missing.
+Why: the address API exists but customers still retype the same address at checkout and cannot manage addresses after ordering.
 
-**Definition of done:** authenticated users can list, add, update, and delete their own addresses (with one default), the endpoints validate input, cap the list, enforce ownership, and are covered by Supertest cases for happy paths and failures; `docs/API.md` is updated.
+**Definition of done:** checkout lists the saved addresses (default preselected) and can fill the form from one, the profile can add/edit/delete addresses, and the React Query hooks/API client are covered by tests. Keep totals and order creation server-authoritative — the selected address is only form input.
 
 ---
 
@@ -1143,4 +1153,4 @@ Why: checkout re-enters the same address on every order; the app lists saved add
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** ADDR-01 (saved addresses API).
+- **P2:** ADDR-02 (saved addresses UI).
