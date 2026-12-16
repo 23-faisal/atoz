@@ -1,5 +1,6 @@
 import { Router } from "express";
 import registerUser, {
+  changePassword,
   getUserProfile,
   loginUser,
   logoutUser,
@@ -33,6 +34,10 @@ userRouter.post("/refresh", authRateLimiter, refreshAccessToken);
 // profile
 
 userRouter.get("/profile", authMiddleware, getUserProfile);
+
+// change the signed-in user's password
+
+userRouter.post("/password", authMiddleware, authRateLimiter, changePassword);
 
 // saved addresses (scoped to the signed-in user)
 

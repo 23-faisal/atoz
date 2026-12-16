@@ -50,3 +50,27 @@ export const loginSchema = z.object({
     })
     .min(1, "Password is required"),
 });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string({
+        error: (issue) =>
+          issue.input === undefined
+            ? "Current password is required"
+            : "Current password must be a string",
+      })
+      .min(1, "Current password is required"),
+    newPassword: z
+      .string({
+        error: (issue) =>
+          issue.input === undefined
+            ? "New password is required"
+            : "New password must be a string",
+      })
+      .min(6, "New password must be at least 6 characters"),
+  })
+  .refine((value) => value.currentPassword !== value.newPassword, {
+    message: "New password must be different from the current password",
+    path: ["newPassword"],
+  });

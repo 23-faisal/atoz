@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import "dotenv/config";
 import { normalizeError } from "../utils/errorHandler.js";
 import {
+  changePasswordSchema,
   loginSchema,
   registerSchema,
 } from "../validator/userSchema.validator.js";
@@ -207,6 +208,61 @@ const getUserProfile = async (req, res, next) => {
   }
 };
 
+// @desc    Change the signed-in user's password
+// @route   POST /api/users/password
+// @access  Private
+
+const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = changePasswordSchema.parse(
+      req.body
+    );
+
+    const user = await User.findById(req.user._id).select("+refreshTokens");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    if (!bcrypt.compareSync(currentPassword, user.password)) {
+      return res.status(401).json({
+        success: false,
+        message: "Current password is incorrect",
+      });
+    }
+
+    user.password = bcrypt.hashSync(
+      newPassword,
+      Number(process.env.SALT_ROUNDS)
+    );
+
+    // A password change signs every other device out, then issues a fresh
+    // session for the caller so they stay signed in.
+    user.refreshTokens = [];
+    const session = createRefreshSession(user);
+    await user.save();
+
+    const token = signAccessToken(user);
+    setAuthCookies(res, {
+      accessToken: token,
+      refreshToken: session.token,
+      refreshExpiresAt: session.expiresAt,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Password updated successfully",
+      user: publicUser(user),
+      token,
+    });
+  } catch (error) {
+    next(normalizeError(error));
+  }
+};
+
 // @desc    Logout user
 // @route   POST /api/users/logout
 // @access  Public
@@ -239,6 +295,7 @@ const logoutUser = async (req, res) => {
 
 export default registerUser;
 export {
+  changePassword,
   getUserProfile,
   loginUser,
   logoutUser,
