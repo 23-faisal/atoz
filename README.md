@@ -113,7 +113,8 @@ allowlist (`CLIENT_URL`) must include this origin.
 
 | Variable       | Required | Description                                      |
 | -------------- | -------- | ------------------------------------------------ |
-| `VITE_API_URL` | Yes      | Base URL of the backend API, e.g. `http://localhost:3000/api`. The shared API client (planned in `INT-01`) consumes this value. |
+| `VITE_API_URL` | Yes      | Base URL of the backend API, e.g. `http://localhost:3000/api`. |
+| `VITE_API_TIMEOUT_MS` | No | Request timeout in milliseconds. Defaults to `15000`. |
 
 ### Frontend scripts
 
@@ -136,6 +137,7 @@ full reference (every route, payloads, and error codes). Successful responses us
 `pageSize`, and `totalPages` on paginated lists. Errors use
 `{ "success": false, "message": "..." }` plus `details` for validation
 failures. Auth and private responses are marked `Cache-Control: no-store`.
+The browser client aborts a request after `VITE_API_TIMEOUT_MS` (default 15 s).
 
 | Method | Route                          | Access | Description                    |
 | ------ | ------------------------------ | ------ | ------------------------------ |

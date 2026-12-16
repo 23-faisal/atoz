@@ -24,7 +24,7 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, and image uploads |
 | Frontend UI | All planned screens are built and API-driven; the admin Shop entry opens the customer storefront in a new tab |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin product/user/order management, works against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (403 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, saved addresses, cache headers, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (360 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard/sidebar, saved addresses, address book, product grid, session renewal, session-expiry notice, error boundary, 404). |
+| Automated tests | **Backend:** Vitest + Supertest (403 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, saved addresses, cache headers, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (365 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard/sidebar, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, error boundary, 404). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; build/start commands, the env checklist, health probe, and smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
@@ -333,7 +333,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 ## 9. Incomplete Work
 
-1. **The frontend API client has no request timeout** (`PROD-FIX-14`), so a stalled connection can leave a spinner pending until the browser gives up.
+1. **There is no skip-to-content link** (`A11Y-04`), so keyboard users traverse the header/sidebar before reaching page content.
 2. **Transactional email/notifications** are not implemented.
 3. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes.
 4. **No environment has been provisioned yet**; the deployment procedure and health probe are documented (`DEPLOY-01`), but the post-deploy smoke test still has to run somewhere real.
@@ -466,7 +466,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 96% | Auth with silent renewal, product, cart, checkout, saved addresses, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 90% | 763 automated tests (403 backend + 360 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| Testing / CI / docs | 90% | 768 automated tests (403 backend + 365 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
 | **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
