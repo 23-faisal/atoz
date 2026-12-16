@@ -3,6 +3,7 @@ import {
   ApiError,
   buildUrl,
   getBaseUrl,
+  getTimeoutMs,
   request,
   setSessionExpiredHandler,
 } from "@/lib/api";
@@ -32,6 +33,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -316,5 +318,108 @@ describe("session renewal", () => {
     expect(error.message).toBe("Unauthorized");
     expect(sessionExpired).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("request timeouts", () => {
+  it("aborts a stalled request and reports a timeout", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError"))
+          );
+        })
+    );
+
+    const pending = request("/products", { timeoutMs: 100 }).catch(
+      (caught) => caught
+    );
+    await vi.advanceTimersByTimeAsync(100);
+
+    const error = await pending;
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(0);
+    expect(error.message).toBe("Request timed out");
+  });
+
+  it("lets a caller abort win over the timeout", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init.signal.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError"))
+          );
+        })
+    );
+
+    const controller = new AbortController();
+    const pending = request("/products", {
+      signal: controller.signal,
+      timeoutMs: 1000,
+    }).catch((caught) => caught);
+
+    controller.abort();
+    const error = await pending;
+
+    expect(error).not.toBeInstanceOf(ApiError);
+    expect(error.name).toBe("AbortError");
+
+    // The timeout was cleared when the caller's abort settled the request.
+    await vi.advanceTimersByTimeAsync(2000);
+  });
+
+  it("clears the timeout after a successful response", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockResolvedValue(createResponse({ body: { success: true } }));
+
+    await expect(request("/products", { timeoutMs: 100 })).resolves.toEqual({
+      success: true,
+    });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("reads VITE_API_TIMEOUT_MS for the default timeout", () => {
+    vi.stubEnv("VITE_API_TIMEOUT_MS", "250");
+
+    expect(getTimeoutMs()).toBe(250);
+  });
+
+  it("bounds the refresh request with the same timeout", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("VITE_API_TIMEOUT_MS", "100");
+    const sessionExpired = vi.fn();
+    setSessionExpiredHandler(sessionExpired);
+
+    fetchMock.mockImplementation((url, init) => {
+      if (url.endsWith("/users/refresh")) {
+        return new Promise((_resolve, reject) => {
+          init.signal.addEventListener("abort", () =>
+            reject(new DOMException("Aborted", "AbortError"))
+          );
+        });
+      }
+
+      return Promise.resolve(
+        createResponse({
+          status: 401,
+          body: { message: "Invalid or expired token" },
+        })
+      );
+    });
+
+    const pending = request("/wishlist").catch((caught) => caught);
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(100);
+
+    const error = await pending;
+
+    expect(error.status).toBe(401);
+    expect(error.message).toBe("Invalid or expired token");
+    expect(sessionExpired).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

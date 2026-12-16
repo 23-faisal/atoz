@@ -11,6 +11,7 @@
  */
 
 const DEFAULT_BASE_URL = "http://localhost:3000/api";
+const DEFAULT_TIMEOUT_MS = 15000;
 
 /**
  * Error thrown for every failed request (network, HTTP, or malformed body).
@@ -46,6 +47,25 @@ export const getBaseUrl = () => {
       : undefined;
 
   return (configured || DEFAULT_BASE_URL).replace(/\/+$/, "");
+};
+
+/**
+ * Read the configured request timeout in milliseconds.
+ *
+ * `VITE_API_TIMEOUT_MS` can tune it per environment; the fallback keeps a
+ * stalled connection from leaving the UI pending indefinitely.
+ *
+ * @returns {number}
+ */
+export const getTimeoutMs = () => {
+  const configured =
+    typeof import.meta !== "undefined" && import.meta.env
+      ? Number(import.meta.env.VITE_API_TIMEOUT_MS)
+      : NaN;
+
+  return Number.isFinite(configured) && configured > 0
+    ? configured
+    : DEFAULT_TIMEOUT_MS;
 };
 
 /**
@@ -143,20 +163,42 @@ const parseBody = async (response) => {
  * @param {Record<string, unknown>} [options.query]
  * @param {Record<string, string>} [options.headers]
  * @param {AbortSignal} [options.signal]
+ * @param {number} [options.timeoutMs] Overrides `VITE_API_TIMEOUT_MS`.
  * @returns {Promise<any>}
  */
 const performRequest = async (
   path,
-  { method = "GET", body, query, headers = {}, signal } = {}
+  { method = "GET", body, query, headers = {}, signal, timeoutMs } = {}
 ) => {
   const url = buildUrl(path, query);
+  const controller = new AbortController();
+  const effectiveTimeout = timeoutMs === undefined ? getTimeoutMs() : timeoutMs;
+  let timedOut = false;
+  let timeoutId;
+
+  const abortFromCaller = () => controller.abort();
+
+  if (signal) {
+    if (signal.aborted) {
+      controller.abort();
+    } else {
+      signal.addEventListener("abort", abortFromCaller, { once: true });
+    }
+  }
+
+  if (Number.isFinite(effectiveTimeout) && effectiveTimeout > 0) {
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, effectiveTimeout);
+  }
 
   /** @type {RequestInit} */
   const init = {
     method,
     credentials: "include",
     headers: { Accept: "application/json", ...headers },
-    signal,
+    signal: controller.signal,
   };
 
   if (body !== undefined) {
@@ -171,18 +213,30 @@ const performRequest = async (
   }
 
   let response;
+  let payload;
 
   try {
     response = await fetch(url, init);
+    payload = await parseBody(response);
   } catch (error) {
+    const callerAborted = Boolean(signal?.aborted);
+
     if (error?.name === "AbortError") {
+      if (!callerAborted && timedOut) {
+        throw new ApiError("Request timed out", { status: 0, cause: error });
+      }
+
       throw error;
     }
 
     throw new ApiError("Network request failed", { status: 0, cause: error });
-  }
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
 
-  const payload = await parseBody(response);
+    signal?.removeEventListener("abort", abortFromCaller);
+  }
 
   if (!response.ok) {
     const message =
