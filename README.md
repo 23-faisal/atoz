@@ -170,7 +170,8 @@ failures.
 Authentication accepts either the `httpOnly` session cookie set at login or
 an `Authorization: Bearer <token>` header. Register/login also set a rotating
 `refreshToken` cookie; `POST /api/users/refresh` exchanges it for a fresh
-access token, and logout revokes it.
+access token, logout revokes it, and the web client renews an expired access
+token once automatically before retrying the original request.
 
 ## Testing
 

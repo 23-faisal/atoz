@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 399 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 350 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 356 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1158,6 +1158,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** Supertest coverage for cookie flags, rotation, replay rejection, expiry pruning, logout revocation, multi-device sessions, and the 10-session cap.
 - **Status:** `DONE` — refresh tokens are opaque 48-byte random values stored only as SHA-256 hashes on the user document (`refreshTokens`, `select: false`), with a 30-day lifetime (`REFRESH_TOKEN_TTL_DAYS`). Register/login set the `refreshToken` cookie scoped to `/api/users` and return only the access token. `POST /api/users/refresh` consumes the presented session, issues a new one plus a new access token, and rejects the old value; logout revokes the session. Seven Supertest cases cover cookie flags, rotation/replay, missing/tampered/wrong-type tokens, expiry pruning, logout revocation, multi-device sessions, and the 10-session cap. Backend now at 399 tests; `docs/API.md`, the README route table, and `.env.example` are updated; commit `fd3d268`.
 
+### AUTH-07 — Renew sessions silently in the frontend
+- **Priority:** P2
+- **Module:** Frontend auth / API client
+- **Objective:** Renew an expired access token without interrupting the customer.
+- **Likely files:** `frontend/src/lib/api.js`, `frontend/src/store/authStore.js`, their tests.
+- **Dependencies:** AUTH-06.
+- **Acceptance criteria:** one `POST /api/users/refresh` per burst of 401s, original request retried once on success, local user cleared on failure, and auth endpoints' own 401s never trigger a refresh loop.
+- **Testing:** API-client tests for success, failure, concurrent 401s, excluded auth endpoints, and a retried 401; auth-store test for the expiry handler.
+- **Status:** `DONE` — the shared API client now intercepts non-auth `401`s, shares a single in-flight `/users/refresh` rotation across concurrent failures, and retries each original request exactly once. A failed renewal (or a 401 after a successful retry) calls `clearSession`, which nulls the user, marks the store initialized, and lets `ProtectedRoute` redirect to login. Login, register, refresh, and logout are excluded so their 401s surface immediately. Six frontend tests cover success, failure, concurrency, excluded endpoints, retry-loop prevention, and local sign-out; frontend now at 356 tests; commit `7370d0b`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1172,11 +1182,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**AUTH-07 — Renew sessions silently in the frontend.**
+**UX-01 — Explain an expired session on the login page.**
 
-Why: the backend now rotates refresh tokens, but the frontend still treats a 401 as the end of the session, so customers are logged out when the 36-hour access token expires.
+Why: silent renewal now signs the customer out when the refresh session is gone, but the redirect to login gives no reason, which looks like a random logout.
 
-**Definition of done:** an authenticated API failure with `401` triggers one `POST /api/users/refresh` (deduplicated across concurrent requests), retries the original request on success, and signs the user out on failure; refresh itself is never retried in a loop, and tests cover success, failure, and concurrent requests.
+**Definition of done:** when the session-expired handler clears a previously signed-in user, the login page shows an accessible "Your session expired, please sign in again" notice exactly once; a normal first visit and a manual logout stay silent; tests cover all three paths.
 
 ---
 
@@ -1193,4 +1203,4 @@ Why: the backend now rotates refresh tokens, but the frontend still treats a 401
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** AUTH-07 (silent session renewal).
+- **P2:** UX-01 (session-expiry notice).
