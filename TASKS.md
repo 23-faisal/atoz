@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 408 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 369 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 376 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1188,6 +1188,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** Supertest for success (new password logs in, old one fails), wrong current password, other-device and old-cookie revocation, validation (missing/short/unchanged), and unauthenticated access.
 - **Status:** `DONE` — added `changePasswordSchema` and `POST /api/users/password` behind `authMiddleware` and the auth rate limiter. It compares the current password, hashes the new one, clears `refreshTokens`, creates one fresh session for the caller, and returns the public user plus a new access token. Five Supertest cases cover success, wrong current password, revocation of a second device and the old cookie while the caller's rotated cookie still works, validation, and missing auth; backend now at 408 tests; commit `20a9c64`.
 
+### AUTH-09 — Add a change-password form to the profile page
+- **Priority:** P2
+- **Module:** Frontend account
+- **Objective:** Expose the password-change endpoint in the profile page.
+- **Likely files:** `frontend/src/api/users.js`, `frontend/src/hooks/useChangePassword.js`, `frontend/src/components/Profile/ChangePassword.jsx`, `frontend/src/pages/ProfilePage.jsx`.
+- **Dependencies:** AUTH-08.
+- **Acceptance criteria:** a validated form (current, new, confirm) submits through a TanStack Query mutation; success clears the fields and shows a toast; a wrong current password shows the server message inline; mismatched, short, unchanged, and missing values are blocked client-side.
+- **Testing:** API-client test, hook test, component tests for success/error/validation plus an axe scan, and a profile-page test asserting the section renders.
+- **Status:** `DONE` — added `POST /users/password` to a new users API module, a `useChangePassword` mutation, and a `ChangePassword` card that sits between My Orders and Saved addresses on the profile page. The form uses the same labelled-input patterns as the address book, catches short/mismatched/unchanged passwords before the request, and shows the server's message in a `role="alert"` block. Seven new frontend tests cover the API call, the mutation, success, server rejection, validation, the axe scan, and the profile-page wiring; frontend now at 376 tests; commit `b49cf7c`.
+
 ### UX-01 — Explain an expired session on the login page
 - **Priority:** P2
 - **Module:** Frontend auth
@@ -1232,11 +1242,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**AUTH-09 — Add a change-password form to the profile page.**
+**ORDER-BE-06 — Let customers cancel their own unpaid order.**
 
-Why: the backend now supports password changes, but customers have no way to reach the endpoint from the app.
+Why: only admins can change an order's status, so a customer who orders by mistake or abandons an SSLCommerz payment has to ask an admin to cancel it.
 
-**Definition of done:** the profile page has a validated form (current password, new password, confirm new password) that submits through a TanStack Query mutation; success shows a toast and clears the fields, a wrong current password shows the server message inline, mismatched confirmation is caught client-side, and tests cover success, server rejection, and validation without changing the response envelope.
+**Definition of done:** an authenticated `PATCH /api/orders/:id/cancel` cancels only the caller's own order, only while it is `pending` and unpaid, restores its reserved stock exactly once, rejects other orders with `404`/`409` rather than leaking them, and returns the updated order; Supertest covers a successful cancel, a second cancel, another customer's order, a paid order, and an admin order.
 
 ---
 
@@ -1253,4 +1263,4 @@ Why: the backend now supports password changes, but customers have no way to rea
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** AUTH-09 (change-password form).
+- **P2:** ORDER-BE-06 (customer order cancellation).
