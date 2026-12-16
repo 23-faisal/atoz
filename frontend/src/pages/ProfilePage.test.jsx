@@ -12,6 +12,10 @@ vi.mock("@/components/Profile/AddressBook", () => ({
   default: () => <div>Saved addresses</div>,
 }));
 
+vi.mock("@/components/Profile/ChangePassword", () => ({
+  default: () => <div>Change password</div>,
+}));
+
 const initialState = useAuthStore.getState();
 
 const customer = {
@@ -51,6 +55,7 @@ describe("ProfilePage", () => {
     expect(screen.getByText("customer@example.com")).toBeInTheDocument();
     expect(screen.getByText("My orders")).toBeInTheDocument();
     expect(screen.getByText("Saved addresses")).toBeInTheDocument();
+    expect(screen.getByText("Change password")).toBeInTheDocument();
   });
 
   it("logs out and redirects to the login page", async () => {
