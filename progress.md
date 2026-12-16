@@ -22,10 +22,10 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Area | Reality |
 |---|---|
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, and image uploads |
-| Frontend UI | All planned screens are built and API-driven; `/admin/shop` remains a placeholder |
+| Frontend UI | All planned screens are built and API-driven; the admin Shop entry opens the customer storefront in a new tab |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin product/user/order management, works against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (379 tests: smoke, CORS, bootstrap, products, auth, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (324 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard, error boundary, 404). |
-| Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 known `react-refresh` warning). |
+| Automated tests | **Backend:** Vitest + Supertest (379 tests: smoke, CORS, bootstrap, products, auth, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (326 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard/sidebar, error boundary, 404). |
+| Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; build/start commands, the env checklist, health probe, and smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
 
@@ -245,7 +245,6 @@ The backend and frontend are two disconnected applications that happen to live i
 | `/wishlist` | `WishlistPage` | `ProtectedRoute` (auth) |
 | `/orders/:orderId/confirmation` | `OrderConfirmationPage` | `ProtectedRoute` (auth) |
 | `/admin` (+ `users`, `products`, `products/:productId/edit`, `orders`) | Admin pages | `ProtectedRoute requireAdmin` + `AdminLayout` |
-| `/admin/shop` | placeholder | `ProtectedRoute requireAdmin` |
 | `*` | `NotFoundPage` | none |
 
 ### 7.2 Screens & wiring status
@@ -267,13 +266,13 @@ The backend and frontend are two disconnected applications that happen to live i
 | Admin edit product | ✅ | ✅ API | save, upload/preview/remove images |
 | Admin users | ✅ | ✅ API | create, change role, delete |
 | Admin orders | ✅ | ✅ API | status transitions |
-| Admin shop | ✅ | placeholder | none |
+| Admin shop | ✅ | — | opens the customer storefront in a new tab |
 
 ### 7.3 Verified frontend bugs & gaps
 
 | # | Severity | File | Issue |
 |---|---|---|---|
-| F21 | Low | `App.jsx` | `/admin/shop` is still a placeholder. |
+| F21 | Resolved | `AdminSidebar.jsx` | The Shop entry now opens the storefront; the placeholder route was removed. |
 | F22 | Resolved | production build | Route-level code splitting now loads pages on demand; the largest chunk is ~348 kB. |
 | F23 | Resolved | `ui/button.jsx` | `buttonVariants` moved to its own module; the frontend now lints with zero warnings. |
 
@@ -318,14 +317,13 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 ---
 
-## 9. Incomplete Work (Stubs & Dead Code)
+## 9. Incomplete Work
 
-1. **`/admin/shop`** is still a literal placeholder.
-2. **Saved addresses** and **refresh tokens** are not implemented; checkout collects an address per order.
-3. **Transactional email/notifications** are not implemented.
-4. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes.
-5. **No environment has been provisioned yet**; the deployment procedure and health probe are documented (`DEPLOY-01`), but the post-deploy smoke test still has to run somewhere real.
-6. **Accessibility scans** cover the shell, auth, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); colour contrast is still reviewed manually and a route-level code-splitting pass remains.
+1. **Saved addresses** and **refresh tokens** are not implemented; checkout collects an address per order.
+2. **Transactional email/notifications** are not implemented.
+3. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes.
+4. **No environment has been provisioned yet**; the deployment procedure and health probe are documented (`DEPLOY-01`), but the post-deploy smoke test still has to run somewhere real.
+5. **Accessibility scans** cover the shell, auth, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); colour contrast is still reviewed manually.
 
 ### Required environment variables
 
@@ -454,7 +452,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 94% | Auth, product, cart, checkout, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 89% | 703 automated tests (379 backend + 324 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| Testing / CI / docs | 89% | 705 automated tests (379 backend + 326 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
 | **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -478,7 +476,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Finish the admin Shop entry** (`PROD-FIX-12`): replace the `/admin/shop` placeholder with a real storefront link or remove the dead route.
+1. **Add saved addresses to the user API** (`ADDR-01`), then surface them in checkout and the profile (`ADDR-02`).
 2. **Provision a staging environment** and run the documented smoke test against it.
 
 ---
