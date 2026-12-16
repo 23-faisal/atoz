@@ -1,5 +1,57 @@
 import mongoose from "mongoose";
 
+const addressSchema = new mongoose.Schema(
+  {
+    label: {
+      type: String,
+      trim: true,
+      default: "",
+      maxLength: 30,
+    },
+    fullName: {
+      type: String,
+      required: true,
+      trim: true,
+      maxLength: 80,
+    },
+    phone: {
+      type: String,
+      required: true,
+      trim: true,
+      maxLength: 30,
+    },
+    address: {
+      type: String,
+      required: true,
+      trim: true,
+      maxLength: 200,
+    },
+    city: {
+      type: String,
+      required: true,
+      trim: true,
+      maxLength: 80,
+    },
+    postalCode: {
+      type: String,
+      trim: true,
+      default: "",
+      maxLength: 20,
+    },
+    country: {
+      type: String,
+      trim: true,
+      default: "Bangladesh",
+      maxLength: 80,
+    },
+    isDefault: {
+      type: Boolean,
+      default: false,
+    },
+  },
+  { _id: true }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -28,9 +80,14 @@ const userSchema = new mongoose.Schema(
       enum: ["customer", "admin"],
       default: "customer",
     },
+    addresses: {
+      type: [addressSchema],
+      default: [],
+    },
   },
   { timestamps: true }
 );
+
 
 const User = mongoose.model("User", userSchema);
 
