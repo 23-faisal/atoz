@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 392 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 326 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 346 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1118,6 +1118,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** Supertest cases for authentication, CRUD, defaults, limits, validation, and cross-user access.
 - **Status:** `DONE` — addresses are embedded on the user document and served at `GET/POST /api/users/addresses` and `PATCH/DELETE /api/users/addresses/:addressId`, all behind `authMiddleware`. The first address becomes the default; `isDefault: true` moves the flag, `false` is ignored, deleting the default promotes the next address, and the list is capped at 10. Unknown or foreign ids return `404`, so cross-user access is impossible. 13 Supertest cases cover auth, CRUD, defaults, the cap, validation, and isolation; backend now at 392 tests. `docs/API.md` and the README route table document the endpoints; commit `c66edc4`.
 
+### ADDR-02 — Use saved addresses in the storefront
+- **Priority:** P2
+- **Module:** Checkout / profile
+- **Objective:** Let customers reuse and manage saved addresses in the UI.
+- **Likely files:** `frontend/src/api/addresses.js`, `frontend/src/hooks/useAddresses.js`, `frontend/src/components/Profile/AddressBook.jsx`, `frontend/src/components/Cart/CheckOut.jsx`, `frontend/src/pages/ProfilePage.jsx`.
+- **Dependencies:** ADDR-01.
+- **Acceptance criteria:** checkout lists saved addresses, prefills the default, and fills from a chosen one; the profile can add/edit/delete and move the default; totals remain server-authoritative.
+- **Testing:** API-client, hook, address-book, checkout, and profile tests.
+- **Status:** `DONE` — added the address API client, `queryKeys.addresses`, and `useAddresses`/create/update/delete hooks. Checkout lists the saved addresses, prefills the default once without overwriting later edits, and fills the shipping form from any chosen address; the order payload still sends only the form's address so pricing stays server-side. The profile gained an `AddressBook` with add/edit/delete and "Make default", including loading, empty, and retry states. 20 new frontend tests (API 4, hooks 6, address book 7, checkout 3); frontend now at 346 tests. Commit `a69c449`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1132,11 +1142,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ADDR-02 — Use saved addresses in the storefront.**
+**PROD-FIX-13 — Lazy-load catalogue imagery.**
 
-Why: the address API exists but customers still retype the same address at checkout and cannot manage addresses after ordering.
+Why: product-grid images load eagerly even when they are far below the fold, which competes with the first screen for bandwidth on mobile connections.
 
-**Definition of done:** checkout lists the saved addresses (default preselected) and can fill the form from one, the profile can add/edit/delete addresses, and the React Query hooks/API client are covered by tests. Keep totals and order creation server-authoritative — the selected address is only form input.
+**Definition of done:** below-the-fold product images use `loading="lazy"` and `decoding="async"` (the hero and above-the-fold imagery stay eager), a component test asserts the attributes, and the full suite, lint, and build pass.
 
 ---
 
@@ -1153,4 +1163,4 @@ Why: the address API exists but customers still retype the same address at check
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** ADDR-02 (saved addresses UI).
+- **P2:** PROD-FIX-13 (lazy-load catalogue imagery).
