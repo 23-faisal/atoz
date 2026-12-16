@@ -135,7 +135,7 @@ full reference (every route, payloads, and error codes). Successful responses us
 (e.g. `products`, `orders`, `cart`) at the top level and `total`, `page`,
 `pageSize`, and `totalPages` on paginated lists. Errors use
 `{ "success": false, "message": "..." }` plus `details` for validation
-failures.
+failures. Auth and private responses are marked `Cache-Control: no-store`.
 
 | Method | Route                          | Access | Description                    |
 | ------ | ------------------------------ | ------ | ------------------------------ |

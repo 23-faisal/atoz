@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 399 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 403 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 360 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1178,6 +1178,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** store tests for the flag lifecycle plus login-page tests for the notice.
 - **Status:** `DONE` — `clearSession` now sets `sessionExpired` only when a signed-in user is cleared and preserves an existing notice. Login, register, logout, and a successful profile fetch clear it. The login page renders a `role="status"` amber notice ("Your session expired. Please sign in again.") above any server error. Four new tests cover the notice lifecycle and its absence on a normal visit; frontend now at 360 tests; commit `d6fd335`.
 
+### SEC-04 — Prevent caching of authenticated responses
+- **Priority:** P2
+- **Module:** Backend security
+- **Objective:** Keep private payloads out of browser and shared caches.
+- **Likely files:** `backend/src/middlewares/noStore.middleware.js`, `backend/src/app.js`, `backend/tests/cacheHeaders.test.js`.
+- **Dependencies:** none.
+- **Acceptance criteria:** user, admin, cart, order, payment, wishlist, and coupon responses plus register/login/refresh set `Cache-Control: no-store` and `Pragma: no-cache`; public product responses stay cacheable.
+- **Testing:** Supertest assertions for auth, profile, admin, cart, orders, wishlist, refresh, and the public catalogue.
+- **Status:** `DONE` — added a `noStore` middleware and mounted it on the private route groups and auth endpoints. Every response from those groups now carries `Cache-Control: no-store` and `Pragma: no-cache`, including errors; `/api/products/*` and `/api/health` are untouched. Four Supertest cases assert the headers on register/login/refresh, profile/admin, cart/orders/wishlist, and confirm the public catalogue response is not marked no-store. Backend now at 403 tests; commit `3a93160`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1192,11 +1202,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**SEC-04 — Prevent caching of authenticated responses.**
+**PROD-FIX-14 — Add a request timeout to the frontend API client.**
 
-Why: profile, address, cart, order, and admin responses carry private data but do not set `Cache-Control`, so an intermediary or browser cache could replay them across sessions.
+Why: a stalled connection currently leaves queries and mutations pending until the browser gives up, which can strand the UI on a spinner with no retry.
 
-**Definition of done:** authenticated user/admin responses and the login/register/refresh responses set `Cache-Control: no-store` (plus `Pragma: no-cache` where appropriate), public catalogue responses keep their current caching behaviour, and Supertest cases assert the header on authenticated and auth endpoints. No response bodies or status codes change.
+**Definition of done:** `request` aborts after a configurable timeout (default around 15 seconds) and throws an `ApiError` with status `0` and a clear "Request timed out" message; a caller-provided `AbortSignal` still wins; the refresh request is bounded too; tests cover timeout, caller abort, and successful requests. Do not change the response envelope.
 
 ---
 
@@ -1213,4 +1223,4 @@ Why: profile, address, cart, order, and admin responses carry private data but d
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** SEC-04 (no-store headers for authenticated responses).
+- **P2:** PROD-FIX-14 (frontend request timeout).

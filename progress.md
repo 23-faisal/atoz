@@ -24,7 +24,7 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, and image uploads |
 | Frontend UI | All planned screens are built and API-driven; the admin Shop entry opens the customer storefront in a new tab |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin product/user/order management, works against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (399 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, saved addresses, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (360 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard/sidebar, saved addresses, address book, product grid, session renewal, session-expiry notice, error boundary, 404). |
+| Automated tests | **Backend:** Vitest + Supertest (403 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, saved addresses, cache headers, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (360 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard/sidebar, saved addresses, address book, product grid, session renewal, session-expiry notice, error boundary, 404). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; build/start commands, the env checklist, health probe, and smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
@@ -153,82 +153,94 @@ The backend and frontend are two disconnected applications that happen to live i
 ## 6. Backend Status
 
 ### 6.1 Entry point & configuration
-`backend/src/index.js`
-- Mounts `/api/users` and `/api/products`.
-- Root `GET /` health-ish message.
-- 404 catch-all + global error handler (hides stack in production).
-- `app.use(cors())` — **wide open**, no origin allowlist, no `credentials: true`.
-- `app.listen(...)` runs **before** `connectMongoDB()`; the server can accept traffic while the DB is still connecting.
-- No security middleware (helmet, rate limiting), no request logging, no compression.
+`backend/src/app.js` is the Express application; `backend/src/index.js` connects
+MongoDB **before** listening and starts the HTTP server only after the database
+is ready.
 
-### 6.2 API inventory (implemented)
+- Mounts `/api/users`, `/api/admin`, `/api/products`, `/api/cart`, `/api/orders`,
+  `/api/payments`, `/api/wishlist`, `/api/coupons`, and `/api/health`.
+- Helmet secure headers, a `CLIENT_URL` CORS allowlist with credentials,
+  JSON/urlencoded parsing, cookie parsing, request ids, and structured request
+  logs that omit bodies, headers, cookies, and query strings.
+- Auth rate limiting covers register/login/refresh; cart routes have their own
+  limiter.
+- `noStore` marks private route groups `Cache-Control: no-store` so profiles,
+  addresses, carts, orders, payments, wishlists, coupons, and admin data are
+  never cached; public catalogue responses keep their normal caching.
+- The global 404/error middleware returns the documented envelope and hides
+  internal details for 5xx failures. `docs/API.md` is the canonical contract.
 
-| Method | Path | Auth | Controller | Notes |
-|---|---|---|---|---|
-| POST | `/api/users/register` | Public | `registerUser` | bcrypt hash, JWT, sets cookie + returns token |
-| POST | `/api/users/login` | Public | `loginUser` | bcrypt compare, JWT, sets cookie + returns token |
-| POST | `/api/users/refresh` | Refresh cookie | `refreshAccessToken` | Rotates the refresh session, returns a new access token |
-| GET | `/api/users/profile` | Bearer | `getUserProfile` | Returns `req.user` |
-| POST | `/api/products/create-product` | Bearer + admin | `createNewProduct` | Zod validated |
-| PUT | `/api/products/edit-product/:id` | Bearer + admin | `editProduct` | Full replace + Zod |
-| DELETE | `/api/products/delete-product/:id` | Bearer + admin | `deleteProduct` | Hard delete |
-| GET | `/api/products/all-products` | Public | `getAllProducts` | Filters + sort + `page`/`pageSize` |
-| GET | `/api/products/best-seller` | Public | `getBestSellerProduct` | Top 4 by rating |
-| GET | `/api/products/new-arrivals` | Public | `getNewArrivalsProduct` | Latest 8 by `createdAt` |
-| GET | `/api/products/similar-product/:id` | Public | `getSimilarProduct` | Same gender + category, limit 4 |
-| GET | `/api/products/:id` | Public | `getSingleProductById` | Single product |
+### 6.2 Route groups
 
-**Not implemented:** password reset/email verification, silent frontend session renewal (`AUTH-07`), and transactional email/notifications.
+| Group | Access | Notes |
+|---|---|---|
+| `POST /api/users/register`, `POST /api/users/login` | Public | bcrypt + JWT; sets access and rotating refresh cookies |
+| `POST /api/users/refresh` | Refresh cookie | Rotates the session and returns a new access token |
+| `GET /api/users/profile`, `/api/users/addresses*` | Auth | Profile and saved-address CRUD, scoped to the caller |
+| `POST /api/users/logout` | Public | Revokes the refresh session and clears both cookies |
+| `GET /api/products/*` | Public | Published catalogue, filters, pagination, reviews |
+| `POST/PUT/DELETE /api/products/*` | Admin | Product CRUD, image upload, review moderation |
+| `/api/cart/*` | Guest or Auth | Server-priced cart; guest carts merge on login |
+| `/api/orders/*` | Auth (admin list) | Server-authoritative totals, stock reservations, status flow |
+| `/api/payments/*` | Auth + provider callback | SSLCommerz session creation and idempotent IPN confirmation |
+| `/api/wishlist/*`, `/api/coupons/validate` | Auth | Per-user wishlist and coupon preview |
+| `/api/admin/*` | Admin | Users, roles, orders, products, uploads, dashboard metrics |
+| `GET /api/health` | Public | Database-aware liveness/readiness probe |
 
 ### 6.3 Data models
 
 **User** (`user.model.js`)
-- `name` (required, min 3), `email` (required, unique, regex), `password` (required, min 6), `role` enum `["customer","admin"]` default `customer`, embedded `addresses[]`, timestamps.
-- `refreshTokens[]` stores SHA-256 token hashes with expiry (`select: false`), one per signed-in device; the newest 10 sessions are kept.
-- Password is hashed in the **controller**, not via a pre-save hook or a model method.
+- `name` (required, min 3), `email` (required, unique, regex), `password`
+  (required, min 6), `role` enum `["customer","admin"]` default `customer`,
+  embedded `addresses[]`, timestamps.
+- `refreshTokens[]` stores SHA-256 token hashes with expiry (`select: false`),
+  one per signed-in device; the newest 10 sessions are kept.
+- Password hashing happens in the controller/service layer, not a pre-save hook.
 
 **Product** (`product.model.js`)
-- `name`, `description`, `price`, `discountPrice`, `countInStock`, `sku` (unique), `category`, `brand`, `sizes[]`, `colors[]`, `collections` (string), `material`, `gender` enum, `images[{url,altText}]`, `isFeatured`, `isPublished`, `rating`, `numReviews`, `tags[]`, `user` (ref User), SEO fields (`metaTitle/Description/Keywords`), `dimensions`, `weight`, timestamps.
+- Catalogue fields, `images[{url,altText}]`, stock, publishing flags, rating,
+  SEO fields, dimensions/weight, `user` (original owner), timestamps.
 
 **Cart** (`cart.model.js`)
-- `user` / `guestId`, `products[]` (embedded items with productId, name, image, price, size, color, quantity), `totalPrice`.
-- **No route, no controller, no service imports this model.** It is dead code today.
+- `user` or `guestId`, embedded `products[]` (product, name, image, price,
+  size, color, quantity), `totalPrice`. The cart service reprices every line
+  from the current product document.
+
+**Order** (`order.model.js`)
+- Immutable item snapshots, shipping address, payment method/status, order
+  status (`pending`, `processing`, `shipped`, `delivered`, `cancelled`), totals,
+  stock-reservation flags, timestamps.
+
+**Other models:** `Coupon`, `Review`, and `Wishlist` back the coupon, review,
+and saved-products features.
 
 ### 6.4 Validation
-- Product create/edit: Zod schema (`productSchema.validator.js`) requiring most fields, `images` min 1 with valid URLs.
-- User register/login: manual presence checks only — **no Zod, no email normalization, no password strength policy**.
-- Zod failures are caught and converted to `errorHandler(error.statusCode || 500, ...)` → **validation errors surface as HTTP 500**, not 400.
+- Zod validates register/login, saved addresses, product create/edit, orders,
+  reviews, and coupons; unknown fields are handled by the route schemas.
+- `normalizeError` maps Zod/Mongoose validation to `400` with `details`,
+  duplicate-key conflicts to `409`, and unexpected failures to a generic `500`.
+- Emails are trimmed/lowercased before lookup; totals, stock, discounts, roles,
+  and ownership are always re-checked on the server.
 
-### 6.5 Known backend bugs & risks
+### 6.5 Remaining backend risks
+- Password reset and email verification are not implemented; both need an
+  email provider.
+- Admin actions are not written to an audit log.
+- There is no password-change endpoint, so global session revocation on a
+  password change is not applicable yet.
+- Payment confirmation depends on the configured SSLCommerz IPN URL; the IPN
+  handler is idempotent and restores stock once on failure, but it has only
+  been exercised against the sandbox/test doubles.
+- Image uploads depend on Cloudinary; uploads return `503` until credentials
+  are configured.
 
-| # | Severity | File | Issue |
-|---|---|---|---|
-| B1 | High | `auth.middleware.js:8-16` | Only reads `Authorization: Bearer`. Login/register set an `httpOnly` cookie, but protected routes **ignore the cookie** — cookie auth is effectively broken and the frontend must manually send a header. |
-| B2 | High | `getAllProduct.controller.js:31` | Filters on `query.collection`, but the model field is `collections` → collection filter never matches. |
-| B3 | High | `getAllProduct.controller.js:45,49` | Filters on `query.size` / `query.color`, but model fields are `sizes` / `colors` → size & color filters never match. |
-| B4 | High | `singleProduct.controller.js:8-13` | Sends 404 but **does not `return`**, then continues and sends a 200 → "headers already sent" crash. |
-| B5 | High | `getSimilarProduct.controller.js:9-14` | Same missing `return` after 404 → continues with `product.gender` on `null`. |
-| B6 | Medium | `createNewProduct.controller.js:22-28`, `editProduct.controller.js:36-42` | Zod errors (and all errors) reported as 500 instead of 400. |
-| B7 | Medium | `editProduct.controller.js:20,29` | Reassigns product `user` to the editing admin; redundant `save()` after `findByIdAndUpdate`. |
-| B8 | Medium | `user.controller.js:74,142,170` | `errorHandler(error.statusCode, ...)` with undefined status → 500 for normal failures (e.g. bcrypt issues). |
-| B9 | Medium | `connectDB.js` + `index.js:49-52` | Server listens before DB connects; requests can hit a disconnected DB. |
-| B10 | Medium | `index.js:11` | `cors()` with no origin/credentials config; cookies won't be sent cross-origin. |
-| B11 | Medium | `auth.middleware.js:37-42` | Returns **403** for a missing/invalid user, 403 for all auth errors (401 is more correct). |
-| B12 | Low | `getAllProduct.controller.js:98-100` | No pagination (`page`/`skip`); only `limit`, so catalogs cannot scale. |
-| B13 | Low | `deleteProduct.controller.js` / others | Generic catch blocks discard the real error; no logging discipline. |
-| B14 | Low | Whole backend | No API docs and no input sanitization (NoSQL injection surface). A test harness and `.env.example` now exist. |
-
-> **Resolved since this audit:** B1 (cookie or Bearer auth, `AUTH-01`), B2 and B3 (product filter field names, `PROD-FIX-01`), B4 (single-product 404 double-send, `PROD-FIX-02`), B5 (similar-products 404 double-send, `PROD-FIX-03`), B6 (validation errors now 400, `ERR-01`), B9 (connect-before-listen, `DB-01`), B10 (CORS allowlist with credentials, `SEC-01`), and the missing test/env documentation in B14 (`TOOL-01`..`TOOL-03`, `DOC-01`..`DOC-03`). Findings B7–B8 and B11–B13 remain open and are tracked in `TASKS.md`.
-
-### 6.6 Security gaps
-- No rate limiting / brute-force protection on login.
-- No helmet / secure headers.
-- CORS is now restricted to the `CLIENT_URL` allowlist (resolved).
-- No password reset / email verification.
-- JWT has no refresh/rotation strategy; 36h fixed lifetime.
-- No role-based checks beyond `isAdmin`; no ownership checks needed yet.
-- `product.user` can be overwritten by any admin on edit.
-- `.env` is gitignored (good); committed `.env.example` templates now document required variables.
+### 6.6 Security posture
+- **Implemented:** Helmet, CORS allowlist, auth/cart rate limits, cookie +
+  Bearer authentication, rotating hashed refresh sessions, ownership and role
+  checks, server-authoritative pricing/stock, no-store headers, validation, and
+  secret-free logging.
+- **Open:** password reset/email verification, admin audit logging, log
+  aggregation/alerting, and a provisioned staging environment.
 
 ---
 
@@ -321,7 +333,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 ## 9. Incomplete Work
 
-1. **Authenticated responses do not set `Cache-Control: no-store` yet** (`SEC-04`), so private data relies on browser defaults.
+1. **The frontend API client has no request timeout** (`PROD-FIX-14`), so a stalled connection can leave a spinner pending until the browser gives up.
 2. **Transactional email/notifications** are not implemented.
 3. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes.
 4. **No environment has been provisioned yet**; the deployment procedure and health probe are documented (`DEPLOY-01`), but the post-deploy smoke test still has to run somewhere real.
@@ -454,7 +466,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 96% | Auth with silent renewal, product, cart, checkout, saved addresses, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 90% | 759 automated tests (399 backend + 360 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| Testing / CI / docs | 90% | 763 automated tests (403 backend + 360 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
 | **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker

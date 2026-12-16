@@ -24,7 +24,8 @@ Access tokens expire after 36 hours. Register/login also set a rotating
 fresh access token and rotates the refresh token; the old value is rejected
 immediately. Logout revokes the presented refresh session.
 
-Missing credentials are `401`; insufficient role is `403`.
+Missing credentials are `401`; insufficient role is `403`. Auth and private
+data responses are sent with `Cache-Control: no-store` and `Pragma: no-cache`.
 
 Guest carts are identified by the `x-guest-id` header (any non-empty string,
 stored by the browser). Logging in merges the guest cart into the user cart.
