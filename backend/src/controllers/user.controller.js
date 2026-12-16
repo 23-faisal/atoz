@@ -1,13 +1,29 @@
 import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import "dotenv/config";
-import jwt from "jsonwebtoken";
 import { normalizeError } from "../utils/errorHandler.js";
 import {
   loginSchema,
   registerSchema,
 } from "../validator/userSchema.validator.js";
 import { mergeGuestCart } from "../services/cart.service.js";
+import {
+  clearAuthCookies,
+  createRefreshSession,
+  getRefreshToken,
+  hashRefreshToken,
+  revokeRefreshSession,
+  rotateRefreshSession,
+  setAuthCookies,
+  signAccessToken,
+} from "../utils/authSession.js";
+
+const publicUser = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+});
 
 // @desc    Register user
 // @route   POST /api/users/register
@@ -36,39 +52,22 @@ const registerUser = async (req, res, next) => {
       password: hashedPassword,
     });
 
+    const session = createRefreshSession(newUser);
     await newUser.save();
 
-    const token = jwt.sign(
-      {
-        _id: newUser._id,
-        name: newUser.name,
-        email: newUser.email,
-        role: newUser.role,
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: "36h",
-      }
-    );
+    const token = signAccessToken(newUser);
+    setAuthCookies(res, {
+      accessToken: token,
+      refreshToken: session.token,
+      refreshExpiresAt: session.expiresAt,
+    });
 
-    res
-      .cookie("token", token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-      })
-      .status(201)
-      .json({
-        success: true,
-        message: "User registered successfully",
-        user: {
-          _id: newUser._id,
-          name: newUser.name,
-          email: newUser.email,
-          role: newUser.role,
-        },
-        token,
-      });
+    return res.status(201).json({
+      success: true,
+      message: "User registered successfully",
+      user: publicUser(newUser),
+      token,
+    });
   } catch (error) {
     next(normalizeError(error));
   }
@@ -81,7 +80,7 @@ const loginUser = async (req, res, next) => {
   try {
     const { email, password } = loginSchema.parse(req.body);
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email }).select("+refreshTokens");
 
     if (!user) {
       return res.status(401).json({
@@ -109,37 +108,77 @@ const loginUser = async (req, res, next) => {
       // A cart merge problem must never block authentication.
     }
 
-    const token = jwt.sign(
-      {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: "36h",
-      }
-    );
+    const session = createRefreshSession(user);
+    await user.save();
 
-    res
-      .cookie("token", token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-      })
-      .status(200)
-      .json({
-        success: true,
-        message: "User logged in successfully",
-        user: {
-          _id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-        },
-        token,
+    const token = signAccessToken(user);
+    setAuthCookies(res, {
+      accessToken: token,
+      refreshToken: session.token,
+      refreshExpiresAt: session.expiresAt,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "User logged in successfully",
+      user: publicUser(user),
+      token,
+    });
+  } catch (error) {
+    next(normalizeError(error));
+  }
+};
+
+// @desc    Rotate the refresh session and issue a fresh access token
+// @route   POST /api/users/refresh
+// @access  Public (requires the refresh cookie)
+
+const refreshAccessToken = async (req, res, next) => {
+  try {
+    const rawToken = getRefreshToken(req);
+
+    if (!rawToken) {
+      return res.status(401).json({
+        success: false,
+        message: "Refresh token required",
       });
+    }
+
+    const user = await User.findOne({
+      "refreshTokens.tokenHash": hashRefreshToken(rawToken),
+    }).select("+refreshTokens");
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired refresh token",
+      });
+    }
+
+    const rotated = rotateRefreshSession(user, rawToken);
+    // Persist the rotation or the removal of an expired session.
+    await user.save();
+
+    if (!rotated.ok) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired refresh token",
+      });
+    }
+
+    const token = signAccessToken(user);
+    setAuthCookies(res, {
+      accessToken: token,
+      refreshToken: rotated.token,
+      refreshExpiresAt: rotated.expiresAt,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Session refreshed successfully",
+      user: publicUser(user),
+      token,
+    });
   } catch (error) {
     next(normalizeError(error));
   }
@@ -161,12 +200,7 @@ const getUserProfile = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: "User profile fetched successfully",
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
+      user: publicUser(user),
     });
   } catch (error) {
     next(normalizeError(error));
@@ -177,12 +211,25 @@ const getUserProfile = async (req, res, next) => {
 // @route   POST /api/users/logout
 // @access  Public
 
-const logoutUser = (req, res) => {
-  res.clearCookie("token", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-  });
+const logoutUser = async (req, res) => {
+  try {
+    const rawToken = getRefreshToken(req);
+
+    if (rawToken) {
+      const user = await User.findOne({
+        "refreshTokens.tokenHash": hashRefreshToken(rawToken),
+      }).select("+refreshTokens");
+
+      if (user) {
+        revokeRefreshSession(user, rawToken);
+        await user.save();
+      }
+    }
+  } catch {
+    // Revocation is best effort; the cookies are still cleared below.
+  }
+
+  clearAuthCookies(res);
 
   return res.status(200).json({
     success: true,
@@ -191,4 +238,9 @@ const logoutUser = (req, res) => {
 };
 
 export default registerUser;
-export { loginUser, getUserProfile, logoutUser };
+export {
+  getUserProfile,
+  loginUser,
+  logoutUser,
+  refreshAccessToken,
+};

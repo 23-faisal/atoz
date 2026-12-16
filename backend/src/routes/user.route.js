@@ -3,6 +3,7 @@ import registerUser, {
   getUserProfile,
   loginUser,
   logoutUser,
+  refreshAccessToken,
 } from "../controllers/user.controller.js";
 import getAddresses from "../controllers/addresses/getAddresses.controller.js";
 import createAddress from "../controllers/addresses/createAddress.controller.js";
@@ -24,6 +25,10 @@ userRouter.post("/register", authRateLimiter, registerUser);
 // login user
 
 userRouter.post("/login", authRateLimiter, loginUser);
+
+// rotate the refresh session (cookie-only; no access token needed)
+
+userRouter.post("/refresh", authRateLimiter, refreshAccessToken);
 
 // profile
 

@@ -52,6 +52,24 @@ const addressSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const refreshTokenSchema = new mongoose.Schema(
+  {
+    tokenHash: {
+      type: String,
+      required: true,
+    },
+    expiresAt: {
+      type: Date,
+      required: true,
+    },
+    createdAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  { _id: true }
+);
+
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -83,6 +101,13 @@ const userSchema = new mongoose.Schema(
     addresses: {
       type: [addressSchema],
       default: [],
+    },
+    // Hashed refresh tokens (one per signed-in device). Never selected by
+    // default so serialised users can never leak a session.
+    refreshTokens: {
+      type: [refreshTokenSchema],
+      default: [],
+      select: false,
     },
   },
   { timestamps: true }
