@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser";
 import requestId from "./middlewares/requestId.middleware.js";
 import requestLogger from "./middlewares/requestLogger.middleware.js";
 import noStore from "./middlewares/noStore.middleware.js";
+import adminAudit from "./middlewares/adminAudit.middleware.js";
 import errorMiddleware from "./middlewares/error.middleware.js";
 import { cartRateLimiter } from "./middlewares/rateLimit.middleware.js";
 import userRouter from "./routes/user.route.js";
@@ -61,16 +62,16 @@ app.get("/api/health", getHealth);
 app.use("/api/users", noStore, userRouter);
 
 // @api/admin
-app.use("/api/admin", noStore, adminRouter);
+app.use("/api/admin", noStore, adminAudit, adminRouter);
 
 // @api/products
-app.use("/api/products", productsRouter);
+app.use("/api/products", adminAudit, productsRouter);
 
 // @api/cart
 app.use("/api/cart", noStore, cartRateLimiter, cartRouter);
 
 // @api/orders
-app.use("/api/orders", noStore, ordersRouter);
+app.use("/api/orders", noStore, adminAudit, ordersRouter);
 
 // @api/payments
 app.use("/api/payments", noStore, paymentRouter);
