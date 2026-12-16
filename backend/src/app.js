@@ -15,6 +15,7 @@ import paymentRouter from "./routes/payment.route.js";
 import wishlistRouter from "./routes/wishlist.route.js";
 import couponRouter from "./routes/coupon.route.js";
 import errorHandler from "./utils/errorHandler.js";
+import getHealth from "./controllers/health.controller.js";
 import { sendSuccess } from "./utils/response.js";
 
 const app = express();
@@ -50,6 +51,9 @@ app.use(cookieParser());
 app.get("/", (req, res) =>
   sendSuccess(res, { message: "Welcome to the backend server" })
 );
+
+// @api/health — liveness/readiness probe
+app.get("/api/health", getHealth);
 
 // API routes
 // @api/users
