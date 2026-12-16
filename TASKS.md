@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 403 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 365 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 369 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1058,6 +1058,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** the two axe scans plus the full suite, lint, and build.
 - **Status:** `DONE` — added `expectAccessible` scans for the address book (list, default badge, and form) and for checkout with a saved address present. Both were clean on the first run, so no UI changes were needed. Frontend now at 350 tests; lint, build, and coverage thresholds pass. Commit `bbedc7c`.
 
+### A11Y-04 — Add a skip-to-content link
+- **Priority:** P2
+- **Module:** Frontend accessibility
+- **Objective:** Let keyboard users jump straight to page content.
+- **Likely files:** `frontend/src/components/Common/SkipLink.jsx`, `frontend/src/components/Layout/UserLayout.jsx`, `frontend/src/components/Admin/AdminLayout.jsx`.
+- **Dependencies:** A11Y-03.
+- **Acceptance criteria:** both layouts render a visually hidden "Skip to main content" link that appears on focus and targets `#main-content`; each layout has a focusable `<main id="main-content">`; tests cover the link and landmark, and axe stays clean.
+- **Testing:** `SkipLink`, `UserLayout`, and `AdminLayout` component tests plus an axe scan of the link/landmark and the full suite, lint, and build.
+- **Status:** `DONE` — added a shared `SkipLink` that is `sr-only` until focused, then appears in the top-left with a visible focus ring. The customer layout keeps its `<main>` and the admin layout's content column is now a `<main id="main-content" tabIndex={-1}>` landmark, so both shells expose the same jump target. Four tests cover the link, the landmark, and their wiring in each layout, plus an axe scan of the link/landmark pair; frontend now at 369 tests; commit `f0974a9`.
+
 ### DOC-04 — API documentation
 - **Priority:** P2
 - **Module:** Documentation
@@ -1212,11 +1222,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**A11Y-04 — Add a skip-to-content link.**
+**AUTH-08 — Let customers change their password.**
 
-Why: keyboard users currently have to tab through the whole header or admin sidebar on every page before reaching the content, and the admin shell has no `<main>` landmark.
+Why: customers have no way to rotate a compromised password, and there is no endpoint that can sign out the other devices after a change.
 
-**Definition of done:** both layouts render a "Skip to main content" link that is visually hidden until focused and jumps to `#main-content`; the user shell keeps its `<main>` and the admin content becomes a focusable `<main id="main-content">`; component and layout tests cover the link and target, and the full suite, lint, build, and axe scans pass.
+**Definition of done:** an authenticated `POST /api/users/password` accepts `currentPassword` and `newPassword`, verifies the current password, rejects a new password equal to the current one, stores only the bcrypt hash, revokes other refresh sessions while keeping the caller signed in, and returns the documented envelope; Zod validates the payload and Supertest covers success, wrong current password, missing fields, short password, unauthenticated access, and session revocation.
 
 ---
 
@@ -1233,4 +1243,4 @@ Why: keyboard users currently have to tab through the whole header or admin side
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** A11Y-04 (skip-to-content link).
+- **P2:** AUTH-08 (change password).
