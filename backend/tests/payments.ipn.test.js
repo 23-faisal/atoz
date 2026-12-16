@@ -174,6 +174,36 @@ describe("POST /api/payments/ipn", () => {
     expect(stored.payment.paidAt).toBeInstanceOf(Date);
   });
 
+  it("does not mark a cancelled order paid and logs the conflict", async () => {
+    const order = await makeOrder({ status: "cancelled", stockRestored: true });
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    try {
+      const response = await postIpn(validIpn());
+
+      expect(response.status).toBe(200);
+      expect(response.body.message).toBe(
+        "Payment received for a cancelled order"
+      );
+
+      const stored = await Order.findById(order._id);
+      expect(stored.status).toBe("cancelled");
+      expect(stored.payment.status).toBe("pending");
+      expect(stored.payment.paidAt).toBeUndefined();
+
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String(warnSpy.mock.calls[0][0]))).toMatchObject({
+        level: "warn",
+        event: "payment_after_cancellation",
+        orderId: order._id.toString(),
+        transactionId: "ATOZ-ipn-1",
+        amount: 2500,
+      });
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
   it("treats duplicate notifications as a no-op", async () => {
     const order = await makeOrder();
 

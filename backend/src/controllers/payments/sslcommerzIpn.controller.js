@@ -5,6 +5,7 @@ import {
 } from "../../services/sslcommerz.service.js";
 import { releaseStock } from "../../services/order.service.js";
 import errorHandler, { normalizeError } from "../../utils/errorHandler.js";
+import { logPaymentConflict } from "../../utils/logger.js";
 import sslcommerzIpnSchema from "../../validator/sslcommerzIpn.validator.js";
 
 const SUCCESS_STATUSES = new Set(["VALID", "VALIDATED"]);
@@ -78,9 +79,14 @@ const sslcommerzIpn = async (req, res, next) => {
         throw errorHandler(400, "Invalid payment notification");
       }
 
-      // Only one delivery can flip the order to paid; retries are no-ops.
+      // Only one delivery can flip the order to paid; retries and payments
+      // for an order that was already cancelled are no-ops.
       const updated = await Order.findOneAndUpdate(
-        { _id: order._id, "payment.status": { $ne: "paid" } },
+        {
+          _id: order._id,
+          "payment.status": { $ne: "paid" },
+          status: { $ne: "cancelled" },
+        },
         {
           $set: {
             "payment.status": "paid",
@@ -91,6 +97,24 @@ const sslcommerzIpn = async (req, res, next) => {
       );
 
       if (!updated) {
+        const current = await Order.findById(order._id);
+
+        if (current?.status === "cancelled") {
+          // The gateway took the money but the order no longer exists in a
+          // fulfillable state. Acknowledge so retries stop, and leave a clear
+          // trace for a manual refund.
+          logPaymentConflict({
+            orderId: order._id,
+            transactionId: order.payment.transactionId,
+            amount: order.totalPrice,
+          });
+
+          return res.status(200).json({
+            success: true,
+            message: "Payment received for a cancelled order",
+          });
+        }
+
         return res.status(200).json({
           success: true,
           message: "Payment already confirmed",
