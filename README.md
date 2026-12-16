@@ -228,7 +228,7 @@ build time** (Vite inlines it).
 | `SSLCZ_IPN_URL` | Yes | Public `https://<backend>/api/payments/ipn`. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes | Image uploads return `503` until all three are set. |
 | `LOW_STOCK_THRESHOLD` | No | Defaults to `5`. |
-| `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. |
+| `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. Admin mutations are also written as `level: "audit"` lines with the admin id and outcome. |
 
 The backend refuses to start when SSLCommerz configuration is incomplete.
 CORS only allows the exact origins listed in `CLIENT_URL`.

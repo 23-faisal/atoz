@@ -21,9 +21,9 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 413 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 417 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 376 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 381 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1238,6 +1238,26 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** Supertest for success plus stock restoration, retry, another customer's order, paid order, processing order, missing auth, and malformed id.
 - **Status:** `DONE` — added `cancelOwnOrder` to the order service and a `PATCH /api/orders/:id/cancel` route behind `authMiddleware`. The status flip is claimed in one conditional `findOneAndUpdate` scoped to the caller, `pending`, and not paid, so racing or repeated cancels cannot release stock twice; reserved stock is returned after the claim. Another customer's order returns `404`, paid or processing orders return `409`, and an already-cancelled order is an idempotent `200`. Five Supertest cases cover all of those paths; backend now at 413 tests; commit `4e3a91c`.
 
+### ORDER-FE-05 — Add a cancel action to My Orders
+- **Priority:** P2
+- **Module:** Frontend orders
+- **Objective:** Let customers cancel a pending unpaid order without contacting an admin.
+- **Likely files:** `frontend/src/api/orders.js`, `frontend/src/hooks/useOrders.js`, `frontend/src/pages/MyOrders.jsx`, their tests.
+- **Dependencies:** ORDER-BE-06.
+- **Acceptance criteria:** the action appears only for `pending` unpaid orders, asks for confirmation before calling the endpoint, refreshes the list on success, and reports failures without losing the confirmation state.
+- **Testing:** API helper and mutation coverage plus component tests for visibility, confirmation, keeping the order, success, and failure.
+- **Status:** `DONE` — added `cancelOrder`, a `useCancelOrder` mutation that invalidates the order list, and an inline Cancel/Keep confirmation in the My Orders status cell. The action is hidden for delivered, cancelled, and paid orders. Four component tests and one hook test cover the confirmation flow, dismissing it, the error toast, eligibility rules, and list invalidation; frontend now at 381 tests; commit `767bb6e`.
+
+### SEC-05 — Audit administrative changes
+- **Priority:** P2
+- **Module:** Backend security / observability
+- **Objective:** Leave a trace of every state-changing admin action.
+- **Likely files:** `backend/src/middlewares/adminAudit.middleware.js`, `backend/src/utils/auditLog.js`, `backend/src/app.js`, `backend/tests/audit.test.js`.
+- **Dependencies:** MON-01.
+- **Acceptance criteria:** admin `POST`/`PUT`/`PATCH`/`DELETE` requests produce one structured `audit` line with the admin id, request id, method, sanitized path, and status; reads and customer/anonymous requests stay silent; query strings never reach the log.
+- **Testing:** log-capture Supertest for an admin create, a rejected admin payload, a read, a customer mutation, an anonymous mutation, and a query-string scrub.
+- **Status:** `DONE` — added an `adminAudit` middleware mounted on `/api/admin`, `/api/products`, and `/api/orders` before their routers. It waits for the response to finish and logs one JSON `level: "audit"` line when the caller is an authenticated admin, using the existing `sanitizePath`. Reads, failed auth, and customer mutations are not audited. Four Supertest cases cover an admin create, a rejected admin payload, reads, customer/anonymous mutations, and query-string stripping; backend now at 417 tests; commit `cd37518`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1252,11 +1272,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ORDER-FE-05 — Add a cancel button to the customer's order list.**
+**PAY-05 — Handle a payment that arrives after cancellation.**
 
-Why: the cancel endpoint now exists, but the My Orders page has no way to reach it, so customers still have to ask an admin.
+Why: a customer can now cancel a pending SSLCommerz order while its hosted checkout page is still open; the IPN handler currently marks any non-paid order `paid`, even a cancelled one, which would take money with no live order.
 
-**Definition of done:** My Orders shows a "Cancel order" action only for `pending` unpaid orders; it asks for confirmation, calls `PATCH /api/orders/:id/cancel` through a TanStack Query mutation, refreshes the order list, and reflects the new `cancelled` status; failures show an error toast, the API client helper and hook are unit-tested, and component tests cover the visible action, confirmation, success, and failure.
+**Definition of done:** the paid-IPN update excludes `cancelled` orders, a valid payment for one leaves the order cancelled and its payment unconfirmed, logs a structured warning for manual refund, and still returns `200` so the gateway stops retrying; Supertest simulates the cancelled-order IPN and asserts the order/payment state, the warning, and the response.
 
 ---
 
@@ -1273,4 +1293,4 @@ Why: the cancel endpoint now exists, but the My Orders page has no way to reach 
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** ORDER-FE-05 (cancel action in My Orders).
+- **P2:** PAY-05 (payment after cancellation).
