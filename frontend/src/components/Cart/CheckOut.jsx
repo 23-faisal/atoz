@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -6,6 +6,7 @@ import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import EmptyState from "../Common/EmptyState";
 import CouponForm from "./CouponForm";
+import { useAddresses } from "@/hooks/useAddresses";
 import { useCreateOrder } from "@/hooks/useOrders";
 import { useCreatePaymentSession } from "@/hooks/usePayments";
 import useAuthStore from "@/store/authStore";
@@ -39,10 +40,36 @@ const clearPendingPaymentOrder = () => {
 
 const formatPrice = (value) => `$ ${Number(value || 0).toLocaleString()}`;
 
+/**
+ * Copy a saved address into the checkout form. The form splits the full name
+ * into the two fields the shipping form already uses.
+ */
+const fillAddressForm = (setValue, address) => {
+  const nameParts = (address.fullName || "").trim().split(/\s+/);
+  const firstName = nameParts.shift() ?? "";
+
+  const values = {
+    firstName,
+    lastName: nameParts.join(" "),
+    address: address.address ?? "",
+    city: address.city ?? "",
+    postalCode: address.postalCode ?? "",
+    country: address.country || "Bangladesh",
+    phone: address.phone ?? "",
+  };
+
+  Object.entries(values).forEach(([field, value]) => {
+    setValue(field, value, { shouldValidate: true });
+  });
+};
+
 const CheckOut = ({
   redirectToGateway = (url) => window.location.assign(url),
 }) => {
   const user = useAuthStore((state) => state.user);
+  const { data: savedAddresses = [] } = useAddresses({
+    enabled: Boolean(user),
+  });
   const products = useCartStore((state) => state.cart.products);
   const totalPrice = useCartStore((state) => state.cart.totalPrice);
   const fetchCart = useCartStore((state) => state.fetchCart);
@@ -77,8 +104,24 @@ const CheckOut = ({
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm();
+
+  // Prefill from the default address once; later edits and refetches must not
+  // overwrite what the customer is typing.
+  const autoFilledAddress = useRef(false);
+
+  useEffect(() => {
+    if (autoFilledAddress.current || savedAddresses.length === 0) {
+      return;
+    }
+
+    autoFilledAddress.current = true;
+    const preferred =
+      savedAddresses.find((address) => address.isDefault) ?? savedAddresses[0];
+    fillAddressForm(setValue, preferred);
+  }, [savedAddresses, setValue]);
 
   const startPayment = async (orderId) => {
     setPaymentError("");
@@ -306,6 +349,43 @@ const CheckOut = ({
             </div>
 
             <h3 className="mb-4 text-lg font-semibold">Shipping Address</h3>
+
+            {savedAddresses.length > 0 && (
+              <fieldset className="mb-4">
+                <legend className="mb-2 font-semibold">Saved addresses</legend>
+                <div className="space-y-2">
+                  {savedAddresses.map((address) => (
+                    <div
+                      key={address._id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3"
+                    >
+                      <div>
+                        <p className="font-medium">
+                          {address.label || address.fullName}
+                          {address.isDefault && (
+                            <span className="ml-2 rounded bg-green-100 px-2 py-0.5 text-xs text-green-800">
+                              Default
+                            </span>
+                          )}
+                        </p>
+                        <p className="text-sm text-slate-500">
+                          {address.fullName} · {address.address}, {address.city}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-label={`Use ${address.label || address.fullName}`}
+                        onClick={() => fillAddressForm(setValue, address)}
+                      >
+                        Use this address
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
             <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div>
                 <label htmlFor="checkout-first-name">First Name</label>

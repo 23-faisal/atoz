@@ -76,6 +76,9 @@ export const queryKeys = {
   wishlist: {
     root: ["wishlist"],
   },
+  addresses: {
+    root: ["addresses"],
+  },
   orders: {
     all: ["orders"],
     adminAll: ["orders", "admin", "all"],

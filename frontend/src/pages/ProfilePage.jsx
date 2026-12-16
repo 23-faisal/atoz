@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import MyOrders from "./MyOrders";
+import AddressBook from "@/components/Profile/AddressBook";
 import useAuthStore from "@/store/authStore";
 
 const ProfilePage = () => {
@@ -56,8 +57,9 @@ const ProfilePage = () => {
 
           {/* right section - order table */}
 
-          <div className="w-full md:w-2/3 lg:3/4">
+          <div className="w-full space-y-6 md:w-2/3 lg:3/4">
             <MyOrders />
+            <AddressBook />
           </div>
 
           {/*  */}

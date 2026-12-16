@@ -12,6 +12,9 @@ vi.mock("@/hooks/usePayments", () => ({
 vi.mock("@/hooks/useCoupons", () => ({
   useValidateCoupon: vi.fn(),
 }));
+vi.mock("@/hooks/useAddresses", () => ({
+  useAddresses: vi.fn(),
+}));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -20,6 +23,7 @@ import CheckOut from "@/components/Cart/CheckOut";
 import { useCreateOrder } from "@/hooks/useOrders";
 import { useCreatePaymentSession } from "@/hooks/usePayments";
 import { useValidateCoupon } from "@/hooks/useCoupons";
+import { useAddresses } from "@/hooks/useAddresses";
 import { toast } from "sonner";
 import useAuthStore from "@/store/authStore";
 import useCartStore from "@/store/cartStore";
@@ -47,6 +51,7 @@ const makeCart = (products, totalPrice) => ({
 
 let mutateAsync;
 let fetchCart;
+let savedAddresses;
 let startPaymentSession;
 let validateCoupon;
 let redirectToGateway;
@@ -129,6 +134,9 @@ beforeEach(() => {
   });
 
   redirectToGateway = vi.fn();
+
+  savedAddresses = [];
+  useAddresses.mockReturnValue({ data: savedAddresses });
 
   useAuthStore.setState(
     {
@@ -397,6 +405,80 @@ describe("CheckOut", () => {
       screen.queryByRole("button", { name: "Try payment again" })
     ).not.toBeInTheDocument();
   });
+
+  it("prefills the shipping form from the default saved address", () => {
+    savedAddresses = [
+      {
+        _id: "address-1",
+        label: "Home",
+        fullName: "Test Buyer",
+        phone: "01700000000",
+        address: "9 Saved Road",
+        city: "Sylhet",
+        postalCode: "3100",
+        country: "Bangladesh",
+        isDefault: true,
+      },
+    ];
+    useAddresses.mockReturnValue({ data: savedAddresses });
+
+    renderCheckout();
+
+    expect(screen.getByText("Saved addresses")).toBeInTheDocument();
+    expect(screen.getByText("Default")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("First Name")).toHaveValue("Test");
+    expect(screen.getByPlaceholderText("Last Name")).toHaveValue("Buyer");
+    expect(screen.getByPlaceholderText("Address")).toHaveValue("9 Saved Road");
+    expect(screen.getByPlaceholderText("City")).toHaveValue("Sylhet");
+    expect(screen.getByPlaceholderText("Postal Code")).toHaveValue("3100");
+    expect(screen.getByPlaceholderText("Phone")).toHaveValue("01700000000");
+  });
+
+  it("fills the form from a saved address the customer picks", () => {
+    savedAddresses = [
+      {
+        _id: "address-1",
+        label: "Home",
+        fullName: "Test Buyer",
+        phone: "01700000000",
+        address: "9 Saved Road",
+        city: "Sylhet",
+        postalCode: "3100",
+        country: "Bangladesh",
+        isDefault: true,
+      },
+      {
+        _id: "address-2",
+        label: "Office",
+        fullName: "Test Buyer",
+        phone: "01800000000",
+        address: "1 Office Park",
+        city: "Chattogram",
+        postalCode: "4000",
+        country: "Bangladesh",
+        isDefault: false,
+      },
+    ];
+    useAddresses.mockReturnValue({ data: savedAddresses });
+
+    renderCheckout();
+
+    fireEvent.click(screen.getByRole("button", { name: "Use Office" }));
+
+    expect(screen.getByPlaceholderText("Address")).toHaveValue(
+      "1 Office Park"
+    );
+    expect(screen.getByPlaceholderText("City")).toHaveValue("Chattogram");
+    expect(screen.getByPlaceholderText("Postal Code")).toHaveValue("4000");
+    expect(screen.getByPlaceholderText("Phone")).toHaveValue("01800000000");
+  });
+
+  it("hides saved addresses when the customer has none", () => {
+    renderCheckout();
+
+    expect(screen.queryByText("Saved addresses")).not.toBeInTheDocument();
+  });
+
   it("has no serious or critical axe violations", async () => {
     renderCheckout();
 
