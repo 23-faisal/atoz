@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 399 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 356 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 360 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1168,6 +1168,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** API-client tests for success, failure, concurrent 401s, excluded auth endpoints, and a retried 401; auth-store test for the expiry handler.
 - **Status:** `DONE` — the shared API client now intercepts non-auth `401`s, shares a single in-flight `/users/refresh` rotation across concurrent failures, and retries each original request exactly once. A failed renewal (or a 401 after a successful retry) calls `clearSession`, which nulls the user, marks the store initialized, and lets `ProtectedRoute` redirect to login. Login, register, refresh, and logout are excluded so their 401s surface immediately. Six frontend tests cover success, failure, concurrency, excluded endpoints, retry-loop prevention, and local sign-out; frontend now at 356 tests; commit `7370d0b`.
 
+### UX-01 — Explain an expired session on the login page
+- **Priority:** P2
+- **Module:** Frontend auth
+- **Objective:** Make an unrenewable session understandable instead of a surprise logout.
+- **Likely files:** `frontend/src/store/authStore.js`, `frontend/src/pages/LoginPage.jsx`, their tests.
+- **Dependencies:** AUTH-07.
+- **Acceptance criteria:** the expiry handler sets a flag only when a user was signed in; the login page shows an accessible notice for that flag; normal visits and manual logout stay silent; a successful login/register clears the flag.
+- **Testing:** store tests for the flag lifecycle plus login-page tests for the notice.
+- **Status:** `DONE` — `clearSession` now sets `sessionExpired` only when a signed-in user is cleared and preserves an existing notice. Login, register, logout, and a successful profile fetch clear it. The login page renders a `role="status"` amber notice ("Your session expired. Please sign in again.") above any server error. Four new tests cover the notice lifecycle and its absence on a normal visit; frontend now at 360 tests; commit `d6fd335`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1182,11 +1192,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**UX-01 — Explain an expired session on the login page.**
+**SEC-04 — Prevent caching of authenticated responses.**
 
-Why: silent renewal now signs the customer out when the refresh session is gone, but the redirect to login gives no reason, which looks like a random logout.
+Why: profile, address, cart, order, and admin responses carry private data but do not set `Cache-Control`, so an intermediary or browser cache could replay them across sessions.
 
-**Definition of done:** when the session-expired handler clears a previously signed-in user, the login page shows an accessible "Your session expired, please sign in again" notice exactly once; a normal first visit and a manual logout stay silent; tests cover all three paths.
+**Definition of done:** authenticated user/admin responses and the login/register/refresh responses set `Cache-Control: no-store` (plus `Pragma: no-cache` where appropriate), public catalogue responses keep their current caching behaviour, and Supertest cases assert the header on authenticated and auth endpoints. No response bodies or status codes change.
 
 ---
 
@@ -1203,4 +1213,4 @@ Why: silent renewal now signs the customer out when the refresh session is gone,
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** UX-01 (session-expiry notice).
+- **P2:** SEC-04 (no-store headers for authenticated responses).
