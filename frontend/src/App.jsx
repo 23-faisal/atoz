@@ -73,7 +73,6 @@ function App() {
                 element={<AdminEditProductPage />}
               />
               <Route path="orders" element={<AdminOrderManagementPage />} />
-              <Route path="shop" element={<div>Shop </div>} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Route>

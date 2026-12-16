@@ -11,10 +11,12 @@ import { toast } from "sonner";
 import { Button } from "../ui/button";
 import useAuthStore from "@/store/authStore";
 
+const linkClass = "py-3 px-4 rounded flex items-center space-x-2";
+
 // `NavLink` expects a function here; stringifying the function broke the
 // active-item highlight.
 const navLinkClass = ({ isActive }) =>
-  `py-3 px-4 rounded flex items-center space-x-2 ${
+  `${linkClass} ${
     isActive
       ? "bg-gray-700 text-white"
       : "text-gray-300 hover:bg-gray-700 hover:text-white"
@@ -65,10 +67,17 @@ const AdminSidebar = () => {
           <span className="ml-4 text-xl ">Orders</span>
         </NavLink>
 
-        <NavLink to="/admin/shop" className={navLinkClass}>
+        {/* Opens the customer storefront; there is no separate admin shop page. */}
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${linkClass} text-gray-300 hover:bg-gray-700 hover:text-white`}
+        >
           <FaStore className="w-6 h-6 " />{" "}
           <span className="ml-4 text-xl ">Shop</span>
-        </NavLink>
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
 
         {error && (
           <p role="alert" className="text-sm text-red-300">

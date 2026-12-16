@@ -92,4 +92,32 @@ describe("AdminSidebar", () => {
     expect(screen.queryByText("Login page")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Logout" })).toBeEnabled();
   });
+
+  it("opens the public storefront in a new tab", () => {
+    renderSidebar("/admin/users");
+
+    const shop = screen.getByRole("link", { name: /shop/i });
+
+    expect(shop).toHaveAttribute("href", "/");
+    expect(shop).toHaveAttribute("target", "_blank");
+    expect(shop).toHaveAttribute("rel", "noopener noreferrer");
+    expect(shop).not.toHaveAttribute("href", "/admin/shop");
+  });
+
+  it("keeps the admin navigation links", () => {
+    renderSidebar("/admin/users");
+
+    expect(screen.getByRole("link", { name: /users/i })).toHaveAttribute(
+      "href",
+      "/admin/users"
+    );
+    expect(screen.getByRole("link", { name: /products/i })).toHaveAttribute(
+      "href",
+      "/admin/products"
+    );
+    expect(screen.getByRole("link", { name: /orders/i })).toHaveAttribute(
+      "href",
+      "/admin/orders"
+    );
+  });
 });
