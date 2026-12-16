@@ -674,3 +674,100 @@ describe("order stock reservation", () => {
     );
   });
 });
+
+const createOrder = async ({ quantity = 1 } = {}) => {
+  await seedCart([line({ quantity })]);
+  const response = await postOrder(orderBody());
+
+  expect(response.status).toBe(201);
+  return response.body.order;
+};
+
+const cancelOrder = (orderId, token = customerToken) =>
+  request(app)
+    .patch(`/api/orders/${orderId}/cancel`)
+    .set("Authorization", `Bearer ${token}`);
+
+describe("PATCH /api/orders/:id/cancel", () => {
+  it("cancels the caller's pending order and restores stock once", async () => {
+    const order = await createOrder({ quantity: 2 });
+    expect((await Product.findById(product._id)).countInStock).toBe(8);
+
+    const response = await cancelOrder(order._id);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      success: true,
+      message: "Order cancelled successfully",
+    });
+    expect(response.body.order).toMatchObject({
+      _id: order._id,
+      status: "cancelled",
+      stockRestored: true,
+    });
+    expect((await Product.findById(product._id)).countInStock).toBe(10);
+
+    // A retry is an idempotent success and must not return the stock twice.
+    const retry = await cancelOrder(order._id);
+
+    expect(retry.status).toBe(200);
+    expect(retry.body.order.status).toBe("cancelled");
+    expect((await Product.findById(product._id)).countInStock).toBe(10);
+  });
+
+  it("hides another customer's order", async () => {
+    const order = await createOrder();
+
+    const response = await cancelOrder(order._id, otherToken);
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Order not found");
+    expect((await Order.findById(order._id)).status).toBe("pending");
+    expect((await Product.findById(product._id)).countInStock).toBe(9);
+  });
+
+  it("refuses a paid order", async () => {
+    const order = await createOrder();
+    await Order.updateOne(
+      { _id: order._id },
+      { $set: { "payment.status": "paid" } }
+    );
+
+    const response = await cancelOrder(order._id);
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe("A paid order cannot be cancelled");
+    expect((await Order.findById(order._id)).status).toBe("pending");
+  });
+
+  it("refuses an order that is already being processed", async () => {
+    const order = await createOrder();
+    await Order.updateOne(
+      { _id: order._id },
+      { $set: { status: "processing" } }
+    );
+
+    const response = await cancelOrder(order._id);
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe(
+      "Only pending orders can be cancelled"
+    );
+    expect((await Order.findById(order._id)).status).toBe("processing");
+  });
+
+  it("requires authentication and a real order id", async () => {
+    const order = await createOrder();
+
+    const anonymous = await request(app).patch(
+      `/api/orders/${order._id}/cancel`
+    );
+    expect(anonymous.status).toBe(401);
+
+    const missing = await cancelOrder(new mongoose.Types.ObjectId().toString());
+    expect(missing.status).toBe(404);
+
+    const malformed = await cancelOrder("not-an-id");
+    expect(malformed.status).toBe(404);
+  });
+});

@@ -6,6 +6,7 @@ import getMyOrders from "../controllers/orders/getMyOrders.controller.js";
 import getOrderById from "../controllers/orders/getOrderById.controller.js";
 import getAllOrders from "../controllers/orders/getAllOrders.controller.js";
 import updateOrderStatusController from "../controllers/orders/updateOrderStatus.controller.js";
+import cancelOrderController from "../controllers/orders/cancelOrder.controller.js";
 
 const ordersRouter = Router();
 
@@ -23,6 +24,11 @@ ordersRouter.get("/", authMiddleware, getMyOrders);
 // @desc list every order (admin only)
 
 ordersRouter.get("/admin/all", authMiddleware, isAdmin, getAllOrders);
+
+// @api/orders/:id/cancel
+// @desc cancel one of the authenticated user's pending, unpaid orders
+
+ordersRouter.patch("/:id/cancel", authMiddleware, cancelOrderController);
 
 // @api/orders/:id
 // @desc fetch one of the authenticated user's orders

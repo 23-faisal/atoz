@@ -188,3 +188,53 @@ export const updateOrderStatus = async ({ orderId, status }) => {
 
   return order;
 };
+
+/**
+ * Cancel one of the caller's own orders before it is paid or processed.
+ *
+ * The status flip is claimed atomically, so two racing cancels cannot release
+ * the reserved stock twice. A second cancel is an idempotent success, and the
+ * caller can never see whether another customer's order exists.
+ */
+export const cancelOwnOrder = async ({ orderId, userId }) => {
+  if (!mongoose.isValidObjectId(orderId)) {
+    throw errorHandler(404, "Order not found");
+  }
+
+  const order = await Order.findOneAndUpdate(
+    {
+      _id: orderId,
+      user: userId,
+      status: "pending",
+      "payment.status": { $ne: "paid" },
+    },
+    { $set: { status: "cancelled" } },
+    { returnDocument: "after" }
+  );
+
+  if (!order) {
+    const existing = await Order.findOne({ _id: orderId, user: userId });
+
+    if (!existing) {
+      throw errorHandler(404, "Order not found");
+    }
+
+    if (existing.status === "cancelled") {
+      return existing;
+    }
+
+    if (existing.payment?.status === "paid") {
+      throw errorHandler(409, "A paid order cannot be cancelled");
+    }
+
+    throw errorHandler(409, "Only pending orders can be cancelled");
+  }
+
+  if (order.stockReserved && !order.stockRestored) {
+    await releaseStock(order.items);
+    order.stockRestored = true;
+    await order.save();
+  }
+
+  return order;
+};
