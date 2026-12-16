@@ -188,7 +188,6 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
   in place yet.
 - Request and error logs are single-line JSON with a per-request `x-request-id`;
   there is no log aggregation or alerting yet.
-- Automated axe scans cover the shared shell, auth, catalog grid, filters, and
-  admin sidebar; product details, checkout, order pages, and the rest of admin
-  still need coverage (`A11Y-02`). Colour contrast is checked manually because
-  jsdom cannot evaluate it.
+- Automated axe scans cover the shared shell, auth, catalog, product details,
+  checkout, orders, wishlist, and admin pages; colour contrast is checked
+  manually because jsdom cannot evaluate it.

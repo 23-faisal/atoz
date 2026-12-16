@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 376 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 308 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 317 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1036,7 +1036,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** A11Y-01.
 - **Acceptance criteria:** each remaining page has an axe scan with no serious/critical violations; keyboard focus and contrast are reviewed manually where jsdom cannot evaluate them.
 - **Testing:** axe tests plus a keyboard walkthrough.
-- **Status:** `TODO`
+- **Status:** `DONE` — extracted a shared `expectAccessible` helper (with an empty-tree guard) and added axe scans to product details, checkout, order history, order confirmation, wishlist, admin dashboard, admin products, admin users, and admin orders. All nine surfaces are clean for serious/critical violations; the helper also powers the seven existing scans. Colour contrast remains a manual check because jsdom cannot compute it. Frontend now at 317 tests; commit `17e4c51`.
 
 ### DOC-04 — API documentation
 - **Priority:** P2
@@ -1072,11 +1072,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**A11Y-02 — Extend axe coverage to the remaining pages.**
+**DEPLOY-01 — Add the production health check and deployment docs.**
 
-Why: the shared shell, auth, catalog grid, filters, and admin sidebar are now scanned, but product details, checkout, order pages, and the rest of admin are not.
+Why: the app builds and is fully tested, but there is no documented way to run it in production and no health endpoint a platform can probe.
 
-**Definition of done:** `accessibility.test.jsx` renders each remaining page with its existing test mocks and fails on serious/critical axe violations; any findings are fixed and a keyboard pass confirms focus order and visible focus.
+**Definition of done:** a `/api/health` (or equivalent) endpoint reports server and database status without leaking details, the README documents build/start commands, required environment variables, and a smoke-test procedure, and a test covers the healthy and degraded responses.
 
 ---
 
@@ -1093,4 +1093,4 @@ Why: the shared shell, auth, catalog grid, filters, and admin sidebar are now sc
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** A11Y-02, DEPLOY-01.
+- **P2:** DEPLOY-01.
