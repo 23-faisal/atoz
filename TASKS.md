@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 379 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 317 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 324 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1068,6 +1068,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** existing route/component suites plus a production build.
 - **Status:** `DONE` — pages now load through `React.lazy`, with `Suspense` inside `UserLayout` and `AdminLayout` so the header/sidebar stay mounted and a `Loader` announces the transition. The main bundle fell from 638.71 kB (192.60 kB gzip) to 347.95 kB (109.91 kB gzip), every other page is a small on-demand chunk, and the build no longer emits the >500 kB warning. All 317 frontend tests, lint, and the production build pass; commit `214a3fc`.
 
+### PROD-FIX-10 — Route-level error boundary
+- **Priority:** P2
+- **Module:** Frontend resilience
+- **Objective:** Replace blank pages on render/chunk failures with a recovery UI.
+- **Likely files:** `frontend/src/components/Common/ErrorBoundary.jsx`, `frontend/src/components/Layout/UserLayout.jsx`, `frontend/src/components/Admin/AdminLayout.jsx`.
+- **Dependencies:** PROD-FIX-09.
+- **Acceptance criteria:** a reusable boundary wraps each layout's routed content, the header/sidebar stay usable, the fallback is accessible and offers retry plus reload, and errors are logged without sensitive data.
+- **Testing:** component tests for the fallback, retry, reset-on-navigation, and shell survival.
+- **Status:** `DONE` — added `ErrorBoundary`, which catches render errors and failed lazy chunks, logs only the error message and component stack to `console.error`, and supports an optional `onError`/`onReload` hook for future telemetry. The fallback is an `alert` with a heading and "Reload page"/"Try again" actions; it clears automatically when `resetKey` (the pathname) changes. Both layouts wrap their `Suspense` outlet, so the header/sidebar remain mounted. 7 tests cover the happy path, fallback, `onError`, retry recovery, navigation reset, reload handler, and admin-shell survival. Frontend now at 324 tests; commit `58b72db`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1082,11 +1092,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PROD-FIX-10 — Add a route-level error boundary.**
+**TEST-03 — Enforce frontend coverage in CI.**
 
-Why: a failed lazy chunk or a render crash currently blanks the whole page with no recovery path.
+Why: the backend runs `test:coverage` with thresholds, but the frontend only runs plain tests, so coverage can silently regress.
 
-**Definition of done:** a reusable error boundary wraps each layout's routed content, shows an accessible message and a retry/reload action, reports the error through the existing logging path, and a component test proves the fallback replaces a throwing child without taking down the shell.
+**Definition of done:** `frontend` gains a `test:coverage` script with v8 coverage and realistic thresholds that pass today, CI runs it instead of plain `npm test`, and the thresholds are documented in the README/progress files.
 
 ---
 
@@ -1103,4 +1113,4 @@ Why: a failed lazy chunk or a render crash currently blanks the whole page with 
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** PROD-FIX-10 (route-level error boundary).
+- **P2:** TEST-03 (frontend coverage in CI).
