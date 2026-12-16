@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 417 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 418 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 381 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1248,6 +1248,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** API helper and mutation coverage plus component tests for visibility, confirmation, keeping the order, success, and failure.
 - **Status:** `DONE` — added `cancelOrder`, a `useCancelOrder` mutation that invalidates the order list, and an inline Cancel/Keep confirmation in the My Orders status cell. The action is hidden for delivered, cancelled, and paid orders. Four component tests and one hook test cover the confirmation flow, dismissing it, the error toast, eligibility rules, and list invalidation; frontend now at 381 tests; commit `767bb6e`.
 
+### PAY-05 — Handle a payment that arrives after cancellation
+- **Priority:** P2
+- **Module:** Backend payments
+- **Objective:** Never take money for an order that has already been cancelled.
+- **Likely files:** `backend/src/controllers/payments/sslcommerzIpn.controller.js`, `backend/src/utils/logger.js`, `backend/tests/payments.ipn.test.js`.
+- **Dependencies:** ORDER-BE-06, PAY-03.
+- **Acceptance criteria:** a validated success callback for a cancelled order leaves the order cancelled and the payment unconfirmed, writes a structured warning naming the order and transaction, and still returns `200` so the gateway stops retrying.
+- **Testing:** an IPN case for a cancelled order asserting the response, the unchanged order/payment state, and the warning line.
+- **Status:** `DONE` — the paid-path `findOneAndUpdate` now also requires `status: { $ne: "cancelled" }`. When the update matches nothing, the handler re-reads the order: a still-uncancelled order keeps the existing "already confirmed" response, while a cancelled one returns `200` with "Payment received for a cancelled order" and logs a `payment_after_cancellation` warning (order id, transaction id, amount) for a manual refund. One IPN test covers the cancelled-order path, the unchanged payment state, and the warning; backend now at 418 tests; commit `27a74a9`.
+
 ### SEC-05 — Audit administrative changes
 - **Priority:** P2
 - **Module:** Backend security / observability
@@ -1272,11 +1282,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PAY-05 — Handle a payment that arrives after cancellation.**
+**PAY-06 — Flag orders that need a manual refund.**
 
-Why: a customer can now cancel a pending SSLCommerz order while its hosted checkout page is still open; the IPN handler currently marks any non-paid order `paid`, even a cancelled one, which would take money with no live order.
+Why: a payment that arrives after cancellation is now refused safely, but only a log line records it; no one browsing the admin orders can see that a refund is owed.
 
-**Definition of done:** the paid-IPN update excludes `cancelled` orders, a valid payment for one leaves the order cancelled and its payment unconfirmed, logs a structured warning for manual refund, and still returns `200` so the gateway stops retrying; Supertest simulates the cancelled-order IPN and asserts the order/payment state, the warning, and the response.
+**Definition of done:** the order model gains a `payment.needsRefund` flag (default `false`), the cancelled-order IPN path sets it, the admin order list and detail expose it, and admins can clear it once refunded through `PATCH /api/orders/:id/status` or a dedicated field; Supertest covers setting and clearing it, and the admin order table shows a "Refund needed" badge.
 
 ---
 
@@ -1293,4 +1303,4 @@ Why: a customer can now cancel a pending SSLCommerz order while its hosted check
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** PAY-05 (payment after cancellation).
+- **P2:** PAY-06 (manual-refund flag).

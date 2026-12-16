@@ -731,6 +731,11 @@ restores the reserved stock once. Repeating the request returns the already
 cancelled order without returning the stock again. Another customer's order is
 `404`; a paid or already-processing order is `409`.
 
+If the hosted SSLCommerz page is still open and the customer pays after
+cancelling, the IPN handler acknowledges the callback so retries stop but never
+marks the cancelled order paid; it writes a `payment_after_cancellation`
+warning for a manual refund.
+
 ```json
 {
   "success": true,
