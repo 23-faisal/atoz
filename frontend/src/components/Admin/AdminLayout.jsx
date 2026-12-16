@@ -4,6 +4,7 @@ import { IoMdClose } from "react-icons/io";
 import AdminSidebar from "./AdminSidebar";
 import ErrorBoundary from "../Common/ErrorBoundary";
 import Loader from "../Common/Loader";
+import SkipLink from "../Common/SkipLink";
 import { Outlet, useLocation } from "react-router-dom";
 
 const AdminLayout = () => {
@@ -16,6 +17,8 @@ const AdminLayout = () => {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row relative">
+      <SkipLink />
+
       {/* mobile toggle button */}
 
       <div className="flex md:hidden p-4 bg-gray-900 text-white z-20 ">
@@ -57,13 +60,13 @@ const AdminLayout = () => {
 
       {/* main content */}
 
-      <div  className="flex-1 p-6 overflow-hidden">
+      <main id="main-content" tabIndex={-1} className="flex-1 p-6 overflow-hidden">
         <ErrorBoundary resetKey={pathname}>
           <Suspense fallback={<Loader className="min-h-[50vh]" />}>
             <Outlet />
           </Suspense>
         </ErrorBoundary>
-      </div>
+      </main>
 
       {/*  */}
     </div>

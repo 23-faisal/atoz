@@ -5,6 +5,7 @@ import { beforeEach, describe, it, vi } from "vitest";
 import AdminSidebar from "@/components/Admin/AdminSidebar";
 import Footer from "@/components/Common/Footer";
 import Navbar from "@/components/Common/Navbar";
+import SkipLink from "@/components/Common/SkipLink";
 import FilterSidebar from "@/components/Products/FilterSidebar";
 import ProductGrid from "@/components/Products/ProductGrid";
 import LoginPage from "@/pages/LoginPage";
@@ -102,6 +103,19 @@ describe("accessibility", () => {
           ]}
         />
       </MemoryRouter>
+    );
+
+    await expectAccessible(container);
+  });
+
+  it("skip link and main landmark have no serious or critical violations", async () => {
+    const { container } = render(
+      <div>
+        <SkipLink />
+        <main id="main-content" tabIndex={-1}>
+          <p>Page body</p>
+        </main>
+      </div>
     );
 
     await expectAccessible(container);

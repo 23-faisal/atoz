@@ -42,6 +42,17 @@ describe("AdminLayout", () => {
     expect(screen.getByText("Dashboard content")).toBeInTheDocument();
   });
 
+  it("offers a skip link that targets the focusable main landmark", () => {
+    renderLayout();
+
+    const link = screen.getByRole("link", { name: "Skip to main content" });
+    const main = screen.getByRole("main");
+
+    expect(link).toHaveAttribute("href", "#main-content");
+    expect(main).toHaveAttribute("id", "main-content");
+    expect(main).toHaveAttribute("tabindex", "-1");
+  });
+
   it("keeps the admin shell when a routed page crashes", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const Boom = () => {
