@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useAddresses", () => ({
   useAddresses: vi.fn(),
@@ -195,5 +196,11 @@ describe("AddressBook", () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no serious or critical axe violations", async () => {
+    render(<AddressBook />);
+
+    await expectAccessible();
   });
 });

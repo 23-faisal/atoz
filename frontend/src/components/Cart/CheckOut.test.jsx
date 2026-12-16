@@ -484,4 +484,24 @@ describe("CheckOut", () => {
 
     await expectAccessible();
   });
+  it("has no serious or critical axe violations with saved addresses", async () => {
+    savedAddresses = [
+      {
+        _id: "address-1",
+        label: "Home",
+        fullName: "Test Buyer",
+        phone: "01700000000",
+        address: "9 Saved Road",
+        city: "Sylhet",
+        postalCode: "3100",
+        country: "Bangladesh",
+        isDefault: true,
+      },
+    ];
+    useAddresses.mockReturnValue({ data: savedAddresses });
+
+    renderCheckout();
+
+    await expectAccessible();
+  });
 });
