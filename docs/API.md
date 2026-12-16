@@ -118,6 +118,7 @@ Exceeding a limit returns `429` with the standard error envelope.
 | GET | `/api/orders` | Auth |
 | GET | `/api/orders/:id` | Auth |
 | GET | `/api/orders/admin/all` | Admin |
+| PATCH | `/api/orders/:id/cancel` | Auth |
 | PATCH | `/api/orders/:id/status` | Admin |
 | POST | `/api/payments/session` | Auth |
 | POST | `/api/payments/ipn` | Public (SSLCommerz) |
@@ -721,6 +722,21 @@ Admin. Every order, newest first, with customer name/email populated.
 
 ```json
 { "success": true, "message": "Orders fetched successfully", "orders": [] }
+```
+
+### PATCH `/api/orders/:id/cancel`
+
+Auth. Cancels the caller's own order while it is `pending` and unpaid, and
+restores the reserved stock once. Repeating the request returns the already
+cancelled order without returning the stock again. Another customer's order is
+`404`; a paid or already-processing order is `409`.
+
+```json
+{
+  "success": true,
+  "message": "Order cancelled successfully",
+  "order": { "status": "cancelled", "stockRestored": true }
+}
 ```
 
 ### PATCH `/api/orders/:id/status`

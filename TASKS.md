@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 408 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 413 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 376 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1228,6 +1228,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** fake-timer tests for timeout, caller abort, successful cleanup, the env override, and a stalled refresh.
 - **Status:** `DONE` — `performRequest` now wraps every fetch in an `AbortController` with `VITE_API_TIMEOUT_MS` (default 15000 ms). A timeout surfaces as `ApiError` status `0` / "Request timed out"; a caller abort keeps its original `AbortError`; the timer and abort listener are cleared in `finally`. The refresh call uses the same default, so a stalled rotation cannot hang a burst of retries. Five tests cover timeout, caller abort, cleanup, the env override, and a stalled refresh; frontend now at 365 tests; commit `cd5c770`.
 
+### ORDER-BE-06 — Let customers cancel their own unpaid order
+- **Priority:** P2
+- **Module:** Backend orders
+- **Objective:** Give customers a safe self-service cancel for orders they no longer want.
+- **Likely files:** `backend/src/services/order.service.js`, `backend/src/controllers/orders/cancelOrder.controller.js`, `backend/src/routes/order.route.js`, `backend/tests/orders.test.js`.
+- **Dependencies:** ORDER-BE-05, AUTH-06.
+- **Acceptance criteria:** `PATCH /api/orders/:id/cancel` cancels only the caller's order, only while it is `pending` and unpaid, restores stock exactly once, is idempotent on retry, and maps other customers' orders to `404` and invalid states to `409`.
+- **Testing:** Supertest for success plus stock restoration, retry, another customer's order, paid order, processing order, missing auth, and malformed id.
+- **Status:** `DONE` — added `cancelOwnOrder` to the order service and a `PATCH /api/orders/:id/cancel` route behind `authMiddleware`. The status flip is claimed in one conditional `findOneAndUpdate` scoped to the caller, `pending`, and not paid, so racing or repeated cancels cannot release stock twice; reserved stock is returned after the claim. Another customer's order returns `404`, paid or processing orders return `409`, and an already-cancelled order is an idempotent `200`. Five Supertest cases cover all of those paths; backend now at 413 tests; commit `4e3a91c`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1242,11 +1252,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ORDER-BE-06 — Let customers cancel their own unpaid order.**
+**ORDER-FE-05 — Add a cancel button to the customer's order list.**
 
-Why: only admins can change an order's status, so a customer who orders by mistake or abandons an SSLCommerz payment has to ask an admin to cancel it.
+Why: the cancel endpoint now exists, but the My Orders page has no way to reach it, so customers still have to ask an admin.
 
-**Definition of done:** an authenticated `PATCH /api/orders/:id/cancel` cancels only the caller's own order, only while it is `pending` and unpaid, restores its reserved stock exactly once, rejects other orders with `404`/`409` rather than leaking them, and returns the updated order; Supertest covers a successful cancel, a second cancel, another customer's order, a paid order, and an admin order.
+**Definition of done:** My Orders shows a "Cancel order" action only for `pending` unpaid orders; it asks for confirmation, calls `PATCH /api/orders/:id/cancel` through a TanStack Query mutation, refreshes the order list, and reflects the new `cancelled` status; failures show an error toast, the API client helper and hook are unit-tested, and component tests cover the visible action, confirmation, success, and failure.
 
 ---
 
@@ -1263,4 +1273,4 @@ Why: only admins can change an order's status, so a customer who orders by mista
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** ORDER-BE-06 (customer order cancellation).
+- **P2:** ORDER-FE-05 (cancel action in My Orders).
