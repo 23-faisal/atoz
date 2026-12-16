@@ -1088,6 +1088,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component tests for the fallback, retry, reset-on-navigation, and shell survival.
 - **Status:** `DONE` — added `ErrorBoundary`, which catches render errors and failed lazy chunks, logs only the error message and component stack to `console.error`, and supports an optional `onError`/`onReload` hook for future telemetry. The fallback is an `alert` with a heading and "Reload page"/"Try again" actions; it clears automatically when `resetKey` (the pathname) changes. Both layouts wrap their `Suspense` outlet, so the header/sidebar remain mounted. 7 tests cover the happy path, fallback, `onError`, retry recovery, navigation reset, reload handler, and admin-shell survival. Frontend now at 324 tests; commit `58b72db`.
 
+### PROD-FIX-11 — Clear the last lint warning
+- **Priority:** P2
+- **Module:** Frontend tooling
+- **Objective:** Remove the `react-refresh/only-export-components` warning.
+- **Likely files:** `frontend/src/components/ui/button.jsx`, `frontend/src/components/ui/button-variants.js`.
+- **Dependencies:** none.
+- **Acceptance criteria:** `buttonVariants` lives in its own module, `button.jsx` exports only the component, and lint reports zero warnings.
+- **Testing:** full frontend lint, tests, and build.
+- **Status:** `DONE` — moved the `cva` variant map to `button-variants.js` and left `button.jsx` exporting only `Button`; no other file imported the old re-export. Lint is now clean with **0 errors and 0 warnings**, all 324 tests pass, and the build succeeds; commit `17300d9`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1102,11 +1112,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PROD-FIX-11 — Clear the last lint warning.**
+**PROD-FIX-12 — Finish the admin Shop entry.**
 
-Why: `frontend/src/components/ui/button.jsx` exports both a component and `buttonVariants`, so `eslint` reports a `react-refresh/only-export-components` warning on every run.
+Why: the admin sidebar links to `/admin/shop`, which renders a bare "Shop " placeholder instead of anything useful.
 
-**Definition of done:** the variant map lives in its own module, `button.jsx` exports only the component, nothing else imports the moved symbol from the old path, and `npm run lint` reports zero warnings while tests and the build still pass.
+**Definition of done:** the Shop entry opens the public storefront in a new tab (or the placeholder route is removed, whichever is confirmed), there is no dead `/admin/shop` route left, a test covers the link target/rel, and lint, tests, and the build pass.
 
 ---
 
@@ -1123,4 +1133,4 @@ Why: `frontend/src/components/ui/button.jsx` exports both a component and `butto
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** PROD-FIX-11 (clear the last lint warning).
+- **P2:** PROD-FIX-12 (finish the admin Shop entry).

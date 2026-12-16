@@ -275,7 +275,7 @@ The backend and frontend are two disconnected applications that happen to live i
 |---|---|---|---|
 | F21 | Low | `App.jsx` | `/admin/shop` is still a placeholder. |
 | F22 | Resolved | production build | Route-level code splitting now loads pages on demand; the largest chunk is ~348 kB. |
-| F23 | Low | `ui/button.jsx` | Pre-existing `react-refresh/only-export-components` lint warning. |
+| F23 | Resolved | `ui/button.jsx` | `buttonVariants` moved to its own module; the frontend now lints with zero warnings. |
 
 ### 7.4 Styling / UX notes
 - Tailwind theme defines a custom `hello-red` color used across components; dark mode (`next-themes`) is installed but not wired.
@@ -478,7 +478,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Clear the remaining `react-refresh` lint warning** (`PROD-FIX-11`) by moving `buttonVariants` into its own module.
+1. **Finish the admin Shop entry** (`PROD-FIX-12`): replace the `/admin/shop` placeholder with a real storefront link or remove the dead route.
 2. **Provision a staging environment** and run the documented smoke test against it.
 
 ---
