@@ -454,7 +454,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 94% | Auth, product, cart, checkout, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 88% | 703 automated tests (379 backend + 324 frontend); CI runs lint, backend coverage thresholds, tests, and build (frontend coverage thresholds are the next task) |
+| Testing / CI / docs | 89% | 703 automated tests (379 backend + 324 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
 | **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -478,7 +478,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Enforce frontend coverage in CI** (`TEST-03`) with a `test:coverage` script and realistic thresholds.
+1. **Clear the remaining `react-refresh` lint warning** (`PROD-FIX-11`) by moving `buttonVariants` into its own module.
 2. **Provision a staging environment** and run the documented smoke test against it.
 
 ---

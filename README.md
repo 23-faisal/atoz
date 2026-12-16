@@ -122,6 +122,7 @@ allowlist (`CLIENT_URL`) must include this origin.
 | `npm run build` | Create a production build in `dist/`         |
 | `npm run preview` | Preview the production build              |
 | `npm test`      | Run the Vitest + Testing Library suite       |
+| `npm run test:coverage` | Run tests with v8 coverage and thresholds |
 | `npm run test:watch` | Run tests in watch mode                 |
 | `npm run lint`  | Run ESLint                                   |
 
@@ -168,15 +169,15 @@ an `Authorization: Bearer <token>` header.
 Both applications use Vitest.
 
 ```bash
-cd backend && npm test && npm run lint
-cd frontend && npm test && npm run lint && npm run build
+cd backend && npm run test:coverage && npm run lint
+cd frontend && npm run test:coverage && npm run lint && npm run build
 ```
 
 These same checks run automatically in GitHub Actions for every push and pull
 request to `main` (see `.github/workflows/ci.yml`). The backend job runs ESLint
 and the Vitest + Supertest suite with coverage thresholds (using an in-memory
-MongoDB); the frontend job runs ESLint, the Vitest + Testing Library suite, and
-the production build.
+MongoDB); the frontend job runs ESLint, the Vitest + Testing Library suite with
+coverage thresholds, and the production build.
 
 ## Deployment
 

@@ -1018,6 +1018,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** the task is testing.
 - **Status:** `DONE` — added `npm run test:coverage` with v8 coverage, global 70% thresholds plus explicit 70% targets for auth, cart, orders, and products (products branches at 60%), CI now runs coverage, and delete-product tests lifted products controllers above the target; current totals: 93.35% lines, 83.12% branches, 96.69% functions; 3 new tests (271 backend); commit `650b668`.
 
+### TEST-03 — Frontend coverage in CI
+- **Priority:** P2
+- **Module:** Testing
+- **Objective:** Prevent silent frontend coverage regressions.
+- **Likely files:** `frontend/vitest.config.js`, `frontend/package.json`, `.github/workflows/ci.yml`.
+- **Dependencies:** TEST-02.
+- **Acceptance criteria:** `npm run test:coverage` enforces realistic thresholds, CI runs it, and generated reports stay out of Git and ESLint.
+- **Testing:** the coverage run itself plus lint and build.
+- **Status:** `DONE` — added `@vitest/coverage-v8`, a `test:coverage` script, and v8 coverage over `src/**/*.{js,jsx}` (excluding `src/main.jsx`) with global thresholds of 82% statements/lines and 75% branches/functions. Current totals: 85.94% statements, 79.61% branches, 79.19% functions, 86.43% lines. CI now runs coverage for the frontend, and `coverage/` is ignored by Git and ESLint. All 324 tests, lint, and the build pass; commit `e6f18d2`.
+
 ### A11Y-01 — Accessibility pass
 - **Priority:** P2
 - **Module:** Frontend quality
@@ -1092,11 +1102,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**TEST-03 — Enforce frontend coverage in CI.**
+**PROD-FIX-11 — Clear the last lint warning.**
 
-Why: the backend runs `test:coverage` with thresholds, but the frontend only runs plain tests, so coverage can silently regress.
+Why: `frontend/src/components/ui/button.jsx` exports both a component and `buttonVariants`, so `eslint` reports a `react-refresh/only-export-components` warning on every run.
 
-**Definition of done:** `frontend` gains a `test:coverage` script with v8 coverage and realistic thresholds that pass today, CI runs it instead of plain `npm test`, and the thresholds are documented in the README/progress files.
+**Definition of done:** the variant map lives in its own module, `button.jsx` exports only the component, nothing else imports the moved symbol from the old path, and `npm run lint` reports zero warnings while tests and the build still pass.
 
 ---
 
@@ -1113,4 +1123,4 @@ Why: the backend runs `test:coverage` with thresholds, but the frontend only run
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** TEST-03 (frontend coverage in CI).
+- **P2:** PROD-FIX-11 (clear the last lint warning).
