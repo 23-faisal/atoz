@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 392 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 346 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 348 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1128,6 +1128,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** API-client, hook, address-book, checkout, and profile tests.
 - **Status:** `DONE` — added the address API client, `queryKeys.addresses`, and `useAddresses`/create/update/delete hooks. Checkout lists the saved addresses, prefills the default once without overwriting later edits, and fills the shipping form from any chosen address; the order payload still sends only the form's address so pricing stays server-side. The profile gained an `AddressBook` with add/edit/delete and "Make default", including loading, empty, and retry states. 20 new frontend tests (API 4, hooks 6, address book 7, checkout 3); frontend now at 346 tests. Commit `a69c449`.
 
+### PROD-FIX-13 — Lazy-load catalogue imagery
+- **Priority:** P2
+- **Module:** Frontend performance
+- **Objective:** Keep below-the-fold imagery off the critical path.
+- **Likely files:** `frontend/src/components/Products/**`, `frontend/src/components/Common/Slider.jsx`, cart/order/wishlist pages.
+- **Dependencies:** none.
+- **Acceptance criteria:** catalogue and list images use `loading="lazy"` and `decoding="async"`, while the hero and the product-detail main image stay eager.
+- **Testing:** component test for the attributes plus the full suite, lint, and build.
+- **Status:** `DONE` — added `loading="lazy"`/`decoding="async"` to the product grid, featured and gender collections, carousel, wishlist, cart drawer, checkout summary, order history/confirmation, admin product list, and product-detail thumbnails. The hero and the product-detail main image stay eager so first paint is unaffected. Two `ProductGrid` tests cover the attributes and the alt fallback; all 348 frontend tests, lint, build, and coverage thresholds pass. Commit `e88c134`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1142,11 +1152,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PROD-FIX-13 — Lazy-load catalogue imagery.**
+**A11Y-03 — Scan the address UI with axe.**
 
-Why: product-grid images load eagerly even when they are far below the fold, which competes with the first screen for bandwidth on mobile connections.
+Why: saved addresses were added after the accessibility pass, so the new checkout picker and profile address book have not been audited.
 
-**Definition of done:** below-the-fold product images use `loading="lazy"` and `decoding="async"` (the hero and above-the-fold imagery stay eager), a component test asserts the attributes, and the full suite, lint, and build pass.
+**Definition of done:** the address book and the checkout saved-address section each run through `expectAccessible`, any serious/critical findings are fixed, and the full suite stays green.
 
 ---
 
@@ -1163,4 +1173,4 @@ Why: product-grid images load eagerly even when they are far below the fold, whi
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** PROD-FIX-13 (lazy-load catalogue imagery).
+- **P2:** A11Y-03 (axe scans for the address UI).
