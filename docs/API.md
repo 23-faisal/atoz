@@ -18,8 +18,13 @@ requires the `admin` role. Two transports are accepted:
    `secure` in production).
 2. An `Authorization: Bearer <jwt>` header, for API clients.
 
-Tokens expire after 36 hours. Missing credentials are `401`; insufficient
-role is `403`.
+Access tokens expire after 36 hours. Register/login also set a rotating
+`refreshToken` cookie (also `httpOnly`, `sameSite: "strict"`, scoped to
+`/api/users`, 30 days by default). `POST /api/users/refresh` exchanges it for a
+fresh access token and rotates the refresh token; the old value is rejected
+immediately. Logout revokes the presented refresh session.
+
+Missing credentials are `401`; insufficient role is `403`.
 
 Guest carts are identified by the `x-guest-id` header (any non-empty string,
 stored by the browser). Logging in merges the guest cart into the user cart.
@@ -67,7 +72,7 @@ Errors:
 
 | Scope | Default | Overrides |
 | ----- | ------- | --------- |
-| `POST /api/users/register`, `POST /api/users/login` | 20 requests / 15 min / IP | `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` |
+| `POST /api/users/register`, `POST /api/users/login`, `POST /api/users/refresh` | 20 requests / 15 min / IP | `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` |
 | `/api/cart/*` | 120 requests / min / IP | `CART_RATE_LIMIT_WINDOW_MS`, `CART_RATE_LIMIT_MAX` |
 
 Exceeding a limit returns `429` with the standard error envelope.
@@ -80,6 +85,7 @@ Exceeding a limit returns `429` with the standard error envelope.
 | GET | `/api/health` | Public |
 | POST | `/api/users/register` | Public |
 | POST | `/api/users/login` | Public |
+| POST | `/api/users/refresh` | Public (refresh cookie) |
 | GET | `/api/users/profile` | Auth |
 | GET | `/api/users/addresses` | Auth |
 | POST | `/api/users/addresses` | Auth |
@@ -194,7 +200,7 @@ email is taken.
 }
 ```
 
-Also sets the `token` cookie.
+Also sets the `token` and `refreshToken` cookies.
 
 ### POST `/api/users/login`
 
@@ -212,8 +218,27 @@ password (same message for both).
 }
 ```
 
-If `x-guest-id` is sent, that guest cart is merged into the user's cart before
-the response.
+Also sets the `token` and `refreshToken` cookies. If `x-guest-id` is sent, that
+guest cart is merged into the user's cart before the response.
+
+### POST `/api/users/refresh`
+
+Public, but requires the `refreshToken` cookie. Rotates the refresh session and
+returns a fresh access token. `200`:
+
+```json
+{
+  "success": true,
+  "message": "Session refreshed successfully",
+  "user": { "_id": "...", "name": "...", "email": "...", "role": "customer" },
+  "token": "<jwt>"
+}
+```
+
+The response also sets new `token` and `refreshToken` cookies. The presented
+refresh token is consumed, so replaying it returns `401` (as does a missing,
+tampered, or expired token). Only the newest 10 sessions are kept per user;
+additional sign-ins drop the oldest.
 
 ### GET `/api/users/profile`
 
@@ -231,7 +256,8 @@ Auth. `200`:
 
 ### POST `/api/users/logout`
 
-Public. Clears the `token` cookie. `200`:
+Public. Revokes the presented refresh session and clears the `token` and
+`refreshToken` cookies. `200`:
 
 ```json
 { "success": true, "message": "User logged out successfully" }

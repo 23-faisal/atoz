@@ -20,8 +20,8 @@
 | Backend start | `cd backend && npm start` | works once deps + `.env` exist |
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
-| Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 392 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 399 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 350 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1148,6 +1148,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component test for the attributes plus the full suite, lint, and build.
 - **Status:** `DONE` — added `loading="lazy"`/`decoding="async"` to the product grid, featured and gender collections, carousel, wishlist, cart drawer, checkout summary, order history/confirmation, admin product list, and product-detail thumbnails. The hero and the product-detail main image stay eager so first paint is unaffected. Two `ProductGrid` tests cover the attributes and the alt fallback; all 348 frontend tests, lint, build, and coverage thresholds pass. Commit `e88c134`.
 
+### AUTH-06 — Refresh-token rotation
+- **Priority:** P2
+- **Module:** Authentication
+- **Objective:** Let sessions renew without forcing a fresh login.
+- **Likely files:** `backend/src/models/user.model.js`, `backend/src/utils/authSession.js`, `backend/src/controllers/user.controller.js`, `backend/src/routes/user.route.js`, `backend/tests/refresh-token.test.js`.
+- **Dependencies:** none.
+- **Acceptance criteria:** register/login set a long-lived `httpOnly` refresh cookie scoped to `/api/users`; `POST /api/users/refresh` rotates it and returns a fresh access token; logout revokes it; expired/tampered/reused tokens are rejected; no token values are logged or returned.
+- **Testing:** Supertest coverage for cookie flags, rotation, replay rejection, expiry pruning, logout revocation, multi-device sessions, and the 10-session cap.
+- **Status:** `DONE` — refresh tokens are opaque 48-byte random values stored only as SHA-256 hashes on the user document (`refreshTokens`, `select: false`), with a 30-day lifetime (`REFRESH_TOKEN_TTL_DAYS`). Register/login set the `refreshToken` cookie scoped to `/api/users` and return only the access token. `POST /api/users/refresh` consumes the presented session, issues a new one plus a new access token, and rejects the old value; logout revokes the session. Seven Supertest cases cover cookie flags, rotation/replay, missing/tampered/wrong-type tokens, expiry pruning, logout revocation, multi-device sessions, and the 10-session cap. Backend now at 399 tests; `docs/API.md`, the README route table, and `.env.example` are updated; commit `fd3d268`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1162,11 +1172,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**AUTH-01 — Add refresh-token rotation to the auth API.**
+**AUTH-07 — Renew sessions silently in the frontend.**
 
-Why: access tokens expire after 36 hours, so a signed-in customer is abruptly logged out mid-session with no way to renew.
+Why: the backend now rotates refresh tokens, but the frontend still treats a 401 as the end of the session, so customers are logged out when the 36-hour access token expires.
 
-**Definition of done:** login/register also set a long-lived `httpOnly` refresh cookie scoped to the auth routes, `POST /api/users/refresh` rotates it and returns a fresh access token, logout clears/revokes it, reusing an old refresh token is rejected, and tests cover rotation, expiry, and revocation. Do not log token values.
+**Definition of done:** an authenticated API failure with `401` triggers one `POST /api/users/refresh` (deduplicated across concurrent requests), retries the original request on success, and signs the user out on failure; refresh itself is never retried in a loop, and tests cover success, failure, and concurrent requests.
 
 ---
 
@@ -1174,7 +1184,7 @@ Why: access tokens expire after 36 hours, so a signed-in customer is abruptly lo
 
 1. Payments: **SSLCommerz** (sandbox first) — `PAY-01`.
 2. Media storage: **Cloudinary** — `IMG-01`.
-3. Auth transport: support **both** the `httpOnly` cookie and `Authorization: Bearer` — `AUTH-01`.
+3. Auth transport: support **both** the `httpOnly` cookie and `Authorization: Bearer`.
 4. Server state: **TanStack React Query**; client state: **Zustand** — `INT-01`, `INT-01A`.
 
 ---
@@ -1183,4 +1193,4 @@ Why: access tokens expire after 36 hours, so a signed-in customer is abruptly lo
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** AUTH-01 (refresh-token rotation).
+- **P2:** AUTH-07 (silent session renewal).

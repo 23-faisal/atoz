@@ -72,6 +72,7 @@ process exits with a non-zero status.
 | `MONGO_URI`   | Yes      | MongoDB connection string.                                         |
 | `JWT_SECRET`  | Yes      | Secret used to sign and verify JWTs.                               |
 | `SALT_ROUNDS` | Yes      | bcrypt salt rounds used when hashing passwords.                    |
+| `REFRESH_TOKEN_TTL_DAYS` | No | Refresh-session lifetime in days. Defaults to `30`.       |
 | `SSLCZ_STORE_ID` | Yes   | SSLCommerz store id (sandbox by default).                          |
 | `SSLCZ_STORE_PASSWD` | Yes | SSLCommerz store password.                                     |
 | `SSLCZ_IS_SANDBOX` | No  | `true` (default) uses the gateway sandbox; `false` uses live.      |
@@ -140,7 +141,8 @@ failures.
 | ------ | ------------------------------ | ------ | ------------------------------ |
 | GET    | `/`                            | Public | Health message                 |
 | POST   | `/api/users/register`          | Public | Register a user                |
-| POST   | `/api/users/login`             | Public | Log in and receive a JWT cookie|
+| POST   | `/api/users/login`             | Public | Log in and receive JWT cookies |
+| POST   | `/api/users/refresh`           | Public | Rotate the session and get a JWT|
 | GET    | `/api/users/profile`           | Auth   | Current user profile           |
 | GET    | `/api/users/addresses`         | Auth   | List saved addresses           |
 | POST   | `/api/users/addresses`         | Auth   | Save an address                |
@@ -166,7 +168,9 @@ failures.
 | GET    | `/api/health`                  | Public | Liveness/readiness probe       |
 
 Authentication accepts either the `httpOnly` session cookie set at login or
-an `Authorization: Bearer <token>` header.
+an `Authorization: Bearer <token>` header. Register/login also set a rotating
+`refreshToken` cookie; `POST /api/users/refresh` exchanges it for a fresh
+access token, and logout revokes it.
 
 ## Testing
 
@@ -213,6 +217,7 @@ build time** (Vite inlines it).
 | `MONGO_URI` | Yes | Production MongoDB connection string. |
 | `JWT_SECRET` | Yes | Long random secret; never reuse the development value. |
 | `SALT_ROUNDS` | Yes | bcrypt cost, e.g. `10`. |
+| `REFRESH_TOKEN_TTL_DAYS` | No | Refresh-session lifetime; defaults to `30`. |
 | `SSLCZ_STORE_ID`, `SSLCZ_STORE_PASSWD` | Yes | Live SSLCommerz credentials. |
 | `SSLCZ_IS_SANDBOX` | Yes | `false` in production. |
 | `SSLCZ_SUCCESS_URL`, `SSLCZ_FAIL_URL`, `SSLCZ_CANCEL_URL` | Yes | Public frontend URLs. |

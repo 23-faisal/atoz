@@ -24,7 +24,7 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, and image uploads |
 | Frontend UI | All planned screens are built and API-driven; the admin Shop entry opens the customer storefront in a new tab |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin product/user/order management, works against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (392 tests: smoke, CORS, bootstrap, products, auth, saved addresses, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (350 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard/sidebar, saved addresses, address book, product grid, error boundary, 404). |
+| Automated tests | **Backend:** Vitest + Supertest (399 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, saved addresses, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (350 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard/sidebar, saved addresses, address book, product grid, error boundary, 404). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; build/start commands, the env checklist, health probe, and smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
@@ -167,6 +167,7 @@ The backend and frontend are two disconnected applications that happen to live i
 |---|---|---|---|---|
 | POST | `/api/users/register` | Public | `registerUser` | bcrypt hash, JWT, sets cookie + returns token |
 | POST | `/api/users/login` | Public | `loginUser` | bcrypt compare, JWT, sets cookie + returns token |
+| POST | `/api/users/refresh` | Refresh cookie | `refreshAccessToken` | Rotates the refresh session, returns a new access token |
 | GET | `/api/users/profile` | Bearer | `getUserProfile` | Returns `req.user` |
 | POST | `/api/products/create-product` | Bearer + admin | `createNewProduct` | Zod validated |
 | PUT | `/api/products/edit-product/:id` | Bearer + admin | `editProduct` | Full replace + Zod |
@@ -177,12 +178,13 @@ The backend and frontend are two disconnected applications that happen to live i
 | GET | `/api/products/similar-product/:id` | Public | `getSimilarProduct` | Same gender + category, limit 4 |
 | GET | `/api/products/:id` | Public | `getSingleProductById` | Single product |
 
-**Not implemented:** password reset/email verification, saved addresses, refresh tokens, and transactional email/notifications.
+**Not implemented:** password reset/email verification, silent frontend session renewal (`AUTH-07`), and transactional email/notifications.
 
 ### 6.3 Data models
 
 **User** (`user.model.js`)
-- `name` (required, min 3), `email` (required, unique, regex), `password` (required, min 6), `role` enum `["customer","admin"]` default `customer`, timestamps.
+- `name` (required, min 3), `email` (required, unique, regex), `password` (required, min 6), `role` enum `["customer","admin"]` default `customer`, embedded `addresses[]`, timestamps.
+- `refreshTokens[]` stores SHA-256 token hashes with expiry (`select: false`), one per signed-in device; the newest 10 sessions are kept.
 - Password is hashed in the **controller**, not via a pre-save hook or a model method.
 
 **Product** (`product.model.js`)
@@ -319,7 +321,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 ## 9. Incomplete Work
 
-1. **Refresh tokens** are not implemented; sessions rely on the 36-hour access token.
+1. **Silent session renewal** is not wired into the frontend yet (`AUTH-07`); the refresh endpoint and rotation are complete.
 2. **Transactional email/notifications** are not implemented.
 3. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes.
 4. **No environment has been provisioned yet**; the deployment procedure and health probe are documented (`DEPLOY-01`), but the post-deploy smoke test still has to run somewhere real.
@@ -327,7 +329,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 ### Required environment variables
 
-Backend (see `backend/.env.example`): `NODE_ENV`, `PORT`, `CLIENT_URL`, `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, optional `LOW_STOCK_THRESHOLD`, `LOG_REQUESTS`, rate-limit overrides, `SSLCZ_*`, and `CLOUDINARY_*`.
+Backend (see `backend/.env.example`): `NODE_ENV`, `PORT`, `CLIENT_URL`, `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, optional `REFRESH_TOKEN_TTL_DAYS`, `LOW_STOCK_THRESHOLD`, `LOG_REQUESTS`, rate-limit overrides, `SSLCZ_*`, and `CLOUDINARY_*`.
 Frontend: `VITE_API_URL` (defaults to `http://localhost:3000/api`).
 
 ---
@@ -446,13 +448,13 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 | Layer | Estimate | Basis |
 |---|---|---|
-| Backend — auth & users | 94% | Cookie + bearer auth, logout, saved addresses, validation, admin user list/roles/delete done; no password reset/verification |
+| Backend — auth & users | 95% | Cookie + bearer auth, rotating refresh sessions, logout, saved addresses, validation, admin user list/roles/delete done; no password reset/verification |
 | Backend — products | 83% | CRUD + published-only reads + pagination + 409 conflicts; owner/response-shape fixes remain |
 | Backend — cart/orders/payments | 72% | Cart + order lifecycle + payment sessions + IPN confirmation done |
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 95% | Auth, product, cart, checkout, saved addresses, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 90% | 742 automated tests (392 backend + 350 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| Testing / CI / docs | 90% | 749 automated tests (399 backend + 350 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
 | **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
