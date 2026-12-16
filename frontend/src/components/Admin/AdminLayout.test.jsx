@@ -1,6 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 import AdminLayout from "@/components/Admin/AdminLayout";
 
@@ -36,5 +40,28 @@ describe("AdminLayout", () => {
     renderLayout();
 
     expect(screen.getByText("Dashboard content")).toBeInTheDocument();
+  });
+
+  it("keeps the admin shell when a routed page crashes", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const Boom = () => {
+      throw new Error("boom");
+    };
+
+    render(
+      <MemoryRouter initialEntries={["/admin"]}>
+        <Routes>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Boom />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong");
+    expect(
+      screen.getByRole("button", { name: "Open admin menu" })
+    ).toBeInTheDocument();
+    expect(document.getElementById("admin-sidebar")).toBeInTheDocument();
   });
 });

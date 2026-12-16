@@ -2,11 +2,13 @@ import { Suspense, useState } from "react";
 import { MdMenu } from "react-icons/md";
 import { IoMdClose } from "react-icons/io";
 import AdminSidebar from "./AdminSidebar";
+import ErrorBoundary from "../Common/ErrorBoundary";
 import Loader from "../Common/Loader";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 
 const AdminLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const { pathname } = useLocation();
 
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
@@ -56,9 +58,11 @@ const AdminLayout = () => {
       {/* main content */}
 
       <div  className="flex-1 p-6 overflow-hidden">
-        <Suspense fallback={<Loader className="min-h-[50vh]" />}>
-          <Outlet />
-        </Suspense>
+        <ErrorBoundary resetKey={pathname}>
+          <Suspense fallback={<Loader className="min-h-[50vh]" />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </div>
 
       {/*  */}
