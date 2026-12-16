@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 376 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 292 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 308 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1026,6 +1026,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** INT-17.
 - **Acceptance criteria:** no critical axe violations on main pages.
 - **Testing:** axe tests.
+- **Status:** `DONE` — audited the shared shell and catalog/auth surfaces and fixed every serious/critical finding: labelled the login/register fields and password toggles (with `aria-pressed`), named the search field, newsletter email, price slider, colour swatches (with `aria-pressed`), footer social links, admin menu toggle (with `aria-expanded`/`aria-controls` and a visible focus ring), and cart drawer close button; the cart drawer is now a labelled dialog with `aria-hidden`/`inert` while closed. Added `axe-core` as a dev dependency and 7 jsdom scans (login, register, navbar/drawer, footer, filters, product grid, admin sidebar) that fail on serious/critical violations; colour contrast cannot be evaluated in jsdom and is excluded. Frontend now at 308 tests; commit `618c30b`.
+
+### A11Y-02 — Extend axe coverage to remaining pages
+- **Priority:** P2
+- **Module:** Frontend quality
+- **Objective:** Scan product details, checkout, order history/confirmation, and admin pages.
+- **Likely files:** `frontend/src/test/accessibility.test.jsx`.
+- **Dependencies:** A11Y-01.
+- **Acceptance criteria:** each remaining page has an axe scan with no serious/critical violations; keyboard focus and contrast are reviewed manually where jsdom cannot evaluate them.
+- **Testing:** axe tests plus a keyboard walkthrough.
 - **Status:** `TODO`
 
 ### DOC-04 — API documentation
@@ -1062,11 +1072,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**A11Y-01 — Accessibility pass.**
+**A11Y-02 — Extend axe coverage to the remaining pages.**
 
-Why: the storefront works but has never been audited for keyboard use, labels, focus states, or contrast.
+Why: the shared shell, auth, catalog grid, filters, and admin sidebar are now scanned, but product details, checkout, order pages, and the rest of admin are not.
 
-**Definition of done:** key flows (catalog, product details, cart, checkout, auth) pass an axe-core scan with no serious/critical violations, images have meaningful alt text, interactive controls are keyboard reachable with visible focus, and form fields are labelled; a smoke accessibility test covers the main pages.
+**Definition of done:** `accessibility.test.jsx` renders each remaining page with its existing test mocks and fails on serious/critical axe violations; any findings are fixed and a keyboard pass confirms focus order and visible focus.
 
 ---
 
@@ -1083,4 +1093,4 @@ Why: the storefront works but has never been audited for keyboard use, labels, f
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** A11Y-01, DEPLOY-01.
+- **P2:** A11Y-02, DEPLOY-01.
