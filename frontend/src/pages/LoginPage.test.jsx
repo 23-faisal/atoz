@@ -95,6 +95,23 @@ describe("LoginPage", () => {
     expect(loginMock).not.toHaveBeenCalled();
   });
 
+
+  it("explains an expired session once", () => {
+    useAuthStore.setState({ sessionExpired: true });
+
+    renderLogin();
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Your session expired. Please sign in again."
+    );
+  });
+
+  it("does not show the expiry notice on a normal visit", () => {
+    renderLogin();
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("labels the credential fields and the password toggle", () => {
     renderLogin();
 

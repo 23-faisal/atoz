@@ -235,6 +235,33 @@ describe("session expiry", () => {
       loading: false,
       initialized: true,
       error: null,
+      sessionExpired: true,
     });
+  });
+
+  it("stays quiet when there was no signed-in user", () => {
+    useAuthStore.setState({
+      user: null,
+      loading: false,
+      initialized: true,
+      error: null,
+      sessionExpired: false,
+    });
+
+    clearSession();
+
+    expect(useAuthStore.getState().sessionExpired).toBe(false);
+  });
+
+  it("clears the notice after a successful login", async () => {
+    client.post.mockResolvedValue({ success: true, user: testUser });
+    store.setState({ sessionExpired: true });
+
+    await store.getState().login({
+      email: "test@example.com",
+      password: "secret123",
+    });
+
+    expect(store.getState().sessionExpired).toBe(false);
   });
 });

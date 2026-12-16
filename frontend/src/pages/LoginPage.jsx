@@ -30,6 +30,7 @@ const LoginPage = () => {
   const login = useAuthStore((state) => state.login);
   const clearError = useAuthStore((state) => state.clearError);
   const serverError = useAuthStore((state) => state.error);
+  const sessionExpired = useAuthStore((state) => state.sessionExpired);
 
   useEffect(() => {
     clearError();
@@ -79,6 +80,15 @@ const LoginPage = () => {
           <p className="text-center mb-6 ">
             Enter your email and password to login
           </p>
+
+          {sessionExpired && (
+            <p
+              role="status"
+              className="mb-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+            >
+              Your session expired. Please sign in again.
+            </p>
+          )}
 
           {serverError && (
             <p role="alert" className="mb-4 text-sm text-red-500">

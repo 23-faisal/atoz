@@ -18,6 +18,7 @@ export const createAuthStore = (client = api) =>
     loading: false,
     initialized: false,
     error: null,
+    sessionExpired: false,
 
     /**
      * Log in and store the returned user.
@@ -37,7 +38,12 @@ export const createAuthStore = (client = api) =>
           : await client.post("/users/login", credentials);
 
         const user = extractUser(payload);
-        set({ user, loading: false, initialized: true });
+        set({
+          user,
+          loading: false,
+          initialized: true,
+          sessionExpired: false,
+        });
         return user;
       } catch (error) {
         set({ loading: false, error: error.message });
@@ -57,7 +63,12 @@ export const createAuthStore = (client = api) =>
       try {
         const payload = await client.post("/users/register", details);
         const user = extractUser(payload);
-        set({ user, loading: false, initialized: true });
+        set({
+          user,
+          loading: false,
+          initialized: true,
+          sessionExpired: false,
+        });
         return user;
       } catch (error) {
         set({ loading: false, error: error.message });
@@ -75,7 +86,7 @@ export const createAuthStore = (client = api) =>
 
       try {
         await client.post("/users/logout");
-        set({ user: null, loading: false });
+        set({ user: null, loading: false, sessionExpired: false });
       } catch (error) {
         // Keep the user: the server may still consider the session active.
         set({ loading: false, error: error.message });
@@ -96,7 +107,12 @@ export const createAuthStore = (client = api) =>
       try {
         const payload = await client.get("/users/profile");
         const user = extractUser(payload);
-        set({ user, loading: false, initialized: true });
+        set({
+          user,
+          loading: false,
+          initialized: true,
+          sessionExpired: false,
+        });
         return user;
       } catch (error) {
         if (error?.status === 401) {
@@ -125,13 +141,18 @@ export const useAuthStore = createAuthStore();
  * Marking the store initialized stops the bootstrap call from running again;
  * the route guards see `user: null` and redirect to login.
  */
-export const clearSession = () =>
+export const clearSession = () => {
+  const state = useAuthStore.getState();
+
   useAuthStore.setState({
     user: null,
     loading: false,
     initialized: true,
     error: null,
+    // Only explain the sign-out when a session actually existed.
+    sessionExpired: Boolean(state.user) || state.sessionExpired,
   });
+};
 
 setSessionExpiredHandler(clearSession);
 
