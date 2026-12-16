@@ -274,7 +274,7 @@ The backend and frontend are two disconnected applications that happen to live i
 | # | Severity | File | Issue |
 |---|---|---|---|
 | F21 | Low | `App.jsx` | `/admin/shop` is still a placeholder. |
-| F22 | Low | production build | Main chunk exceeds 500 kB; route-level code splitting is pending. |
+| F22 | Resolved | production build | Route-level code splitting now loads pages on demand; the largest chunk is ~348 kB. |
 | F23 | Low | `ui/button.jsx` | Pre-existing `react-refresh/only-export-components` lint warning. |
 
 ### 7.4 Styling / UX notes
@@ -478,7 +478,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Add route-level code splitting** (`PROD-FIX-09`) to bring the main bundle under the 500 kB warning.
+1. **Add a route-level error boundary** (`PROD-FIX-10`) so a failed chunk or render crash shows a recovery action instead of a blank page.
 2. **Provision a staging environment** and run the documented smoke test against it.
 
 ---

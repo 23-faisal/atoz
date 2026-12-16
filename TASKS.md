@@ -1058,6 +1058,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** smoke test on a production build.
 - **Status:** `DONE` — added `GET /api/health`, an unauthenticated probe that returns `200` with `{ status: "ok", database: "connected" }` or `503` with `degraded`/`disconnected` and never exposes versions, hosts, or credentials. `README.md` now has a Deployment section with production build/start commands, a full environment checklist, probe configuration, and a post-deploy smoke-test list; `docs/API.md` documents the route. 3 tests cover healthy, degraded, and non-disclosure behaviour; backend now at 379 tests. The smoke test still has to be run against a real environment when one is provisioned.
 
+### PROD-FIX-09 — Split the frontend bundle by route
+- **Priority:** P2
+- **Module:** Frontend performance
+- **Objective:** Keep the initial JS bundle under the 500 kB warning threshold.
+- **Likely files:** `frontend/src/App.jsx`, `frontend/src/components/Layout/UserLayout.jsx`, `frontend/src/components/Admin/AdminLayout.jsx`.
+- **Dependencies:** DEPLOY-01.
+- **Acceptance criteria:** page components load lazily, the layout shell stays mounted while a chunk loads, and the build no longer warns about chunks over 500 kB.
+- **Testing:** existing route/component suites plus a production build.
+- **Status:** `DONE` — pages now load through `React.lazy`, with `Suspense` inside `UserLayout` and `AdminLayout` so the header/sidebar stay mounted and a `Loader` announces the transition. The main bundle fell from 638.71 kB (192.60 kB gzip) to 347.95 kB (109.91 kB gzip), every other page is a small on-demand chunk, and the build no longer emits the >500 kB warning. All 317 frontend tests, lint, and the production build pass; commit `214a3fc`.
+
 ### MON-01 — Error logging
 - **Priority:** P2
 - **Module:** Observability
@@ -1072,11 +1082,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PROD-FIX-09 — Split the frontend bundle by route.**
+**PROD-FIX-10 — Add a route-level error boundary.**
 
-Why: the production build warns that the main chunk exceeds 500 kB, which delays first paint on mobile connections.
+Why: a failed lazy chunk or a render crash currently blanks the whole page with no recovery path.
 
-**Definition of done:** route-level `React.lazy`/`Suspense` (or equivalent) keeps the initial bundle under the 500 kB warning threshold without changing behaviour, a loading fallback is shown while chunks load, and the full frontend suite plus build pass with no new warnings.
+**Definition of done:** a reusable error boundary wraps each layout's routed content, shows an accessible message and a retry/reload action, reports the error through the existing logging path, and a component test proves the fallback replaces a throwing child without taking down the shell.
 
 ---
 
@@ -1093,4 +1103,4 @@ Why: the production build warns that the main chunk exceeds 500 kB, which delays
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** PROD-FIX-09 (route-level code splitting).
+- **P2:** PROD-FIX-10 (route-level error boundary).
