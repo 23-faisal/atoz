@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useOrders", () => ({
   useAllOrders: vi.fn(),
@@ -144,5 +145,10 @@ describe("AdminOrderManagementPage", () => {
       screen.getByRole("button", { name: "Start processing" })
     ).toBeEnabled();
     expect(toast.success).not.toHaveBeenCalled();
+  });
+  it("has no serious or critical axe violations", async () => {
+    render(<AdminOrderManagementPage />);
+
+    await expectAccessible();
   });
 });

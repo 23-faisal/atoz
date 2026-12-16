@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useOrders", () => ({
   useOrder: vi.fn(),
@@ -192,5 +193,10 @@ describe("OrderConfirmationPage", () => {
     expect(screen.getByText("This order has no items.")).toBeInTheDocument();
     expect(screen.getByText("Cash on delivery")).toBeInTheDocument();
     expect(screen.getByText("cancelled")).toBeInTheDocument();
+  });
+  it("has no serious or critical axe violations", async () => {
+    renderPage();
+
+    await expectAccessible();
   });
 });

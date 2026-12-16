@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useOrders", () => ({
   useCreateOrder: vi.fn(),
@@ -395,5 +396,10 @@ describe("CheckOut", () => {
     expect(
       screen.queryByRole("button", { name: "Try payment again" })
     ).not.toBeInTheDocument();
+  });
+  it("has no serious or critical axe violations", async () => {
+    renderCheckout();
+
+    await expectAccessible();
   });
 });

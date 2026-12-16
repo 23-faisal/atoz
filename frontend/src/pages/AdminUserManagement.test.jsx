@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useAdminUsers", () => ({
   useAdminUsers: vi.fn(),
@@ -271,5 +272,10 @@ describe("AdminUserManagement", () => {
         search: "",
       })
     );
+  });
+  it("has no serious or critical axe violations", async () => {
+    render(<AdminUserManagement />);
+
+    await expectAccessible();
   });
 });

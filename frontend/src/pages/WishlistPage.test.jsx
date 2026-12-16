@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useWishlist", () => ({
   useWishlist: vi.fn(),
@@ -154,5 +155,10 @@ describe("WishlistPage", () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("Could not remove this product")
     );
+  });
+  it("has no serious or critical axe violations", async () => {
+    renderPage();
+
+    await expectAccessible();
   });
 });

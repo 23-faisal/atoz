@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useAdminMetrics", () => ({
   useAdminMetrics: vi.fn(),
@@ -147,5 +148,10 @@ describe("AdminHomePage", () => {
     expect(screen.getByText("$ 800")).toBeInTheDocument();
     expect(screen.getByText("pending")).toBeInTheDocument();
     expect(screen.getByText("delivered")).toBeInTheDocument();
+  });
+  it("has no serious or critical axe violations", async () => {
+    renderPage();
+
+    await expectAccessible();
   });
 });

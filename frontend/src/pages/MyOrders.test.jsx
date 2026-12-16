@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useOrders", () => ({
   useMyOrders: vi.fn(),
@@ -141,5 +142,14 @@ describe("MyOrders", () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByText("Product 1")).not.toBeInTheDocument();
+  });
+  it("has no serious or critical axe violations", async () => {
+    render(
+      <MemoryRouter>
+        <MyOrders />
+      </MemoryRouter>
+    );
+
+    await expectAccessible();
   });
 });

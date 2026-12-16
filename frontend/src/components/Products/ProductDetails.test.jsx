@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useProducts", () => ({
   useProduct: vi.fn(),
@@ -328,5 +329,10 @@ describe("ProductDetails add to cart", () => {
     expect(
       screen.getByRole("button", { name: "Add to Cart" })
     ).toBeEnabled();
+  });
+  it("has no serious or critical axe violations", async () => {
+    renderDetails();
+
+    await expectAccessible();
   });
 });

@@ -1,7 +1,6 @@
-import axe from "axe-core";
 import { render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, it, vi } from "vitest";
 
 import AdminSidebar from "@/components/Admin/AdminSidebar";
 import Footer from "@/components/Common/Footer";
@@ -10,34 +9,9 @@ import FilterSidebar from "@/components/Products/FilterSidebar";
 import ProductGrid from "@/components/Products/ProductGrid";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
+import { expectAccessible } from "@/test/axe";
 import useAuthStore from "@/store/authStore";
 import useCartStore from "@/store/cartStore";
-
-/**
- * jsdom has no layout engine, so axe cannot compute colour contrast. Every
- * other rule runs; the serious/critical ones must be clean.
- */
-const runAxe = async (container) => {
-  const results = await axe.run(container, {
-    rules: { "color-contrast": { enabled: false } },
-  });
-
-  return results.violations.filter((violation) =>
-    ["serious", "critical"].includes(violation.impact)
-  );
-};
-
-const expectAccessible = async (container) => {
-  const violations = await runAxe(container);
-  const summary = violations.map((violation) => ({
-    id: violation.id,
-    impact: violation.impact,
-    help: violation.help,
-    nodes: violation.nodes.map((node) => node.target.join(" ")),
-  }));
-
-  expect(summary).toEqual([]);
-};
 
 beforeEach(() => {
   useAuthStore.setState({ user: null });

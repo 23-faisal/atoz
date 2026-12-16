@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useAdminProducts", () => ({
   useAdminProducts: vi.fn(),
@@ -277,5 +278,10 @@ describe("AdminProductsManagement", () => {
         isPublished: "",
       })
     );
+  });
+  it("has no serious or critical axe violations", async () => {
+    renderPage();
+
+    await expectAccessible();
   });
 });
