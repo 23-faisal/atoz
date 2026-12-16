@@ -94,4 +94,22 @@ describe("LoginPage", () => {
     ).toBeInTheDocument();
     expect(loginMock).not.toHaveBeenCalled();
   });
+
+  it("labels the credential fields and the password toggle", () => {
+    renderLogin();
+
+    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+    const password = screen.getByLabelText("Password");
+    expect(password).toHaveAttribute("type", "password");
+
+    const toggle = screen.getByRole("button", { name: "Show password" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(toggle);
+
+    expect(password).toHaveAttribute("type", "text");
+    expect(
+      screen.getByRole("button", { name: "Hide password" })
+    ).toHaveAttribute("aria-pressed", "true");
+  });
 });

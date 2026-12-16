@@ -189,8 +189,11 @@ const FilterSidebar = () => {
               {colors.map((color) => (
                 <button
                   key={color}
+                  type="button"
                   name="color"
                   value={color}
+                  aria-label={color}
+                  aria-pressed={filters.color === color}
                   onClick={() =>
                     handleFilterChange({ target: { name: "color", value: color } })
                   }
@@ -243,8 +246,11 @@ const FilterSidebar = () => {
 
           {/* Price Range Filter */}
           <div>
-            <Label className="mb-2 text-xl">Price Range</Label>
+            <Label htmlFor="price-range" className="mb-2 text-xl">
+              Price Range
+            </Label>
             <input
+              id="price-range"
               type="range"
               name="maxPrice"
               min={0}

@@ -52,6 +52,14 @@ describe("FilterSidebar", () => {
     );
   });
 
+  it("labels the price range slider", () => {
+    renderSidebar();
+
+    expect(
+      screen.getByRole("slider", { name: "Price Range" })
+    ).toBeInTheDocument();
+  });
+
   it("writes the price bound and clears the page", async () => {
     renderSidebar("/collections/all?page=3");
 
@@ -84,8 +92,7 @@ describe("FilterSidebar", () => {
   it("toggles a color swatch from the URL", async () => {
     renderSidebar("/collections/all?color=Red");
 
-    const swatches = screen.getAllByRole("button", { name: "" });
-    fireEvent.click(swatches[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Red" }));
 
     await waitFor(() =>
       expect(screen.getByTestId("search").textContent).not.toContain("color=")

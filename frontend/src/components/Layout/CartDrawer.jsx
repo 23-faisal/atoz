@@ -20,13 +20,18 @@ const CartDrawer = ({ toggleCartDrawer, drawerOpen }) => {
   };
   return (
     <div
+      id="cart-drawer"
+      role="dialog"
+      aria-label="Shopping cart"
+      aria-hidden={!drawerOpen}
+      inert={!drawerOpen}
       className={`  top-0 right-0 fixed w-3/4  sm:w-1/2 md:w-[30rem]    h-full bg-white shadow-lg transform transition-transform duration-300 flex flex-col z-50 ${
         drawerOpen ? "translate-x-0" : "translate-x-full "
       } `}
     >
       {/* close button */}
       <div className="flex justify-end p-4 ">
-        <button onClick={toggleCartDrawer}>
+        <button onClick={toggleCartDrawer} aria-label="Close cart">
           <CgClose className="h-6 w-6 text-red-500 " />
         </button>
       </div>

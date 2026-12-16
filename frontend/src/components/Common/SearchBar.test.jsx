@@ -29,6 +29,16 @@ const openSearch = () => {
 };
 
 describe("SearchBar", () => {
+  it("gives the search field an accessible name", () => {
+    renderSearchBar();
+    openSearch();
+
+    expect(screen.getByLabelText("Search products")).toHaveAttribute(
+      "type",
+      "text"
+    );
+  });
+
   it("opens the search input", () => {
     renderSearchBar();
 

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Navbar from "@/components/Common/Navbar";
@@ -183,5 +189,28 @@ describe("Navbar cart", () => {
     renderNavbar();
 
     expect(screen.queryByTestId("cart-count")).not.toBeInTheDocument();
+  });
+
+  it("exposes the cart drawer as a labelled dialog and hides it when closed", () => {
+    renderNavbar();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: "Open cart" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(toggle);
+
+    const dialog = screen.getByRole("dialog", { name: "Shopping cart" });
+    expect(dialog).toHaveAttribute("id", "cart-drawer");
+    expect(dialog).not.toHaveAttribute("inert");
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Close cart" })
+    );
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Open cart" })
+    ).toHaveAttribute("aria-expanded", "false");
   });
 });

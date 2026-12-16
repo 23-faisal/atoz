@@ -89,7 +89,7 @@ const LoginPage = () => {
           {/* main form  */}
 
           <div className="mb-4 ">
-            <Label className=" font-semibold mb-3">Email</Label>
+            <Label htmlFor="email" className=" font-semibold mb-3">Email</Label>
             <Input
               type="email"
               id="email"
@@ -105,7 +105,7 @@ const LoginPage = () => {
           </div>
 
           <div className="mb-4  ">
-            <Label className=" font-semibold mb-3">Password</Label>
+            <Label htmlFor="password" className=" font-semibold mb-3">Password</Label>
             <div className="relative">
               <Input
                 type={showPassword ? "text" : "password"}
@@ -117,6 +117,8 @@ const LoginPage = () => {
               <button
                 type="button"
                 onClick={togglePasswordVisibility}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
                 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
               >
                 {showPassword ? (

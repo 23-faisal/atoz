@@ -42,6 +42,7 @@ const SearchBar = () => {
             <div className="relative w-1/2">
               <input
                 type="text"
+                aria-label="Search products"
                 placeholder="Search..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}

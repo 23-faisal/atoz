@@ -149,7 +149,9 @@ const Navbar = () => {
           <button
             type="button"
             onClick={toggleCartDrawer}
-            aria-label="Open cart"
+            aria-label={drawerOpen ? "Close cart" : "Open cart"}
+            aria-expanded={drawerOpen}
+            aria-controls="cart-drawer"
             className="relative"
           >
             <IoBagOutline className="h-6 w-6  text-slate-700" />

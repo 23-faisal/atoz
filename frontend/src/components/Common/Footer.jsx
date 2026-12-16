@@ -25,7 +25,7 @@ const Footer = () => {
           {/* newsletter form  */}
 
           <form className="flex gap-2">
-            <Input type="text" placeholder="Enter your email" />
+            <Input type="email" aria-label="Email address" placeholder="Enter your email" />
             <Button type="submit">Subscribe</Button>
           </form>
         </div>
@@ -110,6 +110,7 @@ const Footer = () => {
               href="#"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="Meta"
               className="hover:text-gray-300 transition ease-in-out duration-150 "
             >
               <FaMeta className="h-5 w-5 " />
@@ -118,6 +119,7 @@ const Footer = () => {
               href="https://x.com/faisalahmed_23"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="X (Twitter)"
               className="hover:text-gray-300 transition ease-in-out duration-150 "
             >
               <FaXTwitter className="h-5 w-5 " />
@@ -126,6 +128,7 @@ const Footer = () => {
               href="https://www.instagram.com/23.faisal_"
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="Instagram"
               className="hover:text-gray-300 transition ease-in-out duration-150 "
             >
               <FaInstagram className="h-5 w-5 " />

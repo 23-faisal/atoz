@@ -16,7 +16,13 @@ const AdminLayout = () => {
       {/* mobile toggle button */}
 
       <div className="flex md:hidden p-4 bg-gray-900 text-white z-20 ">
-        <button className="focus:outline-none" onClick={toggleSidebar}>
+        <button
+          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900"
+          aria-label={isSidebarOpen ? "Close admin menu" : "Open admin menu"}
+          aria-expanded={isSidebarOpen}
+          aria-controls="admin-sidebar"
+          onClick={toggleSidebar}
+        >
           {isSidebarOpen ? (
             <IoMdClose className="h-6 w-6" />
           ) : (
@@ -38,6 +44,7 @@ const AdminLayout = () => {
       {/* Sidebar */}
 
       <div
+        id="admin-sidebar"
         className={`bg-gray-900 w-64 min-h-screen text-white absolute md:relative transform ${
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         } transition-transform duration-300 md:translate-x-0 md:static  md:block ease-in-out z-20`}

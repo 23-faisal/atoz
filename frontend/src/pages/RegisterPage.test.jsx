@@ -83,4 +83,20 @@ describe("RegisterPage", () => {
     ).toBeInTheDocument();
     expect(registerMock).not.toHaveBeenCalled();
   });
+
+  it("labels every field and the password toggle", () => {
+    renderRegister();
+
+    expect(screen.getByLabelText("Name")).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+    const password = screen.getByLabelText("Password");
+    expect(password).toHaveAttribute("type", "password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+
+    expect(password).toHaveAttribute("type", "text");
+    expect(
+      screen.getByRole("button", { name: "Hide password" })
+    ).toHaveAttribute("aria-pressed", "true");
+  });
 });

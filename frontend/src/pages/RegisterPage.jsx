@@ -90,7 +90,7 @@ const RegisterPage = () => {
           {/* main form  */}
 
           <div className="mb-4 ">
-            <Label className=" font-semibold mb-3">Name</Label>
+            <Label htmlFor="name" className=" font-semibold mb-3">Name</Label>
             <Input
               type="text"
               id="name"
@@ -106,7 +106,7 @@ const RegisterPage = () => {
           </div>
 
           <div className="mb-4 ">
-            <Label className=" font-semibold mb-3">Email</Label>
+            <Label htmlFor="email" className=" font-semibold mb-3">Email</Label>
             <Input
               type="email"
               id="email"
@@ -122,7 +122,7 @@ const RegisterPage = () => {
           </div>
 
           <div className="mb-4  ">
-            <Label className=" font-semibold mb-3">Password</Label>
+            <Label htmlFor="password" className=" font-semibold mb-3">Password</Label>
             <div className="relative">
               <Input
                 type={showPassword ? "text" : "password"}
@@ -134,6 +134,8 @@ const RegisterPage = () => {
               <button
                 type="button"
                 onClick={togglePasswordVisibility}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
                 className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500"
               >
                 {showPassword ? (
