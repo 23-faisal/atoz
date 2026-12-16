@@ -58,7 +58,7 @@ const WishlistPage = () => {
                     src={product.images?.[0]?.url}
                     alt={product.images?.[0]?.altText || product.name}
                     className="h-full w-full rounded-lg object-cover"
-                  />
+                  loading="lazy" decoding="async" />
                 </div>
                 <h2 className="mb-1 text-sm font-medium sm:text-base">
                   {product.name}

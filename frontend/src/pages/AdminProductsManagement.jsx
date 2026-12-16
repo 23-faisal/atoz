@@ -159,7 +159,7 @@ const AdminProductsManagement = () => {
                               className="h-10 w-10 rounded object-cover"
                               src={product.images[0].url}
                               alt=""
-                            />
+                            loading="lazy" decoding="async" />
                           ) : (
                             <div
                               className="h-10 w-10 rounded bg-slate-100"

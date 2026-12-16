@@ -34,7 +34,7 @@ const FeaturedCollection = () => {
             src={featuredImage}
             alt="featured image"
             className="rounded-t-lg lg:rounded-r-lg w-full h-full object-cover"
-          />
+          loading="lazy" decoding="async" />
         </div>
 
         {/*  */}

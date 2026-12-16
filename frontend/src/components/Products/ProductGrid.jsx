@@ -13,7 +13,7 @@ const ProductGrid = ({ products }) => {
                 src={product?.images?.[0]?.url}
                 alt={product?.images?.[0]?.altText || product.name}
                 className="w-full h-full object-cover rounded-lg"
-              />
+              loading="lazy" decoding="async" />
             </div>
             <h3 className="text-sm sm:text-md mb-2 ">{product.name}</h3>
             <p className="text-slate-500 font-medium text-sm tracking-tighter flex items-center gap-4">

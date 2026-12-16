@@ -555,7 +555,7 @@ const CheckOut = ({
                         className="mr-3 h-20 w-16 rounded object-cover"
                         src={line.image}
                         alt={line.name}
-                      />
+                      loading="lazy" decoding="async" />
                     ) : (
                       <div
                         className="mr-3 h-20 w-16 rounded bg-slate-100"

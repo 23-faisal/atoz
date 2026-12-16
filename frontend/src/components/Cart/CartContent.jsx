@@ -65,7 +65,7 @@ const CartContent = () => {
                 className="w-20 h-24 object-cover mr-4 rounded"
                 src={product.image}
                 alt={product.name}
-              />
+              loading="lazy" decoding="async" />
             ) : (
               <div
                 className="w-20 h-24 mr-4 rounded bg-slate-100"

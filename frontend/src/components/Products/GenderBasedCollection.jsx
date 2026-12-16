@@ -12,7 +12,7 @@ const GenderBasedCollection = () => {
             src={womensCollection}
             alt="womens collection"
             className=" w-full h-[700px] object-cover  "
-          />
+          loading="lazy" decoding="async" />
           <div className="absolute bottom-8 left-8 bg-white bg-opacity-90 p-4">
             <h2 className="text-2xl font-bold text-slate-900 mb-3">
               Women's Collection
@@ -33,7 +33,7 @@ const GenderBasedCollection = () => {
             src={mensCollection}
             alt="mens collection"
             className=" w-full h-[700px] object-cover  "
-          />
+          loading="lazy" decoding="async" />
           <div className="absolute bottom-8 left-8 bg-white bg-opacity-90 p-4">
             <h2 className="text-2xl font-bold text-slate-900 mb-3">
               Men's Collection

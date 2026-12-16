@@ -145,6 +145,8 @@ const ProductDetails = () => {
               key={image.url ?? index}
               src={image.url}
               alt={image.altText}
+              loading="lazy"
+              decoding="async"
               className={`${
                 image.url === mainImage ? "border-2 border-black" : ""
               } h-20 w-20 object-cover rounded-lg cursor-pointer`}

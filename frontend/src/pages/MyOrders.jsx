@@ -78,7 +78,7 @@ const MyOrders = () => {
                       src={order.items[0].image}
                       alt={order.items[0].name}
                       className="h-16 w-16 rounded object-cover"
-                    />
+                    loading="lazy" decoding="async" />
                   ) : (
                     <div
                       className="h-16 w-16 rounded bg-slate-100"

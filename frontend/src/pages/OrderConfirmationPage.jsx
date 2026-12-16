@@ -159,7 +159,7 @@ const OrderConfirmationPage = () => {
                       src={item.image}
                       alt={item.name ?? "Ordered product"}
                       className="h-16 w-16 rounded object-cover"
-                    />
+                    loading="lazy" decoding="async" />
                   ) : (
                     <div
                       className="h-16 w-16 rounded bg-slate-100"
