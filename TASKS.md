@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 392 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 348 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 350 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1048,6 +1048,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** axe tests plus a keyboard walkthrough.
 - **Status:** `DONE` — extracted a shared `expectAccessible` helper (with an empty-tree guard) and added axe scans to product details, checkout, order history, order confirmation, wishlist, admin dashboard, admin products, admin users, and admin orders. All nine surfaces are clean for serious/critical violations; the helper also powers the seven existing scans. Colour contrast remains a manual check because jsdom cannot compute it. Frontend now at 317 tests; commit `17e4c51`.
 
+### A11Y-03 — Scan the address UI with axe
+- **Priority:** P2
+- **Module:** Frontend accessibility
+- **Objective:** Audit the saved-address surfaces added after A11Y-02.
+- **Likely files:** `frontend/src/components/Profile/AddressBook.test.jsx`, `frontend/src/components/Cart/CheckOut.test.jsx`.
+- **Dependencies:** ADDR-02.
+- **Acceptance criteria:** the profile address book and the checkout picker each pass `expectAccessible` with no serious/critical findings.
+- **Testing:** the two axe scans plus the full suite, lint, and build.
+- **Status:** `DONE` — added `expectAccessible` scans for the address book (list, default badge, and form) and for checkout with a saved address present. Both were clean on the first run, so no UI changes were needed. Frontend now at 350 tests; lint, build, and coverage thresholds pass. Commit `bbedc7c`.
+
 ### DOC-04 — API documentation
 - **Priority:** P2
 - **Module:** Documentation
@@ -1152,11 +1162,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**A11Y-03 — Scan the address UI with axe.**
+**AUTH-01 — Add refresh-token rotation to the auth API.**
 
-Why: saved addresses were added after the accessibility pass, so the new checkout picker and profile address book have not been audited.
+Why: access tokens expire after 36 hours, so a signed-in customer is abruptly logged out mid-session with no way to renew.
 
-**Definition of done:** the address book and the checkout saved-address section each run through `expectAccessible`, any serious/critical findings are fixed, and the full suite stays green.
+**Definition of done:** login/register also set a long-lived `httpOnly` refresh cookie scoped to the auth routes, `POST /api/users/refresh` rotates it and returns a fresh access token, logout clears/revokes it, reusing an old refresh token is rejected, and tests cover rotation, expiry, and revocation. Do not log token values.
 
 ---
 
@@ -1173,4 +1183,4 @@ Why: saved addresses were added after the accessibility pass, so the new checkou
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** A11Y-03 (axe scans for the address UI).
+- **P2:** AUTH-01 (refresh-token rotation).
