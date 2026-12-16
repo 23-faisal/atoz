@@ -1,14 +1,19 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useOrders", () => ({
   useMyOrders: vi.fn(),
+  useCancelOrder: vi.fn(),
+}));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
 }));
 
 import MyOrders from "@/pages/MyOrders";
-import { useMyOrders } from "@/hooks/useOrders";
+import { useCancelOrder, useMyOrders } from "@/hooks/useOrders";
+import { toast } from "sonner";
 
 const makeOrder = (overrides = {}) => ({
   _id: "order-1",
@@ -39,10 +44,24 @@ const orderState = (overrides = {}) => ({
   ...overrides,
 });
 
+let mutateAsync;
+
 beforeEach(() => {
   vi.clearAllMocks();
   useMyOrders.mockReturnValue(orderState());
+  mutateAsync = vi.fn().mockResolvedValue({ success: true });
+  useCancelOrder.mockReturnValue({ mutateAsync });
 });
+
+const renderWithOrder = (overrides = {}) => {
+  useMyOrders.mockReturnValue(orderState({ data: [makeOrder(overrides)] }));
+
+  render(
+    <MemoryRouter>
+      <MyOrders />
+    </MemoryRouter>
+  );
+};
 
 describe("MyOrders", () => {
   it("shows a loader while orders are loading", () => {
@@ -143,6 +162,85 @@ describe("MyOrders", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Product 1")).not.toBeInTheDocument();
   });
+
+  it("cancels a pending order after confirmation", async () => {
+    renderWithOrder();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancel order order-1" })
+    );
+    expect(mutateAsync).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
+
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith("order-1"));
+    expect(toast.success).toHaveBeenCalledWith("Order cancelled");
+    expect(
+      screen.queryByRole("button", { name: "Confirm cancel" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the order when the customer changes their mind", () => {
+    renderWithOrder();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancel order order-1" })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Keep order" }));
+
+    expect(mutateAsync).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Cancel order order-1" })
+    ).toBeInTheDocument();
+  });
+
+  it("reports a failed cancellation", async () => {
+    mutateAsync.mockRejectedValue(
+      new Error("Only pending orders can be cancelled")
+    );
+    renderWithOrder();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancel order order-1" })
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Only pending orders can be cancelled"
+      )
+    );
+    expect(
+      screen.getByRole("button", { name: "Confirm cancel" })
+    ).toBeInTheDocument();
+  });
+
+  it("offers cancellation only for pending unpaid orders", () => {
+    useMyOrders.mockReturnValue(
+      orderState({
+        data: [
+          makeOrder({ _id: "delivered-1", status: "delivered" }),
+          makeOrder({
+            _id: "paid-1",
+            status: "pending",
+            payment: { method: "sslcommerz", status: "paid" },
+          }),
+          makeOrder({ _id: "cancelled-1", status: "cancelled" }),
+        ],
+      })
+    );
+
+    render(
+      <MemoryRouter>
+        <MyOrders />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /cancel order/i })
+    ).not.toBeInTheDocument();
+  });
+
   it("has no serious or critical axe violations", async () => {
     render(
       <MemoryRouter>

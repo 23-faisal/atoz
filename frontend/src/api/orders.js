@@ -15,3 +15,6 @@ export const getAllOrders = () => api.get("/orders/admin/all");
 
 export const updateOrderStatus = (orderId, status) =>
   api.patch(`/orders/${orderId}/status`, { status });
+
+export const cancelOrder = (orderId) =>
+  api.patch(`/orders/${orderId}/cancel`);

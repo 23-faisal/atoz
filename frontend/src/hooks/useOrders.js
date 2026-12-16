@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  cancelOrder,
   createOrder,
   getAllOrders,
   getMyOrders,
@@ -65,5 +66,19 @@ export const useUpdateOrderStatus = () => {
       queryClient.invalidateQueries({
         queryKey: queryKeys.orders.adminAll,
       }),
+  });
+};
+
+/**
+ * Cancel one of the signed-in customer's pending, unpaid orders and refresh
+ * the order list so the new status is visible immediately.
+ */
+export const useCancelOrder = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (orderId) => cancelOrder(orderId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
   });
 };

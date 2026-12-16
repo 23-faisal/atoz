@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import EmptyState from "@/components/Common/EmptyState";
 import ErrorState from "@/components/Common/ErrorState";
 import Loader from "@/components/Common/Loader";
@@ -11,7 +13,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useMyOrders } from "@/hooks/useOrders";
+import { Button } from "@/components/ui/button";
+import { useCancelOrder, useMyOrders } from "@/hooks/useOrders";
 
 const formatPrice = (value) => `$ ${Number(value || 0).toLocaleString()}`;
 
@@ -31,6 +34,23 @@ const MyOrders = () => {
     error,
     refetch,
   } = useMyOrders();
+  const cancelOrder = useCancelOrder();
+  const [confirmingId, setConfirmingId] = useState(null);
+  const [cancellingId, setCancellingId] = useState(null);
+
+  const handleCancel = async (orderId) => {
+    setCancellingId(orderId);
+
+    try {
+      await cancelOrder.mutateAsync(orderId);
+      toast.success("Order cancelled");
+      setConfirmingId(null);
+    } catch (error) {
+      toast.error(error?.message || "Could not cancel the order");
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   if (isPending) {
     return <Loader message="Loading your orders…" />;
@@ -69,6 +89,8 @@ const MyOrders = () => {
         <TableBody>
           {orders.map((order) => {
             const status = order.status ?? "pending";
+            const canCancel =
+              status === "pending" && order.payment?.status !== "paid";
 
             return (
               <TableRow key={order._id}>
@@ -114,6 +136,41 @@ const MyOrders = () => {
                   >
                     {status}
                   </span>
+
+                  {canCancel && (
+                    <div className="mt-2 flex flex-wrap justify-end gap-2">
+                      {confirmingId === order._id ? (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleCancel(order._id)}
+                            disabled={cancellingId === order._id}
+                          >
+                            {cancellingId === order._id
+                              ? "Cancelling…"
+                              : "Confirm cancel"}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setConfirmingId(null)}
+                          >
+                            Keep order
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          aria-label={`Cancel order ${order._id}`}
+                          onClick={() => setConfirmingId(order._id)}
+                        >
+                          Cancel order
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </TableCell>
               </TableRow>
             );
