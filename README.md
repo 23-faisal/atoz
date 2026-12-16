@@ -145,6 +145,7 @@ The browser client aborts a request after `VITE_API_TIMEOUT_MS` (default 15 s).
 | POST   | `/api/users/register`          | Public | Register a user                |
 | POST   | `/api/users/login`             | Public | Log in and receive JWT cookies |
 | POST   | `/api/users/refresh`           | Public | Rotate the session and get a JWT|
+| POST   | `/api/users/password`          | Auth   | Change the password            |
 | GET    | `/api/users/profile`           | Auth   | Current user profile           |
 | GET    | `/api/users/addresses`         | Auth   | List saved addresses           |
 | POST   | `/api/users/addresses`         | Auth   | Save an address                |

@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 403 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 408 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 369 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1178,6 +1178,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** API-client tests for success, failure, concurrent 401s, excluded auth endpoints, and a retried 401; auth-store test for the expiry handler.
 - **Status:** `DONE` — the shared API client now intercepts non-auth `401`s, shares a single in-flight `/users/refresh` rotation across concurrent failures, and retries each original request exactly once. A failed renewal (or a 401 after a successful retry) calls `clearSession`, which nulls the user, marks the store initialized, and lets `ProtectedRoute` redirect to login. Login, register, refresh, and logout are excluded so their 401s surface immediately. Six frontend tests cover success, failure, concurrency, excluded endpoints, retry-loop prevention, and local sign-out; frontend now at 356 tests; commit `7370d0b`.
 
+### AUTH-08 — Let customers change their password
+- **Priority:** P2
+- **Module:** Backend auth
+- **Objective:** Give signed-in customers a way to rotate a compromised password and sign out other devices.
+- **Likely files:** `backend/src/controllers/user.controller.js`, `backend/src/routes/user.route.js`, `backend/src/validator/userSchema.validator.js`, `backend/tests/change-password.test.js`.
+- **Dependencies:** AUTH-06.
+- **Acceptance criteria:** authenticated `POST /api/users/password` verifies the current password, rejects a short or unchanged new password, stores only the bcrypt hash, drops every refresh session and issues a fresh one for the caller, and never returns the password.
+- **Testing:** Supertest for success (new password logs in, old one fails), wrong current password, other-device and old-cookie revocation, validation (missing/short/unchanged), and unauthenticated access.
+- **Status:** `DONE` — added `changePasswordSchema` and `POST /api/users/password` behind `authMiddleware` and the auth rate limiter. It compares the current password, hashes the new one, clears `refreshTokens`, creates one fresh session for the caller, and returns the public user plus a new access token. Five Supertest cases cover success, wrong current password, revocation of a second device and the old cookie while the caller's rotated cookie still works, validation, and missing auth; backend now at 408 tests; commit `20a9c64`.
+
 ### UX-01 — Explain an expired session on the login page
 - **Priority:** P2
 - **Module:** Frontend auth
@@ -1222,11 +1232,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**AUTH-08 — Let customers change their password.**
+**AUTH-09 — Add a change-password form to the profile page.**
 
-Why: customers have no way to rotate a compromised password, and there is no endpoint that can sign out the other devices after a change.
+Why: the backend now supports password changes, but customers have no way to reach the endpoint from the app.
 
-**Definition of done:** an authenticated `POST /api/users/password` accepts `currentPassword` and `newPassword`, verifies the current password, rejects a new password equal to the current one, stores only the bcrypt hash, revokes other refresh sessions while keeping the caller signed in, and returns the documented envelope; Zod validates the payload and Supertest covers success, wrong current password, missing fields, short password, unauthenticated access, and session revocation.
+**Definition of done:** the profile page has a validated form (current password, new password, confirm new password) that submits through a TanStack Query mutation; success shows a toast and clears the fields, a wrong current password shows the server message inline, mismatched confirmation is caught client-side, and tests cover success, server rejection, and validation without changing the response envelope.
 
 ---
 
@@ -1243,4 +1253,4 @@ Why: customers have no way to rotate a compromised password, and there is no end
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** AUTH-08 (change password).
+- **P2:** AUTH-09 (change-password form).

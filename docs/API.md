@@ -87,6 +87,7 @@ Exceeding a limit returns `429` with the standard error envelope.
 | POST | `/api/users/register` | Public |
 | POST | `/api/users/login` | Public |
 | POST | `/api/users/refresh` | Public (refresh cookie) |
+| POST | `/api/users/password` | Auth |
 | GET | `/api/users/profile` | Auth |
 | GET | `/api/users/addresses` | Auth |
 | POST | `/api/users/addresses` | Auth |
@@ -254,6 +255,20 @@ Auth. `200`:
 ```
 
 `404` if the token references a deleted user.
+
+### POST `/api/users/password`
+
+Auth. Changes the signed-in user's password. Body:
+
+```json
+{ "currentPassword": "secret123", "newPassword": "new-secret-123" }
+```
+
+`200` returns the public user and a fresh access token, and replaces the
+`refreshToken` cookie. The password must be at least 6 characters and must
+differ from the current one. Every other device is signed out: only the new
+refresh session is kept. `401` means the current password is wrong; `400`
+means the payload is invalid.
 
 ### POST `/api/users/logout`
 
