@@ -24,10 +24,10 @@ The project is in an **integration phase**. The backend has a real, working foun
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, and image uploads |
 | Frontend UI | All planned screens are built and API-driven; `/admin/shop` remains a placeholder |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin product/user/order management, works against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (376 tests: smoke, CORS, bootstrap, products, auth, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (317 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard, 404). |
+| Automated tests | **Backend:** Vitest + Supertest (379 tests: smoke, CORS, bootstrap, products, auth, cart, orders, payments, reviews, wishlist, coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (317 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history/confirmation, admin users/products/editor/dashboard, 404). |
 | Linting | **Backend:** ESLint flat config (exits 0). **Frontend:** ESLint passes (0 errors, 1 known `react-refresh` warning). |
 | Documentation | Root `README.md` (setup, env, scripts), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
-| Deployability | Production builds pass; deployment configuration and a health check (`DEPLOY-01`) are pending |
+| Deployability | Production builds pass; build/start commands, the env checklist, health probe, and smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
 
 **Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including reviews, wishlists, inventory rules, coupons, and Cloudinary image uploads. Remaining work is the admin-sidebar logout fix, API response standardization, accessibility, API documentation, deployment, and monitoring.
 
@@ -324,7 +324,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 2. **Saved addresses** and **refresh tokens** are not implemented; checkout collects an address per order.
 3. **Transactional email/notifications** are not implemented.
 4. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes.
-5. **Production deployment and a health check** remain (`DEPLOY-01`).
+5. **No environment has been provisioned yet**; the deployment procedure and health probe are documented (`DEPLOY-01`), but the post-deploy smoke test still has to run somewhere real.
 6. **Accessibility scans** cover the shell, auth, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); colour contrast is still reviewed manually and a route-level code-splitting pass remains.
 
 ### Required environment variables
@@ -454,7 +454,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 85% | All screens built and responsive |
 | Frontend — data & state | 94% | Auth, product, cart, checkout, payments, order history, and admin orders/users/products/editor wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 87% | 693 automated tests (376 backend + 317 frontend); CI runs lint, coverage thresholds, tests, and build |
+| Testing / CI / docs | 88% | 696 automated tests (379 backend + 317 frontend); CI runs lint, coverage thresholds, tests, and build |
 | **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -478,8 +478,8 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Finish release work** (`DEPLOY-01`): health endpoint, production start commands, env checklist, and a smoke-test procedure.
-2. **Add route-level code splitting** to bring the main bundle under the 500 kB warning.
+1. **Add route-level code splitting** (`PROD-FIX-09`) to bring the main bundle under the 500 kB warning.
+2. **Provision a staging environment** and run the documented smoke test against it.
 
 ---
 

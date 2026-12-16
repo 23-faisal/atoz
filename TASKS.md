@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (1 pre-existing warning) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 376 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 379 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 317 tests passing (smoke, API client, query client, auth/cart stores, bootstrap, route guards, auth pages, profile, product queries, home/catalog/detail pages, product reviews, wishlist, cart drawer, add-to-cart, checkout/payments, order history/confirmation, admin orders/users/products/editor/dashboard) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1056,7 +1056,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** DOC-03, DOC-04.
 - **Acceptance criteria:** documented deploy path; health endpoint exists.
 - **Testing:** smoke test on a production build.
-- **Status:** `TODO`
+- **Status:** `DONE` — added `GET /api/health`, an unauthenticated probe that returns `200` with `{ status: "ok", database: "connected" }` or `503` with `degraded`/`disconnected` and never exposes versions, hosts, or credentials. `README.md` now has a Deployment section with production build/start commands, a full environment checklist, probe configuration, and a post-deploy smoke-test list; `docs/API.md` documents the route. 3 tests cover healthy, degraded, and non-disclosure behaviour; backend now at 379 tests. The smoke test still has to be run against a real environment when one is provisioned.
 
 ### MON-01 — Error logging
 - **Priority:** P2
@@ -1072,11 +1072,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DEPLOY-01 — Add the production health check and deployment docs.**
+**PROD-FIX-09 — Split the frontend bundle by route.**
 
-Why: the app builds and is fully tested, but there is no documented way to run it in production and no health endpoint a platform can probe.
+Why: the production build warns that the main chunk exceeds 500 kB, which delays first paint on mobile connections.
 
-**Definition of done:** a `/api/health` (or equivalent) endpoint reports server and database status without leaking details, the README documents build/start commands, required environment variables, and a smoke-test procedure, and a test covers the healthy and degraded responses.
+**Definition of done:** route-level `React.lazy`/`Suspense` (or equivalent) keeps the initial bundle under the 500 kB warning threshold without changing behaviour, a loading fallback is shown while chunks load, and the full frontend suite plus build pass with no new warnings.
 
 ---
 
@@ -1093,4 +1093,4 @@ Why: the app builds and is fully tested, but there is no documented way to run i
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-01.
+- **P2:** PROD-FIX-09 (route-level code splitting).

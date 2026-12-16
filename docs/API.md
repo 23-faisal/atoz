@@ -77,6 +77,7 @@ Exceeding a limit returns `429` with the standard error envelope.
 | Method | Route | Access |
 | ------ | ----- | ------ |
 | GET | `/` | Public |
+| GET | `/api/health` | Public |
 | POST | `/api/users/register` | Public |
 | POST | `/api/users/login` | Public |
 | GET | `/api/users/profile` | Auth |
@@ -127,6 +128,33 @@ Exceeding a limit returns `429` with the standard error envelope.
 {
   "success": true,
   "message": "Welcome to the backend server"
+}
+```
+
+### GET `/api/health`
+
+Public liveness/readiness probe for hosting platforms. It reports only whether
+the process is up and the database connection is usable.
+
+Healthy (`200`):
+
+```json
+{
+  "success": true,
+  "message": "Service healthy",
+  "status": "ok",
+  "database": "connected"
+}
+```
+
+Database unavailable (`503`):
+
+```json
+{
+  "success": false,
+  "message": "Service unavailable",
+  "status": "degraded",
+  "database": "disconnected"
 }
 ```
 

@@ -158,6 +158,7 @@ failures.
 | DELETE | `/api/wishlist/:productId`     | Auth   | Remove a saved product         |
 | POST   | `/api/coupons/validate`        | Auth   | Preview a coupon for the cart  |
 | POST   | `/api/admin/uploads/image`     | Admin  | Upload a product image         |
+| GET    | `/api/health`                  | Public | Liveness/readiness probe       |
 
 Authentication accepts either the `httpOnly` session cookie set at login or
 an `Authorization: Bearer <token>` header.
@@ -177,6 +178,71 @@ and the Vitest + Supertest suite with coverage thresholds (using an in-memory
 MongoDB); the frontend job runs ESLint, the Vitest + Testing Library suite, and
 the production build.
 
+## Deployment
+
+### Build and start
+
+```bash
+# Backend: no build step; install production dependencies and start.
+cd backend
+npm install --omit=dev               # no lockfile is committed for the backend
+NODE_ENV=production npm start        # runs node src/index.js
+
+# Frontend: produce static assets for any static host / CDN.
+cd ../frontend
+npm ci
+npm run build                        # output in frontend/dist/
+```
+
+The backend listens on `PORT` (default `3000`). Serve `frontend/dist/` from a
+static host and point `VITE_API_URL` at the backend's public `/api` URL **at
+build time** (Vite inlines it).
+
+### Production environment checklist
+
+| Variable | Required | Notes |
+| -------- | -------- | ----- |
+| `NODE_ENV` | Yes | Set to `production`; enables secure cookies and hides stack traces. |
+| `PORT` | No | Defaults to `3000`. |
+| `CLIENT_URL` | Yes | Comma-separated exact frontend origins allowed by CORS, e.g. `https://atoz.example.com`. |
+| `MONGO_URI` | Yes | Production MongoDB connection string. |
+| `JWT_SECRET` | Yes | Long random secret; never reuse the development value. |
+| `SALT_ROUNDS` | Yes | bcrypt cost, e.g. `10`. |
+| `SSLCZ_STORE_ID`, `SSLCZ_STORE_PASSWD` | Yes | Live SSLCommerz credentials. |
+| `SSLCZ_IS_SANDBOX` | Yes | `false` in production. |
+| `SSLCZ_SUCCESS_URL`, `SSLCZ_FAIL_URL`, `SSLCZ_CANCEL_URL` | Yes | Public frontend URLs. |
+| `SSLCZ_IPN_URL` | Yes | Public `https://<backend>/api/payments/ipn`. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes | Image uploads return `503` until all three are set. |
+| `LOW_STOCK_THRESHOLD` | No | Defaults to `5`. |
+| `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. |
+
+The backend refuses to start when SSLCommerz configuration is incomplete.
+CORS only allows the exact origins listed in `CLIENT_URL`.
+
+### Health check
+
+`GET /api/health` is unauthenticated and safe for platform probes:
+
+```json
+{ "success": true, "message": "Service healthy", "status": "ok", "database": "connected" }
+```
+
+It returns `503` with `{ "success": false, "status": "degraded", "database": "disconnected" }`
+when MongoDB is not connected. Configure the platform's readiness probe to
+treat any non-`200` as unhealthy. The probe never returns versions, hosts, or
+credentials.
+
+### Smoke test after deploying
+
+1. `GET /api/health` returns `200`.
+2. Register a test customer and confirm the `token` cookie is `Secure`.
+3. Browse `/api/products/all-products`, add an item to the cart, and load the
+   cart.
+4. Place a COD order and open its confirmation page.
+5. Sign in as an admin and load the dashboard metrics.
+6. Upload one image in the admin product editor.
+7. Start an SSLCommerz sandbox payment before switching to live credentials.
+
 ## Project status
 
 See `progress.md` for the current project status and `TASKS.md` for the
@@ -184,8 +250,8 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 
 ## Known limitations
 
-- Production deployment configuration and a health check (`DEPLOY-01`) are not
-  in place yet.
+- Deployment is documented and the health probe exists, but no staging or
+  production environment has been provisioned or smoke-tested yet.
 - Request and error logs are single-line JSON with a per-request `x-request-id`;
   there is no log aggregation or alerting yet.
 - Automated axe scans cover the shared shell, auth, catalog, product details,
