@@ -1,6 +1,7 @@
-import React from "react";
+import React, { Suspense } from "react";
 import Header from "../Common/Header";
 import Footer from "../Common/Footer";
+import Loader from "../Common/Loader";
 import { Outlet } from "react-router-dom";
 
 const UserLayout = () => {
@@ -11,7 +12,9 @@ const UserLayout = () => {
 
       {/* Main content */}
       <main className="">
-        <Outlet />
+        <Suspense fallback={<Loader className="min-h-[60vh]" />}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {/* Footer */}

@@ -1,24 +1,38 @@
 import "./App.css";
+import { lazy } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import UserLayout from "./components/Layout/UserLayout";
-import HomePage from "./pages/HomePage";
 import { Toaster } from "./components/ui/sonner";
-import LoginPage from "./pages/LoginPage";
-import RegisterPage from "./pages/RegisterPage";
-import ProfilePage from "./pages/ProfilePage";
-import CollectionPage from "./pages/CollectionPage";
-import ProductDetails from "./components/Products/ProductDetails";
-import CheckOutPage from "./pages/CheckOutPage";
-import OrderConfirmationPage from "./pages/OrderConfirmationPage";
-import WishlistPage from "./pages/WishlistPage";
 import AdminLayout from "./components/Admin/AdminLayout";
-import AdminHomePage from "./pages/AdminHomePage";
-import AdminUserManagement from "./pages/AdminUserManagement";
-import AdminProductsManagement from "./pages/AdminProductsManagement";
-import AdminEditProductPage from "./pages/AdminEditProductPage";
-import AdminOrderManagementPage from "./pages/AdminOrderManagementPage";
 import ProtectedRoute from "./components/Common/ProtectedRoute";
-import NotFoundPage from "./pages/NotFoundPage";
+
+// Pages are split per route so the initial download only carries the shell and
+// the first screen. Layouts stay eager so navigation keeps its chrome mounted.
+const HomePage = lazy(() => import("./pages/HomePage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const CollectionPage = lazy(() => import("./pages/CollectionPage"));
+const ProductDetails = lazy(
+  () => import("./components/Products/ProductDetails")
+);
+const CheckOutPage = lazy(() => import("./pages/CheckOutPage"));
+const OrderConfirmationPage = lazy(
+  () => import("./pages/OrderConfirmationPage")
+);
+const WishlistPage = lazy(() => import("./pages/WishlistPage"));
+const AdminHomePage = lazy(() => import("./pages/AdminHomePage"));
+const AdminUserManagement = lazy(() => import("./pages/AdminUserManagement"));
+const AdminProductsManagement = lazy(
+  () => import("./pages/AdminProductsManagement")
+);
+const AdminEditProductPage = lazy(
+  () => import("./pages/AdminEditProductPage")
+);
+const AdminOrderManagementPage = lazy(
+  () => import("./pages/AdminOrderManagementPage")
+);
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function App() {
   return (

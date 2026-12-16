@@ -11,13 +11,13 @@ describe("App routes", () => {
     });
   });
 
-  it("renders the not-found page for unknown URLs", () => {
+  it("renders the not-found page for unknown URLs", async () => {
     window.history.pushState({}, "", "/definitely-not-a-route");
 
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "Page not found" })
+      await screen.findByRole("heading", { name: "Page not found" })
     ).toBeInTheDocument();
   });
 });

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { MdMenu } from "react-icons/md";
 import { IoMdClose } from "react-icons/io";
 import AdminSidebar from "./AdminSidebar";
+import Loader from "../Common/Loader";
 import { Outlet } from "react-router-dom";
 
 const AdminLayout = () => {
@@ -55,7 +56,9 @@ const AdminLayout = () => {
       {/* main content */}
 
       <div  className="flex-1 p-6 overflow-hidden">
-        <Outlet />
+        <Suspense fallback={<Loader className="min-h-[50vh]" />}>
+          <Outlet />
+        </Suspense>
       </div>
 
       {/*  */}
