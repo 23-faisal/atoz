@@ -4,6 +4,7 @@ import {
   buildUrl,
   getBaseUrl,
   request,
+  setSessionExpiredHandler,
 } from "@/lib/api";
 
 const createResponse = ({
@@ -25,6 +26,7 @@ let fetchMock;
 
 beforeEach(() => {
   vi.stubEnv("VITE_API_URL", "http://api.test/api");
+  setSessionExpiredHandler(() => {});
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -177,5 +179,142 @@ describe("request", () => {
 
     expect(error).toBe(abortError);
     expect(error).not.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("session renewal", () => {
+  it("refreshes an expired session once and retries the request", async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        createResponse({
+          status: 401,
+          body: { message: "Invalid or expired token" },
+        })
+      )
+      .mockResolvedValueOnce(
+        createResponse({
+          body: { success: true, message: "Session refreshed successfully" },
+        })
+      )
+      .mockResolvedValueOnce(
+        createResponse({ body: { success: true, cart: { products: [] } } })
+      );
+
+    const result = await request("/cart");
+
+    expect(result.cart).toEqual({ products: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    const [refreshUrl, refreshInit] = fetchMock.mock.calls[1];
+    expect(refreshUrl).toBe("http://api.test/api/users/refresh");
+    expect(refreshInit.method).toBe("POST");
+    expect(fetchMock.mock.calls[2][0]).toBe("http://api.test/api/cart");
+  });
+
+  it("clears the session and rethrows when renewal fails", async () => {
+    const sessionExpired = vi.fn();
+    setSessionExpiredHandler(sessionExpired);
+
+    fetchMock
+      .mockResolvedValueOnce(
+        createResponse({
+          status: 401,
+          body: { message: "Invalid or expired token" },
+        })
+      )
+      .mockResolvedValueOnce(
+        createResponse({
+          status: 401,
+          body: { message: "Invalid or expired refresh token" },
+        })
+      );
+
+    const error = await request("/wishlist").catch((caught) => caught);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(401);
+    expect(error.message).toBe("Invalid or expired token");
+    expect(sessionExpired).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not refresh the auth endpoints' own 401s", async () => {
+    for (const path of [
+      "/users/login",
+      "/users/register",
+      "/users/refresh",
+      "/users/logout",
+    ]) {
+      fetchMock.mockReset();
+      fetchMock.mockResolvedValue(
+        createResponse({ status: 401, body: { message: "Nope" } })
+      );
+
+      const error = await request(path, { method: "POST", body: {} }).catch(
+        (caught) => caught
+      );
+
+      expect(error.status).toBe(401);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("shares one refresh request across concurrent 401s", async () => {
+    let refreshCalls = 0;
+    const attempts = new Map();
+
+    fetchMock.mockImplementation(async (url) => {
+      if (url.endsWith("/users/refresh")) {
+        refreshCalls += 1;
+        return createResponse({ body: { success: true } });
+      }
+
+      const count = (attempts.get(url) || 0) + 1;
+      attempts.set(url, count);
+
+      return count === 1
+        ? createResponse({
+            status: 401,
+            body: { message: "Invalid or expired token" },
+          })
+        : createResponse({ body: { success: true, url } });
+    });
+
+    const [cart, orders] = await Promise.all([
+      request("/cart"),
+      request("/orders"),
+    ]);
+
+    expect(refreshCalls).toBe(1);
+    expect(cart.url).toContain("/cart");
+    expect(orders.url).toContain("/orders");
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it("does not loop when the retried request still returns 401", async () => {
+    const sessionExpired = vi.fn();
+    setSessionExpiredHandler(sessionExpired);
+
+    fetchMock
+      .mockResolvedValueOnce(
+        createResponse({
+          status: 401,
+          body: { message: "Invalid or expired token" },
+        })
+      )
+      .mockResolvedValueOnce(createResponse({ body: { success: true } }))
+      .mockResolvedValueOnce(
+        createResponse({
+          status: 401,
+          body: { message: "Unauthorized" },
+        })
+      );
+
+    const error = await request("/wishlist").catch((caught) => caught);
+
+    expect(error.status).toBe(401);
+    expect(error.message).toBe("Unauthorized");
+    expect(sessionExpired).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

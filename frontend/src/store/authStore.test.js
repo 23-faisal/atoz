@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api";
 import { GUEST_ID_STORAGE_KEY } from "@/lib/guestId";
-import { createAuthStore } from "@/store/authStore";
+import {
+  clearSession,
+  createAuthStore,
+  useAuthStore,
+} from "@/store/authStore";
 
 const testUser = {
   _id: "user-1",
@@ -212,5 +216,25 @@ describe("clearError", () => {
     store.getState().clearError();
 
     expect(store.getState().error).toBeNull();
+  });
+});
+
+describe("session expiry", () => {
+  it("clears the singleton user when a session cannot be renewed", () => {
+    useAuthStore.setState({
+      user: testUser,
+      loading: true,
+      initialized: true,
+      error: "stale",
+    });
+
+    clearSession();
+
+    expect(useAuthStore.getState()).toMatchObject({
+      user: null,
+      loading: false,
+      initialized: true,
+      error: null,
+    });
   });
 });

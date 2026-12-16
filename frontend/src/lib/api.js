@@ -84,6 +84,36 @@ export const buildUrl = (path, query) => {
   return url;
 };
 
+// These endpoints answer 401 for invalid credentials or an expired refresh
+// cookie; retrying them through the refresh flow would loop or mask the error.
+const AUTH_PATHS = new Set([
+  "users/login",
+  "users/register",
+  "users/refresh",
+  "users/logout",
+]);
+
+const normalizePath = (path) => path.replace(/^\/+/, "");
+
+let refreshPromise = null;
+let sessionExpiredHandler = () => {};
+
+/**
+ * Register a callback for a session that cannot be renewed.
+ *
+ * The auth store uses this to clear the local user, which lets the route
+ * guards redirect to the login page without every caller handling it.
+ *
+ * @param {() => void} handler
+ * @returns {() => void} The previous handler, for tests.
+ */
+export const setSessionExpiredHandler = (handler) => {
+  const previous = sessionExpiredHandler;
+  sessionExpiredHandler = typeof handler === "function" ? handler : () => {};
+
+  return previous;
+};
+
 const parseBody = async (response) => {
   if (response.status === 204) {
     return null;
@@ -115,7 +145,7 @@ const parseBody = async (response) => {
  * @param {AbortSignal} [options.signal]
  * @returns {Promise<any>}
  */
-export const request = async (
+const performRequest = async (
   path,
   { method = "GET", body, query, headers = {}, signal } = {}
 ) => {
@@ -169,6 +199,78 @@ export const request = async (
   }
 
   return payload;
+};
+
+const notifySessionExpired = () => {
+  try {
+    sessionExpiredHandler();
+  } catch {
+    // Clearing the client session is best effort; the caller still gets 401.
+  }
+};
+
+/**
+ * Renew the cookie session. Concurrent 401s share one refresh request so the
+ * rotating refresh token is never consumed twice.
+ *
+ * @returns {Promise<boolean>} Whether the session was renewed.
+ */
+const refreshSession = () => {
+  if (!refreshPromise) {
+    refreshPromise = performRequest("/users/refresh", { method: "POST" })
+      .then(() => true)
+      .catch(() => {
+        notifySessionExpired();
+        return false;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+};
+
+/**
+ * Perform a request, renewing an expired cookie session once.
+ *
+ * A `401` from an authenticated call triggers one refresh and a single retry.
+ * The retry never refreshes again, so a failed renewal cannot loop. When the
+ * renewal fails, the registered session-expired handler clears the local user
+ * and the original `401` is returned to the caller.
+ *
+ * @param {string} path
+ * @param {object} [options]
+ * @returns {Promise<any>}
+ */
+export const request = async (path, options) => {
+  try {
+    return await performRequest(path, options);
+  } catch (error) {
+    if (
+      !(error instanceof ApiError) ||
+      error.status !== 401 ||
+      AUTH_PATHS.has(normalizePath(path))
+    ) {
+      throw error;
+    }
+
+    const refreshed = await refreshSession();
+
+    if (!refreshed) {
+      throw error;
+    }
+
+    try {
+      return await performRequest(path, options);
+    } catch (retryError) {
+      if (retryError instanceof ApiError && retryError.status === 401) {
+        notifySessionExpired();
+      }
+
+      throw retryError;
+    }
+  }
 };
 
 /**

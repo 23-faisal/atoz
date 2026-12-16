@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { api } from "@/lib/api.js";
+import { api, setSessionExpiredHandler } from "@/lib/api.js";
 import { getStoredGuestId } from "@/lib/guestId.js";
 
 const extractUser = (payload) => payload?.user ?? null;
@@ -118,5 +118,21 @@ export const createAuthStore = (client = api) =>
   }));
 
 export const useAuthStore = createAuthStore();
+
+/**
+ * Clear the local user after the refresh session could not be renewed.
+ *
+ * Marking the store initialized stops the bootstrap call from running again;
+ * the route guards see `user: null` and redirect to login.
+ */
+export const clearSession = () =>
+  useAuthStore.setState({
+    user: null,
+    loading: false,
+    initialized: true,
+    error: null,
+  });
+
+setSessionExpiredHandler(clearSession);
 
 export default useAuthStore;
