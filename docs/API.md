@@ -82,6 +82,12 @@ Exceeding a limit returns `429` with the standard error envelope. The
 `/api/users` and `/api/cart` routes keep their stricter limits in addition to
 the general API cap. `GET /api/health` is never rate-limited.
 
+Limits are keyed by client IP. When the API sits behind a reverse proxy or load
+balancer, set `TRUST_PROXY` to the number of trusted proxy hops (for example
+`1`) or to trusted proxy IPs/CIDR ranges so `X-Forwarded-For` is used safely;
+otherwise all clients share the proxy's IP. When unset, forwarded headers are
+ignored. Permissive values such as `true` or `*` are rejected.
+
 ## Endpoint index
 
 | Method | Route | Access |

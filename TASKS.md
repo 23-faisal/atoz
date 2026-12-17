@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 465 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 469 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1198,6 +1198,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** smoke test on a production build.
 - **Status:** `DONE` — added `GET /api/health`, an unauthenticated probe that returns `200` with `{ status: "ok", database: "connected" }` or `503` with `degraded`/`disconnected` and never exposes versions, hosts, or credentials. `README.md` now has a Deployment section with production build/start commands, a full environment checklist, probe configuration, and a post-deploy smoke-test list; `docs/API.md` documents the route. 3 tests cover healthy, degraded, and non-disclosure behaviour; backend now at 379 tests. The smoke test still has to be run against a real environment when one is provisioned.
 
+### DEPLOY-02 — Configure trusted-proxy handling for rate limiting
+- **Priority:** P2
+- **Module:** Backend deployment / security
+- **Objective:** Allow accurate client-IP rate limiting behind a reverse proxy without enabling IP spoofing.
+- **Likely files:** `backend/src/config/trustProxy.js`, `backend/src/app.js`, `backend/.env.example`, `backend/tests/trustProxy*.test.js`, `README.md`, `docs/API.md`.
+- **Dependencies:** SEC-10, DEPLOY-01.
+- **Acceptance criteria:** an opt-in `TRUST_PROXY` setting applies `trust proxy` before the API/auth/cart limiters; positive hop counts and trusted proxy names/IP/CIDR entries are accepted; permissive values (`true`, `*`) and malformed entries are rejected; the default ignores `X-Forwarded-For`; a trusted proxy yields per-forwarded-client rate-limit keys; docs list the setting.
+- **Testing:** unit tests for `resolveTrustProxy`, Supertest coverage with one trusted hop proving clients get independent limits, a default-case test proving spoofed headers do not bypass the limit, plus full backend coverage/lint.
+- **Status:** `DONE` — added `resolveTrustProxy`/`trustProxySetting` and applied `app.set("trust proxy", ...)` in `app.js`; only an explicit positive hop count or validated proxy names/IP/CIDR list is accepted, permissive or malformed values fall back to `false`. Documented `TRUST_PROXY` in `.env.example`, README, and `docs/API.md`. Backend now at 469 tests (37 files); commit `2d4790d`.
+
 ### PROD-FIX-09 — Split the frontend bundle by route
 - **Priority:** P2
 - **Module:** Frontend performance
@@ -1462,11 +1472,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DEPLOY-02 — Configure trusted-proxy handling for rate limiting.**
+**DOC-06 — Refresh the stale header and status snapshot in `TASKS.md`.**
 
-Why: the rate limiters key on `req.ip`. Behind a reverse proxy or load balancer, Express only trusts `X-Forwarded-For` when `trust proxy` is configured; without it every user shares the proxy's IP and the global/auth/cart limits throttle each other, or a misconfigured blanket trust lets clients spoof their IP with a header.
+Why: the top of `TASKS.md` still records the original audit date/HEAD and claims Phase 7 is in progress, logout/cart are missing, and product filtering/404s are broken, which contradicts the completed Phase 0–8 work recorded lower in the same file.
 
-**Definition of done:** add an opt-in `TRUST_PROXY` environment setting (documented in `.env.example` and the README) applied via `app.set("trust proxy", ...)` before the limiters, with tests proving a trusted hop is honoured for client IPs while the default keeps proxy headers ignored, and all rate-limit tests/lint still pass.
+**Definition of done:** update the header metadata, session status, test count, run/verify notes, and verified status snapshot in `TASKS.md` so they match the current application (Phases 0–8 complete, Phase 9 in progress, 906 tests) without deleting the historical task log; documentation-only change.
 
 ---
 
@@ -1483,4 +1493,4 @@ Why: the rate limiters key on `req.ip`. Behind a reverse proxy or load balancer,
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-02 (trusted proxy for rate limiting).
+- **P2:** DOC-06 (refresh stale TASKS.md header).
