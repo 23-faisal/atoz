@@ -170,6 +170,68 @@ describe("GET /api/products/all-products filters", () => {
     expect(response.status).toBe(200);
     expect(response.body.products).toHaveLength(0);
   });
+
+  it("treats regex metacharacters in search literally", async () => {
+    const wildcard = await getProducts("?search=.*");
+    const brokenPattern = await getProducts("?search=[");
+
+    expect(wildcard.status).toBe(200);
+    expect(wildcard.body.products).toHaveLength(0);
+    expect(brokenPattern.status).toBe(200);
+    expect(brokenPattern.body.products).toHaveLength(0);
+
+    await Product.create({
+      name: "C++ Special Tee",
+      description: "Has regex characters in its name.",
+      price: 900,
+      countInStock: 5,
+      sku: "TEST-SPECIAL-TEE",
+      category: "T-Shirts",
+      brand: "AtoZ",
+      sizes: ["M"],
+      colors: ["Blue"],
+      collections: "Essentials",
+      material: "Cotton",
+      gender: "Unisex",
+      isPublished: true,
+      user: ownerId,
+    });
+
+    const literal = await getProducts("?search=C%2B%2B");
+
+    expect(literal.status).toBe(200);
+    expect(literal.body.products).toHaveLength(1);
+    expect(literal.body.products[0].name).toBe("C++ Special Tee");
+  });
+
+  it("filters by inclusive minimum and maximum price", async () => {
+    const response = await getProducts("?minPrice=1200&maxPrice=4500");
+    const minOnly = await getProducts("?minPrice=2000");
+
+    expect(response.status).toBe(200);
+    expect(response.body.products.map((product) => product.name).sort()).toEqual(
+      ["Summer Linen Shirt", "Winter Wool Coat"]
+    );
+    expect(minOnly.body.products).toHaveLength(1);
+    expect(minOnly.body.products[0].name).toBe("Winter Wool Coat");
+  });
+
+  it("rejects malformed or negative price filters", async () => {
+    const cases = [
+      ["?minPrice=abc", "minPrice must be a non-negative number"],
+      ["?minPrice=-5", "minPrice must be a non-negative number"],
+      ["?maxPrice=cheap", "maxPrice must be a non-negative number"],
+      ["?minPrice=2000&maxPrice=1000", "minPrice cannot be greater than maxPrice"],
+    ];
+
+    for (const [query, message] of cases) {
+      const response = await getProducts(query);
+
+      expect(response.status).toBe(400);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe(message);
+    }
+  });
 });
 
 describe("GET /api/products/:id", () => {
@@ -187,6 +249,16 @@ describe("GET /api/products/:id", () => {
     const unknownId = new mongoose.Types.ObjectId();
 
     const response = await request(app).get(`/api/products/${unknownId}`);
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      success: false,
+      message: "Product not found",
+    });
+  });
+
+  it("returns 404 for a malformed id", async () => {
+    const response = await request(app).get("/api/products/not-an-id");
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({
@@ -280,6 +352,18 @@ describe("GET /api/products/similar-product/:id", () => {
 
     const response = await request(app).get(
       `/api/products/similar-product/${unknownId}`
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.body).toEqual({
+      success: false,
+      message: "Product not found",
+    });
+  });
+
+  it("returns 404 for a malformed id", async () => {
+    const response = await request(app).get(
+      "/api/products/similar-product/not-an-id"
     );
 
     expect(response.status).toBe(404);

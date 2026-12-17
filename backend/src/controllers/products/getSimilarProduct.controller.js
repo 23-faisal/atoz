@@ -1,9 +1,17 @@
+import mongoose from "mongoose";
 import Product from "../../models/product.model.js";
 import { normalizeError } from "../../utils/errorHandler.js";
 
 const getSimilarProduct = async (req, res, next) => {
   const { id } = req.params;
   try {
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(404).json({
+        success: false,
+        message: "Product not found",
+      });
+    }
+
     const product = await Product.findOne({ _id: id, isPublished: true });
 
     if (!product) {

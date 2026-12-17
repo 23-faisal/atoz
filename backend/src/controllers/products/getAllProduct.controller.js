@@ -1,9 +1,30 @@
 import Product from "../../models/product.model.js";
-import { normalizeError } from "../../utils/errorHandler.js";
+import errorHandler, { normalizeError } from "../../utils/errorHandler.js";
 import { paginationMeta, sendSuccess } from "../../utils/response.js";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
+
+const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const parsePriceFilter = (value, label) => {
+  if (
+    value === undefined ||
+    value === null ||
+    (typeof value === "string" && value.trim() === "")
+  ) {
+    return undefined;
+  }
+
+  const parsed = Number(value);
+
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw errorHandler(400, `${label} must be a non-negative number`);
+  }
+
+  return parsed;
+};
 
 /**
  * Parse a pagination query value into a positive integer.
@@ -71,18 +92,32 @@ const getAllProducts = async (req, res, next) => {
       query.gender = gender;
     }
 
-    if (minPrice || maxPrice) {
+    const parsedMinPrice = parsePriceFilter(minPrice, "minPrice");
+    const parsedMaxPrice = parsePriceFilter(maxPrice, "maxPrice");
+
+    if (
+      parsedMinPrice !== undefined &&
+      parsedMaxPrice !== undefined &&
+      parsedMinPrice > parsedMaxPrice
+    ) {
+      throw errorHandler(400, "minPrice cannot be greater than maxPrice");
+    }
+
+    if (parsedMinPrice !== undefined || parsedMaxPrice !== undefined) {
       query.price = {};
-      if (minPrice) {
-        query.price.$gte = Number(minPrice);
+      if (parsedMinPrice !== undefined) {
+        query.price.$gte = parsedMinPrice;
       }
-      if (maxPrice) {
-        query.price.$lte = Number(maxPrice);
+      if (parsedMaxPrice !== undefined) {
+        query.price.$lte = parsedMaxPrice;
       }
     }
 
-    if (search) {
-      const searchRegex = { $regex: search, $options: "i" };
+    if (typeof search === "string" && search.trim() !== "") {
+      const searchRegex = {
+        $regex: escapeRegex(search.trim()),
+        $options: "i",
+      };
       query.$or = [
         { name: searchRegex },
         { description: searchRegex },
