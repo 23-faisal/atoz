@@ -1,12 +1,14 @@
 import { Router } from "express";
 import registerUser, {
   changePassword,
+  forgotPassword,
   getUserProfile,
   loginUser,
   logoutAllSessions,
   logoutUser,
   refreshAccessToken,
   resendVerificationEmail,
+  resetPassword,
   verifyEmail,
 } from "../controllers/user.controller.js";
 import getAddresses from "../controllers/addresses/getAddresses.controller.js";
@@ -38,6 +40,14 @@ userRouter.post(
   authMiddleware,
   resendVerificationEmail
 );
+
+// request a password-reset email (generic response)
+
+userRouter.post("/forgot-password", authRateLimiter, forgotPassword);
+
+// complete a password reset from an emailed token
+
+userRouter.post("/reset-password", authRateLimiter, resetPassword);
 
 // login user
 

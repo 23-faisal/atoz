@@ -4,8 +4,10 @@ import "dotenv/config";
 import { normalizeError } from "../utils/errorHandler.js";
 import {
   changePasswordSchema,
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
   verifyEmailSchema,
 } from "../validator/userSchema.validator.js";
 import { mergeGuestCart } from "../services/cart.service.js";
@@ -14,6 +16,11 @@ import {
   sendEmailVerification,
   verifyEmailAddress,
 } from "../services/emailVerification.service.js";
+import {
+  issuePasswordResetToken,
+  resetPasswordWithToken,
+  sendPasswordReset,
+} from "../services/passwordReset.service.js";
 import {
   clearAuthCookies,
   createRefreshSession,
@@ -37,6 +44,10 @@ const INVALID_VERIFICATION_TOKEN_MESSAGE =
   "Invalid or expired verification token";
 const RESEND_VERIFICATION_MESSAGE =
   "If your email needs verification, a verification email has been sent";
+const FORGOT_PASSWORD_MESSAGE =
+  "If an account exists for that email, a password reset link has been sent";
+const INVALID_PASSWORD_RESET_TOKEN_MESSAGE =
+  "Invalid or expired password reset token";
 
 // @desc    Register user
 // @route   POST /api/users/register
@@ -142,6 +153,67 @@ const resendVerificationEmail = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: RESEND_VERIFICATION_MESSAGE,
+    });
+  } catch (error) {
+    next(normalizeError(error));
+  }
+};
+
+// @desc    Request a password-reset email
+// @route   POST /api/users/forgot-password
+// @access  Public
+
+const forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = forgotPasswordSchema.parse(req.body);
+    const user = await User.findOne({ email });
+
+    // Always return the same generic response, whether or not the email is
+    // registered, so the endpoint cannot be used to enumerate accounts.
+    if (user) {
+      const resetToken = issuePasswordResetToken(user);
+      await user.save();
+      await sendPasswordReset(user, resetToken);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: FORGOT_PASSWORD_MESSAGE,
+    });
+  } catch (error) {
+    next(normalizeError(error));
+  }
+};
+
+// @desc    Set a new password from an emailed reset token
+// @route   POST /api/users/reset-password
+// @access  Public (token possession)
+
+const resetPassword = async (req, res, next) => {
+  try {
+    const { token, newPassword } = resetPasswordSchema.parse(req.body);
+
+    const hashedPassword = bcrypt.hashSync(
+      newPassword,
+      Number(process.env.SALT_ROUNDS)
+    );
+
+    const user = await resetPasswordWithToken(token, hashedPassword);
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: INVALID_PASSWORD_RESET_TOKEN_MESSAGE,
+      });
+    }
+
+    // Every session was revoked server-side; also clear any cookies carried by
+    // this client so a stale browser session is removed immediately.
+    clearAuthCookies(res);
+
+    return res.status(200).json({
+      success: true,
+      message: "Password reset successfully",
     });
   } catch (error) {
     next(normalizeError(error));
@@ -402,11 +474,13 @@ const logoutAllSessions = async (req, res, next) => {
 export default registerUser;
 export {
   changePassword,
+  forgotPassword,
   getUserProfile,
   loginUser,
   logoutAllSessions,
   logoutUser,
   refreshAccessToken,
   resendVerificationEmail,
+  resetPassword,
   verifyEmail,
 };

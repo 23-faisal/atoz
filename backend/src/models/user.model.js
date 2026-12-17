@@ -112,6 +112,16 @@ const userSchema = new mongoose.Schema(
       type: Date,
       select: false,
     },
+    // Password-reset tokens are stored only as SHA-256 hashes. The raw token
+    // belongs in the emailed link and is never persisted or logged.
+    passwordResetTokenHash: {
+      type: String,
+      select: false,
+    },
+    passwordResetTokenExpiresAt: {
+      type: Date,
+      select: false,
+    },
     // Incremented to invalidate every access token issued before a global
     // sign-out. Embedded in the JWT and checked on each authenticated request.
     tokenVersion: {
@@ -140,6 +150,7 @@ userSchema.index({ role: 1, createdAt: -1, _id: -1 });
 // Refresh/logout lookups query the embedded token hashes across users.
 userSchema.index({ "refreshTokens.tokenHash": 1 }, { sparse: true });
 userSchema.index({ emailVerificationTokenHash: 1 }, { sparse: true });
+userSchema.index({ passwordResetTokenHash: 1 }, { sparse: true });
 
 const User = mongoose.model("User", userSchema);
 
