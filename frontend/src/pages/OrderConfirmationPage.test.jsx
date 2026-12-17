@@ -172,6 +172,42 @@ describe("OrderConfirmationPage", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
+  it("shows the coupon discount when one was applied", async () => {
+    useOrder.mockReturnValue(
+      orderState({
+        data: makeOrder({
+          itemsPrice: 2000,
+          discountAmount: 250,
+          couponCode: "SAVE250",
+          shippingPrice: 100,
+          taxPrice: 50,
+          totalPrice: 1900,
+        }),
+      })
+    );
+
+    renderPage();
+
+    expect(screen.getByText("Discount (SAVE250)")).toBeInTheDocument();
+    expect(screen.getByText("- $ 250")).toBeInTheDocument();
+    expect(screen.getByText("$ 2,000")).toBeInTheDocument();
+    expect(screen.getByText("$ 1,900")).toBeInTheDocument();
+
+    await expectAccessible();
+  });
+
+  it("hides the discount row when no discount was applied", () => {
+    useOrder.mockReturnValue(
+      orderState({
+        data: makeOrder({ discountAmount: 0, couponCode: "" }),
+      })
+    );
+
+    renderPage();
+
+    expect(screen.queryByText(/Discount/)).not.toBeInTheDocument();
+  });
+
   it("handles an order without items or optional address fields", () => {
     useOrder.mockReturnValue(
       orderState({

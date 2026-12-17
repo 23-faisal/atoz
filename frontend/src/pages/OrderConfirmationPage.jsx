@@ -204,6 +204,15 @@ const OrderConfirmationPage = () => {
               <dt className="text-slate-600">Tax</dt>
               <dd>{formatPrice(order.taxPrice)}</dd>
             </div>
+            {Number(order.discountAmount || 0) > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-slate-600">
+                  Discount
+                  {order.couponCode ? ` (${order.couponCode})` : ""}
+                </dt>
+                <dd>- {formatPrice(order.discountAmount)}</dd>
+              </div>
+            )}
             <div className="flex justify-between text-base font-semibold">
               <dt>Total</dt>
               <dd>{formatPrice(order.totalPrice)}</dd>
