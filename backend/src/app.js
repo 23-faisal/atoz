@@ -7,7 +7,10 @@ import requestLogger from "./middlewares/requestLogger.middleware.js";
 import noStore from "./middlewares/noStore.middleware.js";
 import adminAudit from "./middlewares/adminAudit.middleware.js";
 import errorMiddleware from "./middlewares/error.middleware.js";
-import { cartRateLimiter } from "./middlewares/rateLimit.middleware.js";
+import {
+  apiRateLimiter,
+  cartRateLimiter,
+} from "./middlewares/rateLimit.middleware.js";
 import userRouter from "./routes/user.route.js";
 import adminRouter from "./routes/admin.route.js";
 import productsRouter from "./routes/product.route.js";
@@ -54,8 +57,11 @@ app.get("/", (req, res) =>
   sendSuccess(res, { message: "Welcome to the backend server" })
 );
 
-// @api/health — liveness/readiness probe
+// @api/health — liveness/readiness probe (registered before the limiter)
 app.get("/api/health", getHealth);
+
+// General per-IP cap for all API routes; route-specific limiters still apply.
+app.use("/api", apiRateLimiter);
 
 // API routes
 // @api/users

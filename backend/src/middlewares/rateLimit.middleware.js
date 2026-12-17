@@ -41,3 +41,13 @@ export const cartRateLimiter = createRateLimiter({
   limit: positiveIntFromEnv("CART_RATE_LIMIT_MAX", 120),
   message: "Too many cart requests. Please try again later.",
 });
+
+/**
+ * Broad per-IP cap for every API route not covered by a stricter limiter.
+ * Mounted after `/api/health` so liveness/readiness probes are never limited.
+ */
+export const apiRateLimiter = createRateLimiter({
+  windowMs: positiveIntFromEnv("API_RATE_LIMIT_WINDOW_MS", 60 * 1000),
+  limit: positiveIntFromEnv("API_RATE_LIMIT_MAX", 300),
+  message: "Too many API requests. Please try again later.",
+});
