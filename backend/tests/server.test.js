@@ -40,6 +40,28 @@ describe("startServer", () => {
     expect(listen).not.toHaveBeenCalled();
   });
 
+  it("rejects a malformed TRUST_PROXY value before connecting", async () => {
+    const previous = process.env.TRUST_PROXY;
+    process.env.TRUST_PROXY = "true";
+    const connect = vi.fn();
+    const listen = vi.fn();
+
+    try {
+      await expect(
+        startServer({ connect, serverApp: { listen }, port: 4321 })
+      ).rejects.toThrow("Invalid TRUST_PROXY value");
+    } finally {
+      if (previous === undefined) {
+        delete process.env.TRUST_PROXY;
+      } else {
+        process.env.TRUST_PROXY = previous;
+      }
+    }
+
+    expect(connect).not.toHaveBeenCalled();
+    expect(listen).not.toHaveBeenCalled();
+  });
+
   it("validates payment configuration before connecting", async () => {
     const connect = vi.fn();
     const listen = vi.fn();

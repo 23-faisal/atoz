@@ -4,7 +4,10 @@ process.env.API_RATE_LIMIT_MAX = "2";
 import request from "supertest";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { resolveTrustProxy } from "../src/config/trustProxy.js";
+import {
+  resolveTrustProxy,
+  validateTrustProxy,
+} from "../src/config/trustProxy.js";
 
 let app;
 
@@ -37,6 +40,37 @@ describe("resolveTrustProxy", () => {
       "192.168.1.10",
     ]);
     expect(resolveTrustProxy("::1, fe80::/10")).toEqual(["::1", "fe80::/10"]);
+  });
+});
+
+describe("validateTrustProxy", () => {
+  it("accepts unset, disabled, and valid settings", () => {
+    expect(validateTrustProxy(undefined)).toBe(false);
+    expect(validateTrustProxy("")).toBe(false);
+    expect(validateTrustProxy("false")).toBe(false);
+    expect(validateTrustProxy("0")).toBe(false);
+    expect(validateTrustProxy("1")).toBe(1);
+    expect(validateTrustProxy("loopback, 10.0.0.0/8")).toEqual([
+      "loopback",
+      "10.0.0.0/8",
+    ]);
+  });
+
+  it("throws for permissive or malformed settings", () => {
+    for (const value of [
+      "true",
+      "*",
+      "-1",
+      "not-an-ip",
+      "1.2.3.4/33",
+      "loopback, not-an-ip",
+    ]) {
+      expect(() => validateTrustProxy(value)).toThrow(
+        "Invalid TRUST_PROXY value"
+      );
+    }
+
+    expect(() => validateTrustProxy(1)).toThrow("Invalid TRUST_PROXY value");
   });
 });
 

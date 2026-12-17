@@ -65,3 +65,39 @@ export const resolveTrustProxy = (value) => {
 };
 
 export const trustProxySetting = () => resolveTrustProxy(process.env.TRUST_PROXY);
+
+/**
+ * Validate `TRUST_PROXY` for server startup.
+ *
+ * Unlike `resolveTrustProxy`, which fails safe to `false`, this throws on a
+ * non-empty value that is permissive or malformed so a misconfigured
+ * deployment stops before accepting requests.
+ *
+ * @param {string | undefined} value
+ * @returns {false | number | string[]}
+ */
+export const validateTrustProxy = (value) => {
+  if (value === undefined || value === null) {
+    return false;
+  }
+
+  if (typeof value !== "string") {
+    throw new Error(
+      "Invalid TRUST_PROXY value: use a positive hop count or trusted proxy names, IPs, or CIDR ranges"
+    );
+  }
+
+  const raw = value.trim();
+  if (!raw || raw.toLowerCase() === "false" || raw === "0") {
+    return false;
+  }
+
+  const resolved = resolveTrustProxy(raw);
+  if (resolved === false) {
+    throw new Error(
+      "Invalid TRUST_PROXY value: use a positive hop count or trusted proxy names, IPs, or CIDR ranges"
+    );
+  }
+
+  return resolved;
+};
