@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 499 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 501 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 441 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -42,7 +42,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 940 automated tests (499 backend + 441 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Tests / CI / docs / deployment config | `DONE` | 942 automated tests (501 backend + 441 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
 | Email / staging / alerting | `TODO` | Password reset/email verification, transactional email, provisioned staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1215,6 +1215,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** tests for URL building/validation, healthy check, HTTP/JSON/payload/network/timeout failures, and CLI exit/output behavior against a local HTTP server; full backend coverage/lint.
 - **Status:** `DONE` — added the smoke-check module and `npm run smoke` script with clear error messages and exit codes; documented usage in README and `docs/API.md`. Backend now at 480 tests (38 files); commit `b61f7ed`.
 
+### DEPLOY-07 — Bound graceful shutdown with a timeout
+- **Priority:** P2
+- **Module:** Backend deployment / lifecycle
+- **Objective:** Prevent a stuck request from hanging shutdown and skipping MongoDB disconnect.
+- **Likely files:** `backend/src/server.js`, `backend/tests/shutdown.test.js`, `README.md`.
+- **Dependencies:** DEPLOY-05.
+- **Acceptance criteria:** shutdown waits up to a configurable timeout (default 10s) for `server.close`; on timeout it calls `closeAllConnections`, still disconnects MongoDB, logs the timeout, and exits non-zero; normal shutdown clears the timer; repeated-signal and close/disconnect error paths still work; README documents the timeout.
+- **Testing:** fake-timer tests proving no force-close after a normal close and force-close/disconnect/exit `1` after the timeout, plus existing shutdown/server tests; full backend coverage/lint.
+- **Status:** `DONE` — added `DEFAULT_SHUTDOWN_TIMEOUT_MS = 10000`, a timeout-aware `closeServer`, and `timeoutMs` wiring through both handler factories; documented in README. Backend now at 501 tests (41 files).
+
 ### AUTH-11 — Revoke other devices' access tokens on password change
 - **Priority:** P2
 - **Module:** Authentication
@@ -1569,11 +1579,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DEPLOY-07 — Bound graceful shutdown with a timeout.**
+**DB-02 — Add targeted MongoDB indexes for common query patterns.**
 
-Why: on `SIGTERM`/`SIGINT`, shutdown closes idle keep-alive connections and then waits indefinitely for `server.close`. A stuck or long-running request can prevent the process from exiting until the orchestrator force-kills it, skipping the MongoDB disconnect.
+Why: several hot paths filter or sort on fields without matching indexes (for example product category/price/createdAt listings and user/product lookups). Review the schemas and controllers for frequent query shapes, add only justified indexes to the relevant Mongoose schemas, and verify they do not conflict with existing indexes.
 
-**Definition of done:** add a configurable shutdown timeout (default 10 seconds) to `createShutdownHandler`; if the server has not closed in time, force-close remaining connections (`closeAllConnections`) and continue to disconnect MongoDB; keep normal, repeated-signal, and error paths working; add tests with injected/fake timers for timeout force-close and success paths; document the timeout in README; backend tests and lint pass.
+**Definition of done:** inspect the main list/detail/admin queries, add indexes (declared on schemas or synced with `syncIndexes` guidance) for the highest-value patterns, and add model/schema tests asserting the expected indexes exist; note any operational considerations (index creation in production) in the docs; backend tests and lint pass.
 
 ---
 
@@ -1590,4 +1600,4 @@ Why: on `SIGTERM`/`SIGINT`, shutdown closes idle keep-alive connections and then
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-07 (bounded graceful shutdown).
+- **P2:** DB-02 (targeted MongoDB indexes).

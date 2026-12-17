@@ -66,7 +66,9 @@ MongoDB **before** it starts accepting requests; if the connection fails the
 process exits with a non-zero status. On `SIGTERM` or `SIGINT` it stops
 accepting connections, closes idle keep-alive connections, disconnects MongoDB,
 and exits zero; repeated signals during shutdown are ignored and shutdown
-errors are logged and exit non-zero.
+errors are logged and exit non-zero. Shutdown is bounded by a 10-second
+timeout: if the HTTP server has not closed by then, remaining connections are
+force-closed, MongoDB is still disconnected, and the process exits non-zero.
 
 ### Backend environment variables
 
