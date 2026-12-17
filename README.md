@@ -63,7 +63,10 @@ npm run dev
 
 The API listens on `http://localhost:3000` by default. The server connects to
 MongoDB **before** it starts accepting requests; if the connection fails the
-process exits with a non-zero status.
+process exits with a non-zero status. On `SIGTERM` or `SIGINT` it stops
+accepting connections, closes idle keep-alive connections, disconnects MongoDB,
+and exits zero; repeated signals during shutdown are ignored and shutdown
+errors are logged and exit non-zero.
 
 ### Backend environment variables
 

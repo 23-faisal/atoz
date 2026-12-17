@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 480 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 487 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -42,7 +42,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 917 automated tests (480 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Tests / CI / docs / deployment config | `DONE` | 924 automated tests (487 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
 | Email / staging / alerting | `TODO` | Password reset/email verification, transactional email, provisioned staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1215,6 +1215,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** tests for URL building/validation, healthy check, HTTP/JSON/payload/network/timeout failures, and CLI exit/output behavior against a local HTTP server; full backend coverage/lint.
 - **Status:** `DONE` — added the smoke-check module and `npm run smoke` script with clear error messages and exit codes; documented usage in README and `docs/API.md`. Backend now at 480 tests (38 files); commit `b61f7ed`.
 
+### DEPLOY-05 — Handle SIGTERM/SIGINT with graceful server and database shutdown
+- **Priority:** P2
+- **Module:** Backend deployment / lifecycle
+- **Objective:** Shut down the HTTP server and MongoDB connection cleanly on process signals.
+- **Likely files:** `backend/src/server.js`, `backend/src/index.js`, `backend/src/config/connectDB.js`, `backend/tests/shutdown.test.js`, `README.md`.
+- **Dependencies:** DB-01, DEPLOY-01.
+- **Acceptance criteria:** SIGTERM/SIGINT closes the HTTP server (including idle keep-alive connections), disconnects MongoDB, and exits zero; repeated signals during shutdown are ignored; shutdown errors are logged and exit non-zero while still attempting to close the database; README documents the behavior.
+- **Testing:** unit tests with injected server/disconnect/event-target/exit hooks for success, repeated signals, close/disconnect failures, signal registration/disposal, and `disconnectMongoDB`; full backend coverage/lint.
+- **Status:** `DONE` — added `disconnectMongoDB`, idempotent `createShutdownHandler`, and `registerShutdownHandlers`; `index.js` registers SIGTERM/SIGINT handlers after startup. Backend now at 487 tests (39 files); commit `60df43c`.
+
 ### DEPLOY-01 — Deployment configuration
 - **Priority:** P2
 - **Module:** Release
@@ -1509,11 +1519,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DEPLOY-05 — Handle SIGTERM/SIGINT with graceful server and database shutdown.**
+**SEC-11 — Pin the JWT signing algorithm to HS256.**
 
-Why: the process entry point starts the HTTP server and MongoDB connection but registers no signal handlers, so container/orchestrator stops terminate requests abruptly and never close the MongoDB connection cleanly. A small graceful-shutdown path keeps deploys and restarts tidy.
+Why: `jwt.sign` and `jwt.verify` currently rely on library defaults rather than explicitly pinning the algorithm. Pinning `HS256` on both signing and verification avoids algorithm-confusion/misconfiguration risk while remaining compatible with all existing tokens.
 
-**Definition of done:** wire SIGTERM/SIGINT handling so the HTTP server stops accepting connections, closes the database connection, and exits zero; handle repeated signals and shutdown errors safely; add unit tests with injected server/connector/signal hooks and document the behavior in README; existing startup tests and lint must pass.
+**Definition of done:** set `algorithm: "HS256"` when signing access tokens and restrict every `jwt.verify` call (required and optional auth) to `algorithms: ["HS256"]`; add tests proving a token signed with another HMAC algorithm is rejected and normal login/refresh/profile flows still pass; update `docs/API.md` auth notes; backend tests and lint pass.
 
 ---
 
@@ -1530,4 +1540,4 @@ Why: the process entry point starts the HTTP server and MongoDB connection but r
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-05 (graceful shutdown).
+- **P2:** SEC-11 (pin JWT algorithm).
