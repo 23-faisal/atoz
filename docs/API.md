@@ -86,7 +86,7 @@ Limits are keyed by client IP. When the API sits behind a reverse proxy or load
 balancer, set `TRUST_PROXY` to the number of trusted proxy hops (for example
 `1`) or to trusted proxy IPs/CIDR ranges so `X-Forwarded-For` is used safely;
 otherwise all clients share the proxy's IP. When unset, forwarded headers are
-ignored. Permissive values such as `true` or `*` are rejected.
+ignored. Invalid or permissive values such as `true` or `*` stop server startup with a clear error.
 
 ## Endpoint index
 

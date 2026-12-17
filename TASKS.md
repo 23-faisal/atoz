@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 469 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 472 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -42,7 +42,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 906 automated tests (469 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Tests / CI / docs / deployment config | `DONE` | 909 automated tests (472 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
 | Email / staging / alerting | `TODO` | Password reset/email verification, transactional email, provisioned staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1215,6 +1215,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** unit tests for `resolveTrustProxy`, Supertest coverage with one trusted hop proving clients get independent limits, a default-case test proving spoofed headers do not bypass the limit, plus full backend coverage/lint.
 - **Status:** `DONE` — added `resolveTrustProxy`/`trustProxySetting` and applied `app.set("trust proxy", ...)` in `app.js`; only an explicit positive hop count or validated proxy names/IP/CIDR list is accepted, permissive or malformed values fall back to `false`. Documented `TRUST_PROXY` in `.env.example`, README, and `docs/API.md`. Backend now at 469 tests (37 files); commit `2d4790d`.
 
+### DEPLOY-03 — Fail fast on a malformed `TRUST_PROXY` setting
+- **Priority:** P2
+- **Module:** Backend deployment / security
+- **Objective:** Stop startup on invalid or permissive proxy-trust configuration instead of silently disabling it.
+- **Likely files:** `backend/src/config/trustProxy.js`, `backend/src/server.js`, `backend/tests/trustProxy.test.js`, `backend/tests/server.test.js`, `backend/.env.example`, `README.md`, `docs/API.md`.
+- **Dependencies:** DEPLOY-02, DB-01.
+- **Acceptance criteria:** `validateTrustProxy` accepts unset, `false`, `0`, positive hop counts, and valid proxy names/IPs/CIDR ranges; permissive or malformed values throw a clear error; `startServer` runs validation before connecting or listening; docs note the startup failure.
+- **Testing:** unit tests for valid/disabled/invalid values, a startup test proving no DB connect or listen occurs for `TRUST_PROXY=true`, plus the full backend coverage/lint checks.
+- **Status:** `DONE` — added `validateTrustProxy`, wired it into `startServer` before payment validation and database connection, and documented the startup rejection. Backend now at 472 tests (37 files); commit `b34bb0a`.
+
 ### PROD-FIX-09 — Split the frontend bundle by route
 - **Priority:** P2
 - **Module:** Frontend performance
@@ -1479,11 +1489,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DEPLOY-03 — Fail fast on a malformed `TRUST_PROXY` setting.**
+**DOC-07 — Fix stale “planned” labels and status text in `README.md`.**
 
-Why: `resolveTrustProxy` deliberately falls back to `false` for permissive or malformed values, which is safe but silent. An operator who sets `TRUST_PROXY=true` or mistypes a proxy CIDR would start successfully while rate limits key on the proxy IP for every client, and the only clue would be unexpected 429s.
+Why: the README tech-stack section still lists SSLCommerz and Cloudinary as “planned”, and a few status lines lag behind the implemented app, even though both integrations, payment tests, upload endpoints, and deployment docs are complete.
 
-**Definition of done:** validate the raw `TRUST_PROXY` environment value during server startup (accepting unset, `false`, `0`, positive hop counts, and valid proxy names/IPs/CIDR ranges) and reject invalid values with a clear error before connecting or listening; document the startup behavior and add tests for valid, disabled, and invalid values plus the startup failure path; backend tests and lint pass.
+**Definition of done:** update the README tech-stack entries and any stale status wording to match the current implementation, keeping setup/deployment instructions accurate; documentation-only change verified against package manifests and source.
 
 ---
 
@@ -1500,4 +1510,4 @@ Why: `resolveTrustProxy` deliberately falls back to `false` for permissive or ma
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-03 (validate TRUST_PROXY at startup).
+- **P2:** DOC-07 (fix stale README labels).

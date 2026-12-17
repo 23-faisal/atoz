@@ -22,7 +22,7 @@ All core commerce flows are implemented and connected: registration and login wi
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
 | Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin user/product/order/coupon/audit-log management, against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (469 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, password changes, saved addresses, cache headers, cart, orders incl. customer cancellation, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, MongoDB). **Frontend:** Vitest + Testing Library (437 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
+| Automated tests | **Backend:** Vitest + Supertest (472 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, password changes, saved addresses, cache headers, cart, orders incl. customer cancellation, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, MongoDB). **Frontend:** Vitest + Testing Library (437 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; build/start commands, the env checklist, health probe, and smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
@@ -241,7 +241,8 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
 
 ### 6.6 Security posture
 - **Implemented:** Helmet, CORS allowlist, API-wide plus stricter auth/cart rate
-  limits, opt-in trusted-proxy client-IP handling behind reverse proxies, cookie
+  limits, opt-in trusted-proxy client-IP handling behind reverse proxies
+  (validated at startup), cookie
   + Bearer authentication, rotating hashed refresh sessions, ownership and role
   checks, server-authoritative pricing/stock, no-store headers, Zod validation,
   centralized safe error mapping (Zod, Mongoose, `CastError`, body-parser),
@@ -493,7 +494,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 88% | All screens built and responsive; admin tables/captions scoped; colour contrast manual and dark mode optional |
 | Frontend — data & state | 97% | Auth with silent renewal and password changes, product, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 92% | 906 automated tests (469 backend + 437 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| Testing / CI / docs | 92% | 909 automated tests (472 backend + 437 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
 | **Overall project** | **~92%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker

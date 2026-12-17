@@ -72,7 +72,7 @@ process exits with a non-zero status.
 | `MONGO_URI`   | Yes      | MongoDB connection string.                                         |
 | `JWT_SECRET`  | Yes      | Secret used to sign and verify JWTs.                               |
 | `SALT_ROUNDS` | Yes      | bcrypt salt rounds used when hashing passwords.                    |
-| `TRUST_PROXY` | No       | Set when behind a reverse proxy/load balancer so rate limits use the client IP (`1` for one hop, or trusted proxy IPs/CIDR ranges). Ignored by default. |
+| `TRUST_PROXY` | No       | Set when behind a reverse proxy/load balancer so rate limits use the client IP (`1` for one hop, or trusted proxy IPs/CIDR ranges). Ignored by default; invalid or permissive values stop startup. |
 | `REFRESH_TOKEN_TTL_DAYS` | No | Refresh-session lifetime in days. Defaults to `30`.       |
 | `SSLCZ_STORE_ID` | Yes   | SSLCommerz store id (sandbox by default).                          |
 | `SSLCZ_STORE_PASSWD` | Yes | SSLCommerz store password.                                     |
@@ -230,7 +230,7 @@ build time** (Vite inlines it).
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes | Image uploads return `503` until all three are set. |
 | `LOW_STOCK_THRESHOLD` | No | Defaults to `5`. |
 | `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. Admin mutations are also written as `level: "audit"` lines with the admin id and outcome, and persisted to the `auditlogs` collection. |
-| `TRUST_PROXY` | No | Leave unset when the API is directly exposed. Behind a reverse proxy set `1` (or trusted proxy IPs/CIDR ranges) so `X-Forwarded-For` is used for rate-limit client IPs without allowing arbitrary spoofing. |
+| `TRUST_PROXY` | No | Leave unset when the API is directly exposed. Behind a reverse proxy set `1` (or trusted proxy IPs/CIDR ranges) so `X-Forwarded-For` is used for rate-limit client IPs without allowing arbitrary spoofing. Invalid or permissive values stop startup. |
 
 The backend refuses to start when SSLCommerz configuration is incomplete.
 CORS only allows the exact origins listed in `CLIENT_URL`.
