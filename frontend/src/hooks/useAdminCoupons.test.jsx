@@ -3,11 +3,25 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/admin", () => ({
+  createAdminCoupon: vi.fn(),
+  getAdminCoupon: vi.fn(),
   getAdminCoupons: vi.fn(),
+  updateAdminCoupon: vi.fn(),
 }));
 
-import { getAdminCoupons } from "@/api/admin";
-import { useAdminCoupons } from "@/hooks/useAdminCoupons";
+import { act } from "@testing-library/react";
+import {
+  createAdminCoupon,
+  getAdminCoupon,
+  getAdminCoupons,
+  updateAdminCoupon,
+} from "@/api/admin";
+import {
+  useAdminCoupon,
+  useAdminCoupons,
+  useCreateCoupon,
+  useUpdateCoupon,
+} from "@/hooks/useAdminCoupons";
 
 const createWrapper = () => {
   const client = new QueryClient({
@@ -83,5 +97,64 @@ describe("useAdminCoupons", () => {
       pageSize: 10,
       totalPages: 0,
     });
+  });
+});
+
+describe("useAdminCoupon", () => {
+  it("loads one coupon by id", async () => {
+    getAdminCoupon.mockResolvedValue({
+      success: true,
+      coupon: { _id: "c1", code: "SAVE10" },
+    });
+
+    const { result } = renderHook(() => useAdminCoupon("c1"), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(getAdminCoupon).toHaveBeenCalledWith("c1");
+    expect(result.current.data).toEqual({ _id: "c1", code: "SAVE10" });
+  });
+
+  it("does not fetch without an id", () => {
+    const { result } = renderHook(() => useAdminCoupon(""), {
+      wrapper: createWrapper(),
+    });
+
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(getAdminCoupon).not.toHaveBeenCalled();
+  });
+});
+
+describe("admin coupon mutations", () => {
+  it("creates a coupon", async () => {
+    createAdminCoupon.mockResolvedValue({ success: true });
+    const coupon = { code: "SAVE10", discountType: "percentage", value: 10 };
+
+    const { result } = renderHook(() => useCreateCoupon(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync(coupon);
+    });
+
+    expect(createAdminCoupon).toHaveBeenCalledWith(coupon);
+  });
+
+  it("updates a coupon", async () => {
+    updateAdminCoupon.mockResolvedValue({ success: true });
+    const coupon = { code: "SAVE20", isActive: false };
+
+    const { result } = renderHook(() => useUpdateCoupon(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ couponId: "c1", coupon });
+    });
+
+    expect(updateAdminCoupon).toHaveBeenCalledWith("c1", coupon);
   });
 });

@@ -11,6 +11,7 @@ import getDashboardMetrics from "../controllers/admin/getDashboardMetrics.contro
 import uploadProductImage from "../controllers/admin/uploadProductImage.controller.js";
 import listAuditLogs from "../controllers/admin/listAuditLogs.controller.js";
 import listCoupons from "../controllers/admin/listCoupons.controller.js";
+import getCoupon from "../controllers/admin/getCoupon.controller.js";
 import createCoupon from "../controllers/admin/createCoupon.controller.js";
 import updateCoupon from "../controllers/admin/updateCoupon.controller.js";
 import deleteCoupon from "../controllers/admin/deleteCoupon.controller.js";
@@ -62,6 +63,11 @@ adminRouter.get("/audit-logs", authMiddleware, isAdmin, listAuditLogs);
 // @desc list coupons with search and active-state filtering (admin only)
 
 adminRouter.get("/coupons", authMiddleware, isAdmin, listCoupons);
+
+// @api/admin/coupons/:id
+// @desc get one coupon for editing (admin only)
+
+adminRouter.get("/coupons/:id", authMiddleware, isAdmin, getCoupon);
 
 // @api/admin/coupons
 // @desc create a coupon (admin only)

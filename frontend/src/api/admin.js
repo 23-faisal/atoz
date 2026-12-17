@@ -18,6 +18,15 @@ export const getAdminAuditLogs = (query = {}) =>
 export const getAdminCoupons = (query = {}) =>
   api.get("/admin/coupons", { query });
 
+export const getAdminCoupon = (couponId) =>
+  api.get(`/admin/coupons/${couponId}`);
+
+export const createAdminCoupon = (coupon) =>
+  api.post("/admin/coupons", coupon);
+
+export const updateAdminCoupon = (couponId, coupon) =>
+  api.patch(`/admin/coupons/${couponId}`, coupon);
+
 export const updateAdminUserRole = (userId, role) =>
   api.patch(`/admin/users/${userId}/role`, { role });
 

@@ -1,5 +1,15 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getAdminCoupons } from "@/api/admin.js";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  createAdminCoupon,
+  getAdminCoupon,
+  getAdminCoupons,
+  updateAdminCoupon,
+} from "@/api/admin.js";
 import { queryKeys } from "@/lib/queryClient.js";
 
 export const DEFAULT_ADMIN_COUPONS_PAGE_SIZE = 10;
@@ -32,3 +42,44 @@ export const useAdminCoupons = ({
     }),
     placeholderData: keepPreviousData,
   });
+
+/**
+ * Load one coupon for the edit form.
+ */
+export const useAdminCoupon = (couponId) =>
+  useQuery({
+    queryKey: queryKeys.admin.coupon(couponId),
+    queryFn: () => getAdminCoupon(couponId),
+    select: (payload) => payload?.coupon ?? null,
+    enabled: Boolean(couponId),
+  });
+
+/**
+ * Create a coupon and refresh every admin coupon query.
+ */
+export const useCreateCoupon = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (coupon) => createAdminCoupon(coupon),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.couponsRoot,
+      }),
+  });
+};
+
+/**
+ * Update a coupon and refresh every admin coupon query.
+ */
+export const useUpdateCoupon = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ couponId, coupon }) => updateAdminCoupon(couponId, coupon),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.couponsRoot,
+      }),
+  });
+};

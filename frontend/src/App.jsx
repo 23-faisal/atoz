@@ -36,6 +36,7 @@ const AdminAuditLogPage = lazy(() => import("./pages/AdminAuditLogPage"));
 const AdminCouponManagementPage = lazy(
   () => import("./pages/AdminCouponManagementPage")
 );
+const AdminCouponFormPage = lazy(() => import("./pages/AdminCouponFormPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function App() {
@@ -78,6 +79,11 @@ function App() {
               />
               <Route path="orders" element={<AdminOrderManagementPage />} />
               <Route path="coupons" element={<AdminCouponManagementPage />} />
+              <Route path="coupons/new" element={<AdminCouponFormPage />} />
+              <Route
+                path="coupons/:couponId/edit"
+                element={<AdminCouponFormPage />}
+              />
               <Route path="audit-logs" element={<AdminAuditLogPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>

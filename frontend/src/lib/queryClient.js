@@ -95,6 +95,7 @@ export const queryKeys = {
     auditLogs: (filters = {}) => ["admin", "audit-logs", filters],
     couponsRoot: ["admin", "coupons"],
     coupons: (filters = {}) => ["admin", "coupons", filters],
+    coupon: (couponId) => ["admin", "coupons", "detail", couponId],
   },
 };
 

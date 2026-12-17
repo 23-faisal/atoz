@@ -41,6 +41,11 @@ const listCoupons = (query = "", token = adminToken) => {
   return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
 };
 
+const getCoupon = (couponId, token = adminToken) => {
+  const agent = request(app).get(`/api/admin/coupons/${couponId}`);
+  return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
+};
+
 const createCoupon = (body, token = adminToken) => {
   const agent = request(app).post("/api/admin/coupons").send(body);
   return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
@@ -140,6 +145,7 @@ describe("admin coupon authorization", () => {
     const existing = await Coupon.findOne({ code: "SAVE10" });
     const responses = await Promise.all([
       listCoupons("", customerToken),
+      getCoupon(existing._id, customerToken),
       createCoupon(validCoupon(), customerToken),
       updateCoupon(existing._id, { isActive: false }, customerToken),
       deleteCoupon(existing._id, customerToken),
@@ -213,6 +219,35 @@ describe("GET /api/admin/coupons", () => {
     expect(badActive.body.success).toBe(false);
     expect(badPage.status).toBe(400);
     expect(badPage.body.success).toBe(false);
+  });
+});
+
+describe("GET /api/admin/coupons/:id", () => {
+  it("returns one coupon for editing", async () => {
+    const existing = await Coupon.findOne({ code: "SAVE20" });
+
+    const response = await getCoupon(existing._id);
+
+    expect(response.status).toBe(200);
+    expect(response.body.success).toBe(true);
+    expect(response.body.message).toBe("Coupon fetched successfully");
+    expect(response.body.coupon).toMatchObject({
+      _id: String(existing._id),
+      code: "SAVE20",
+      discountType: "percentage",
+      value: 20,
+      maxDiscount: 150,
+    });
+  });
+
+  it("returns 404 for missing or malformed coupon ids", async () => {
+    const missing = await getCoupon(new mongoose.Types.ObjectId());
+    const malformed = await getCoupon("not-an-id");
+
+    expect(missing.status).toBe(404);
+    expect(missing.body.message).toBe("Coupon not found");
+    expect(malformed.status).toBe(404);
+    expect(malformed.body.message).toBe("Coupon not found");
   });
 });
 

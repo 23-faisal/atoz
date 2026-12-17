@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { expectAccessible } from "@/test/axe";
 
@@ -36,6 +37,13 @@ const couponsState = (overrides = {}) => ({
   ...overrides,
 });
 
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <AdminCouponManagementPage />
+    </MemoryRouter>
+  );
+
 beforeEach(() => {
   vi.clearAllMocks();
   useAdminCoupons.mockReturnValue(couponsState());
@@ -45,7 +53,7 @@ describe("AdminCouponManagementPage", () => {
   it("shows a loader while coupons are loading", () => {
     useAdminCoupons.mockReturnValue(couponsState({ isPending: true }));
 
-    render(<AdminCouponManagementPage />);
+    renderPage();
 
     expect(screen.getByRole("status")).toHaveTextContent("Loading coupons…");
   });
@@ -60,7 +68,7 @@ describe("AdminCouponManagementPage", () => {
       })
     );
 
-    render(<AdminCouponManagementPage />);
+    renderPage();
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Could not load coupons"
@@ -70,7 +78,7 @@ describe("AdminCouponManagementPage", () => {
   });
 
   it("shows an empty state when there are no coupons", () => {
-    render(<AdminCouponManagementPage />);
+    renderPage();
 
     expect(screen.getByText("No coupons found.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
@@ -107,10 +115,13 @@ describe("AdminCouponManagementPage", () => {
       })
     );
 
-    render(<AdminCouponManagementPage />);
+    renderPage();
 
     expect(screen.getByRole("heading", { name: "Coupons" })).toBeInTheDocument();
     expect(screen.getByText("3 coupons")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Add Coupon" })
+    ).toHaveAttribute("href", "/admin/coupons/new");
     const table = within(screen.getByRole("table"));
     expect(table.getByText("SAVE10")).toBeInTheDocument();
     expect(table.getByText("10% off")).toBeInTheDocument();
@@ -126,6 +137,11 @@ describe("AdminCouponManagementPage", () => {
     expect(table.getByText("Unknown")).toBeInTheDocument();
     expect(table.getAllByText("Active")).toHaveLength(2);
     expect(table.getByText("Inactive")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Edit" })).toHaveLength(3);
+    expect(screen.getAllByRole("link", { name: "Edit" })[0]).toHaveAttribute(
+      "href",
+      "/admin/coupons/coupon-1/edit"
+    );
 
     await expectAccessible();
   });
@@ -143,7 +159,7 @@ describe("AdminCouponManagementPage", () => {
       })
     );
 
-    render(<AdminCouponManagementPage />);
+    renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() =>
@@ -182,7 +198,7 @@ describe("AdminCouponManagementPage", () => {
       })
     );
 
-    render(<AdminCouponManagementPage />);
+    renderPage();
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() =>
@@ -217,7 +233,7 @@ describe("AdminCouponManagementPage", () => {
       })
     );
 
-    render(<AdminCouponManagementPage />);
+    renderPage();
 
     expect(screen.getByText("Page 1 of 3")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();

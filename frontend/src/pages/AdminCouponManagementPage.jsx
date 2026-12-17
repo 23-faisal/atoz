@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import EmptyState from "@/components/Common/EmptyState";
@@ -54,10 +55,15 @@ const AdminCouponManagementPage = () => {
   return (
     <div className="mx-auto max-w-7xl p-2 md:p-6">
       <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <h1 className="text-2xl font-bold md:text-3xl">Coupons</h1>
-        <p className="text-sm text-slate-500">
-          {total} {total === 1 ? "coupon" : "coupons"}
-        </p>
+        <div>
+          <h1 className="text-2xl font-bold md:text-3xl">Coupons</h1>
+          <p className="text-sm text-slate-500">
+            {total} {total === 1 ? "coupon" : "coupons"}
+          </p>
+        </div>
+        <Link to="/admin/coupons/new">
+          <Button>Add Coupon</Button>
+        </Link>
       </div>
 
       <form
@@ -138,6 +144,9 @@ const AdminCouponManagementPage = () => {
                   <th scope="col" className="px-4 py-3">
                     Status
                   </th>
+                  <th scope="col" className="px-4 py-3">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -174,6 +183,11 @@ const AdminCouponManagementPage = () => {
                       >
                         {coupon.isActive ? "Active" : "Inactive"}
                       </span>
+                    </td>
+                    <td className="whitespace-nowrap p-4">
+                      <Link to={`/admin/coupons/${coupon._id}/edit`}>
+                        <Button variant="secondary">Edit</Button>
+                      </Link>
                     </td>
                   </tr>
                 ))}

@@ -1,16 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/api", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({
+  api: { get: vi.fn(), patch: vi.fn(), post: vi.fn() },
+}));
 
 import { api } from "@/lib/api";
 import {
+  createAdminCoupon,
   getAdminAuditLogs,
+  getAdminCoupon,
   getAdminCoupons,
+  updateAdminCoupon,
   uploadAdminImage,
 } from "@/api/admin";
 
 beforeEach(() => {
   api.get.mockReset();
+  api.patch.mockReset();
   api.post.mockReset();
 });
 
@@ -31,6 +37,32 @@ describe("getAdminCoupons", () => {
     expect(api.get).toHaveBeenCalledWith("/admin/coupons", {
       query: { page: 2, pageSize: 10, search: "SAVE", isActive: "true" },
     });
+  });
+});
+
+describe("getAdminCoupon", () => {
+  it("requests one coupon by id", () => {
+    getAdminCoupon("c1");
+
+    expect(api.get).toHaveBeenCalledWith("/admin/coupons/c1");
+  });
+});
+
+describe("admin coupon mutations", () => {
+  it("creates a coupon", () => {
+    const coupon = { code: "SAVE10", discountType: "percentage", value: 10 };
+
+    createAdminCoupon(coupon);
+
+    expect(api.post).toHaveBeenCalledWith("/admin/coupons", coupon);
+  });
+
+  it("updates a coupon", () => {
+    const coupon = { code: "SAVE20", isActive: false };
+
+    updateAdminCoupon("c1", coupon);
+
+    expect(api.patch).toHaveBeenCalledWith("/admin/coupons/c1", coupon);
   });
 });
 
