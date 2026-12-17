@@ -18,8 +18,9 @@ requires the `admin` role. Two transports are accepted:
    `secure` in production).
 2. An `Authorization: Bearer <jwt>` header, for API clients.
 
-Access tokens are HS256 JWTs and expire after 36 hours; tokens signed with
-another algorithm are rejected as invalid. Register/login also set a rotating
+Access tokens are HS256 JWTs containing the user id, name, email, role, and
+`tokenVersion`, and expire after 36 hours; tokens signed with another algorithm
+or an outdated `tokenVersion` are rejected as invalid. Register/login also set a rotating
 `refreshToken` cookie (also `httpOnly`, `sameSite: "strict"`, scoped to
 `/api/users`, 30 days by default). `POST /api/users/refresh` exchanges it for a
 fresh access token and rotates the refresh token; the old value is rejected
@@ -319,8 +320,10 @@ sessions are untouched. `200`:
 }
 ```
 
-The response is sent with `Cache-Control: no-store`. Existing access tokens
-remain valid until they expire; refresh is rejected for every revoked session.
+The response is sent with `Cache-Control: no-store`. Access tokens issued
+before the call are rejected immediately because the user's `tokenVersion` is
+incremented; refreshes are rejected for every revoked session. Signing in again
+issues tokens at the new version.
 
 ### Saved addresses
 

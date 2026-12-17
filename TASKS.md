@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 497 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 498 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 441 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -42,7 +42,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 938 automated tests (497 backend + 441 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Tests / CI / docs / deployment config | `DONE` | 939 automated tests (498 backend + 441 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
 | Email / staging / alerting | `TODO` | Password reset/email verification, transactional email, provisioned staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1215,6 +1215,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** tests for URL building/validation, healthy check, HTTP/JSON/payload/network/timeout failures, and CLI exit/output behavior against a local HTTP server; full backend coverage/lint.
 - **Status:** `DONE` — added the smoke-check module and `npm run smoke` script with clear error messages and exit codes; documented usage in README and `docs/API.md`. Backend now at 480 tests (38 files); commit `b61f7ed`.
 
+### AUTH-10 — Invalidate existing access tokens when all sessions are logged out
+- **Priority:** P2
+- **Module:** Authentication
+- **Objective:** Make `logout-all` revoke already-issued access tokens immediately, not just refresh sessions.
+- **Likely files:** `backend/src/models/user.model.js`, `backend/src/utils/authSession.js`, `backend/src/middlewares/auth.middleware.js`, `backend/src/middlewares/optionalAuth.middleware.js`, `backend/src/controllers/user.controller.js`, `backend/tests/logout-all.test.js`, `backend/tests/auth.test.js`, `docs/API.md`.
+- **Dependencies:** AUTH-09, SEC-11.
+- **Acceptance criteria:** users have a `tokenVersion` (default 0) embedded in access tokens; `logout-all` increments it; required and optional auth reject mismatched versions; legacy tokens without a version are treated as 0; other users and fresh logins are unaffected.
+- **Testing:** tests proving caller and other-device access tokens are rejected on profile and cart after `logout-all`, fresh login works at the new version, another user's access token stays valid, and a legacy token without `tokenVersion` is accepted; full backend coverage/lint.
+- **Status:** `DONE` — added `tokenVersion` to the user schema and JWT payload, version checking in both auth middlewares, and version increment on `logout-all`. Backend now at 498 tests (41 files); commit `4cf6a39`.
+
 ### AUTH-09 — Add a "log out of all sessions" endpoint and control
 - **Priority:** P2
 - **Module:** Authentication / profile
@@ -1549,11 +1559,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**AUTH-10 — Invalidate existing access tokens when all sessions are logged out.**
+**AUTH-11 — Revoke other devices' access tokens on password change.**
 
-Why: `logout-all` clears refresh sessions and cookies, but an access token already issued to another device stays valid until its 36-hour expiry. Bumping a per-user token version on logout-all and checking it in required/optional auth would make the revocation immediate without breaking existing tokens.
+Why: `POST /api/users/password` clears every other refresh session and says other devices are signed out, but access tokens already issued to those devices remain valid until expiry now that `tokenVersion` exists. Incrementing `tokenVersion` during the password change and signing the caller's replacement token after the increment would make the sign-out immediate.
 
-**Definition of done:** add a `tokenVersion` field (default 0) to the user model and include it in signed access tokens; increment it on `POST /api/users/logout-all`; reject tokens whose version no longer matches in both auth middlewares (treating old tokens without a version as 0); add tests proving the caller's and other devices' access tokens are rejected after logout-all while other users and normal auth flows still work; update `docs/API.md`, `TASKS.md`, `progress.md`; backend tests and lint pass.
+**Definition of done:** bump `tokenVersion` in `changePassword` before issuing the replacement access token/refresh session; add tests proving the caller's new token works while old caller and other-device access tokens are rejected; keep refresh-session rotation behavior intact; update `docs/API.md`, `TASKS.md`, `progress.md`; backend tests and lint pass.
 
 ---
 
@@ -1570,4 +1580,4 @@ Why: `logout-all` clears refresh sessions and cookies, but an access token alrea
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** AUTH-10 (revoke access tokens on logout-all).
+- **P2:** AUTH-11 (revoke access tokens on password change).
