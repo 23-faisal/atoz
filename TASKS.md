@@ -3,7 +3,7 @@
 > **Repository:** `23-faisal/atoz` · branch `main`
 > **Last refreshed:** 2026-12-17
 > **Source of truth:** verified against `backend/src`, `frontend/src`, and both test suites.
-> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, and deployment configuration are done; staging provisioning, the email verification/password-reset/order-notification flows, log aggregation/alerting, and manual colour-contrast review remain.
+> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, and deployment configuration are done; email verification/resend is complete; the password-reset/order-notification flows, frontend auth-email screens, staging provisioning, log aggregation/alerting, and manual colour-contrast review remain.
 
 ## Status legend
 
@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 526 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 538 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 444 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -42,8 +42,8 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 970 automated tests (526 backend + 444 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
-| Email / staging / alerting | `WIP` | Resend client, startup config, and verification/reset/order templates are done; verification/reset/order-notification flows, staging smoke test, and log aggregation/alerting remain |
+| Tests / CI / docs / deployment config | `DONE` | 982 automated tests (538 backend + 444 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Email / staging / alerting | `WIP` | Resend client/config/templates and the email verification/resend flow are done; password-reset and order-notification flows, frontend auth-email screens, staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
 
@@ -1619,6 +1619,7 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Dependencies:** NOTIFY-01.
 - **Acceptance criteria:** users gain `emailVerified` (default `false`) and a hashed single-use verification token with expiry (24h); registration sends a Resend verification email best-effort without failing the response; `POST /api/users/verify-email` marks the matching unexpired token as verified and clears it; an authenticated `POST /api/users/resend-verification` invalidates the previous token, saves a new one, and resends; both endpoints are rate-limited and reveal no account-existence details; tokens are never stored or logged in plain text.
 - **Testing:** Supertest with mocked email delivery for registration send, verify success/expired/reused/invalid token, resend invalidation and new token, unauthenticated resend rejection, and email-service failure tolerance; full backend coverage/lint.
+- **Status:** `DONE` — added `emailVerified`, select-hidden hashed verification token hash/expiry with a sparse index, a 24-hour single-use token service, best-effort Resend delivery on registration, `POST /api/users/verify-email`, authenticated `POST /api/users/resend-verification`, both behind the auth rate limiter, and generic non-enumerating responses. 12 new tests cover registration delivery/failure tolerance, verify success/expired/reused/invalid/missing token, resend invalidation/verified no-op/failure, and rate limiting; backend now at 538 tests (46 files). Commit `7463d5b`.
 
 ### AUTH-13 — Password reset request, confirm, and resend
 - **Priority:** P2
@@ -1651,11 +1652,11 @@ These tasks complete the Resend integration started by NOTIFY-01.
 
 # Recommended first task
 
-**AUTH-12 — Email verification with resend endpoint.**
+**AUTH-13 — Password reset request, confirm, and resend.**
 
-Why: Resend delivery and the verification template are in place, but registration does not yet issue a verification token or send the email, and there is no way to verify or resend it.
+Why: Resend delivery and the password-reset template are in place, and email verification is wired, but customers still cannot request a reset link or set a new password from an emailed token.
 
-**Definition of done:** add `emailVerified` and a hashed single-use verification token/expiry to the user model; send the verification email via Resend on registration without failing registration when delivery fails; add `POST /api/users/verify-email` and authenticated `POST /api/users/resend-verification`; invalidate old tokens on resend; keep tokens hashed and rate-limit both endpoints; add integration tests with mocked delivery; update `docs/API.md`, `README.md`, `TASKS.md`, and `progress.md`; backend tests and lint pass.
+**Definition of done:** add `POST /api/users/forgot-password` (generic `200` for known and unknown emails, hashed single-use 30-minute token replacing any previous token, best-effort Resend email) and `POST /api/users/reset-password` (validates token and new password, updates the hash, consumes the token, clears refresh sessions, increments `tokenVersion`); rate-limit both routes and log no tokens; add mocked-delivery integration tests for non-enumeration, resend replacement, expired/reused/invalid tokens, validation, and session revocation; update `docs/API.md`, `README.md`, `TASKS.md`, and `progress.md`; backend tests and lint pass.
 
 ---
 
@@ -1672,4 +1673,4 @@ Why: Resend delivery and the verification template are in place, but registratio
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** AUTH-12 (email verification + resend), followed by AUTH-13 (password reset), NOTIFY-02 (order notifications), AUTH-14 (frontend auth email screens), and DEPLOY-08 (safe index-creation script).
+- **P2:** AUTH-13 (password reset request/confirm/resend), followed by NOTIFY-02 (order notifications), AUTH-14 (frontend auth email screens + verification UI), and DEPLOY-08 (safe index-creation script).

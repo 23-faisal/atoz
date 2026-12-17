@@ -25,7 +25,9 @@ or an outdated `tokenVersion` are rejected as invalid. Register/login also set a
 `/api/users`, 30 days by default). `POST /api/users/refresh` exchanges it for a
 fresh access token and rotates the refresh token; the old value is rejected
 immediately. Logout revokes the presented refresh session; `logout-all` revokes
-every refresh session for the signed-in user.
+every refresh session for the signed-in user. Registration emails a 24-hour
+single-use email-verification link and exposes `emailVerified` on the public
+user; only the token hash is stored on the user document.
 
 Missing credentials are `401`; insufficient role is `403`. Auth and private
 data responses are sent with `Cache-Control: no-store` and `Pragma: no-cache`.
@@ -78,7 +80,7 @@ Errors:
 | Scope | Default | Overrides |
 | ----- | ------- | --------- |
 | All `/api/*` except `GET /api/health` | 300 requests / min / IP | `API_RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT_MAX` |
-| `POST /api/users/register`, `POST /api/users/login`, `POST /api/users/refresh` | 20 requests / 15 min / IP | `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` |
+| `POST /api/users/register`, `POST /api/users/login`, `POST /api/users/refresh`, `POST /api/users/verify-email`, `POST /api/users/resend-verification` | 20 requests / 15 min / IP | `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` |
 | `/api/cart/*` | 120 requests / min / IP | `CART_RATE_LIMIT_WINDOW_MS`, `CART_RATE_LIMIT_MAX` |
 
 Exceeding a limit returns `429` with the standard error envelope. The
@@ -98,6 +100,8 @@ ignored. Invalid or permissive values such as `true` or `*` stop server startup 
 | GET | `/` | Public |
 | GET | `/api/health` | Public |
 | POST | `/api/users/register` | Public |
+| POST | `/api/users/verify-email` | Public (token) |
+| POST | `/api/users/resend-verification` | Auth |
 | POST | `/api/users/login` | Public |
 | POST | `/api/users/refresh` | Public (refresh cookie) |
 | POST | `/api/users/password` | Auth |
@@ -216,7 +220,7 @@ Body:
 }
 ```
 
-`name` ≥ 3 characters, a valid email, `password` ≥ 6 characters. `409` when the
+`name` ≥ 3 characters, a valid email, `password` ≥ 6 characters. `400` when the
 email is taken.
 
 `201` response:
@@ -225,12 +229,45 @@ email is taken.
 {
   "success": true,
   "message": "User registered successfully",
-  "user": { "_id": "...", "name": "Ayesha Rahman", "email": "ayesha@example.com", "role": "customer" },
+  "user": { "_id": "...", "name": "Ayesha Rahman", "email": "ayesha@example.com", "role": "customer", "emailVerified": false },
   "token": "<jwt>"
 }
 ```
 
-Also sets the `token` and `refreshToken` cookies.
+Also sets the `token` and `refreshToken` cookies. Registration issues a 24-hour
+single-use verification token stored only as a SHA-256 hash and emails a link to
+`<first CLIENT_URL origin>/verify-email?token=<raw-token>` through Resend. Email
+delivery is best-effort: a provider failure is logged without the token and
+does not fail registration. The raw token is never returned in the API response.
+
+### POST `/api/users/verify-email`
+
+Public. Body `{ "token": "<raw verification token>" }`. Consumes an unexpired
+token, marks `emailVerified: true`, and clears the stored hash and expiry.
+`200`:
+
+```json
+{ "success": true, "message": "Email verified successfully" }
+```
+
+`400` with `"Invalid or expired verification token"` for unknown, expired, or
+already-used tokens (the same generic message for all three). A missing/empty
+token returns `400` `"Validation failed"` with a `token` detail.
+
+### POST `/api/users/resend-verification`
+
+Auth. Invalidates any previous verification token for the signed-in user, saves
+a fresh 24-hour token, and resends the verification email. Always responds with
+the same generic `200` for verified and unverified accounts; already-verified
+accounts receive no new token or email. Delivery failures are logged without
+the token and still return the same response.
+
+```json
+{
+  "success": true,
+  "message": "If your email needs verification, a verification email has been sent"
+}
+```
 
 ### POST `/api/users/login`
 
@@ -243,7 +280,7 @@ password (same message for both).
 {
   "success": true,
   "message": "User logged in successfully",
-  "user": { "_id": "...", "name": "...", "email": "...", "role": "customer" },
+  "user": { "_id": "...", "name": "...", "email": "...", "role": "customer", "emailVerified": false },
   "token": "<jwt>"
 }
 ```
@@ -260,7 +297,7 @@ returns a fresh access token. `200`:
 {
   "success": true,
   "message": "Session refreshed successfully",
-  "user": { "_id": "...", "name": "...", "email": "...", "role": "customer" },
+  "user": { "_id": "...", "name": "...", "email": "...", "role": "customer", "emailVerified": false },
   "token": "<jwt>"
 }
 ```
@@ -278,7 +315,7 @@ Auth. `200`:
 {
   "success": true,
   "message": "User profile fetched successfully",
-  "user": { "_id": "...", "name": "...", "email": "...", "role": "customer" }
+  "user": { "_id": "...", "name": "...", "email": "...", "role": "customer", "emailVerified": false }
 }
 ```
 

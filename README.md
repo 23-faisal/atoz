@@ -162,6 +162,8 @@ The browser client aborts a request after `VITE_API_TIMEOUT_MS` (default 15 s).
 | ------ | ------------------------------ | ------ | ------------------------------ |
 | GET    | `/`                            | Public | Health message                 |
 | POST   | `/api/users/register`          | Public | Register a user                |
+| POST   | `/api/users/verify-email`      | Public | Verify an email with a token   |
+| POST   | `/api/users/resend-verification` | Auth | Resend the verification email  |
 | POST   | `/api/users/login`             | Public | Log in and receive JWT cookies |
 | POST   | `/api/users/refresh`           | Public | Rotate the session and get a JWT|
 | POST   | `/api/users/password`          | Auth   | Change the password            |
@@ -311,15 +313,14 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 Core commerce flows are implemented and API-driven: cookie/Bearer auth with
 rotating refresh sessions, catalogue search/filter/sort/pagination, cart and
 guest merge, coupons, checkout, SSLCommerz payments and order lifecycle,
-reviews, wishlist, Cloudinary uploads, and the admin dashboard/management
-screens with audit logs.
+reviews, wishlist, Cloudinary uploads, Resend email verification and resend,
+and the admin dashboard/management screens with audit logs.
 
 ## Known limitations
 
-- Resend transactional email delivery (configuration, client, and templates for
-  verification, password reset, order confirmation, and order status) is in
-  place, but the verification/password-reset/order-notification endpoints and
-  frontend screens are not wired yet.
+- Resend transactional email delivery and the email verification/resend
+  endpoints are implemented, but password-reset and order-notification endpoints
+  and all frontend auth-email screens are not wired yet.
 - Deployment is documented and the health probe exists, but no staging or
   production environment has been provisioned or smoke-tested yet.
 - Request and error logs are single-line JSON with a per-request `x-request-id`;
