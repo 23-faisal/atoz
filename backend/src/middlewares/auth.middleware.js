@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import "dotenv/config";
 import User from "../models/user.model.js";
 import { getAuthToken } from "../utils/authToken.js";
+import { JWT_ALGORITHM } from "../utils/authSession.js";
 
 const authMiddleware = async (req, res, next) => {
   try {
@@ -14,7 +15,9 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: [JWT_ALGORITHM],
+    });
     const user = await User.findById(decoded._id);
 
     if (!user) {

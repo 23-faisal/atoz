@@ -134,6 +134,34 @@ describe("GET /api/users/profile authentication", () => {
     expect(response.status).toBe(401);
     expect(response.body.message).toBe("Invalid or expired token");
   });
+
+  it("signs access tokens with HS256", () => {
+    expect(jwt.decode(bearerToken, { complete: true }).header.alg).toBe(
+      "HS256"
+    );
+  });
+
+  it("rejects a token signed with a different HMAC algorithm", async () => {
+    const user = await User.findOne({ email: "cookie@example.com" });
+    const hs384Token = jwt.sign(
+      { _id: user._id, name: user.name, email: user.email, role: user.role },
+      process.env.JWT_SECRET,
+      { algorithm: "HS384", expiresIn: "1h" }
+    );
+
+    const profileResponse = await getProfile().set(
+      "Authorization",
+      `Bearer ${hs384Token}`
+    );
+    expect(profileResponse.status).toBe(401);
+    expect(profileResponse.body.message).toBe("Invalid or expired token");
+
+    const cartResponse = await request(app)
+      .get("/api/cart")
+      .set("Authorization", `Bearer ${hs384Token}`);
+    expect(cartResponse.status).toBe(401);
+    expect(cartResponse.body.message).toBe("Invalid or expired token");
+  });
 });
 
 describe("POST /api/users/logout", () => {

@@ -11,6 +11,7 @@ import jwt from "jsonwebtoken";
  */
 
 export const ACCESS_TOKEN_TTL = "36h";
+export const JWT_ALGORITHM = "HS256";
 export const REFRESH_COOKIE_NAME = "refreshToken";
 export const ACCESS_COOKIE_NAME = "token";
 export const REFRESH_COOKIE_PATH = "/api/users";
@@ -43,6 +44,7 @@ export const signAccessToken = (user) =>
     },
     process.env.JWT_SECRET,
     {
+      algorithm: JWT_ALGORITHM,
       expiresIn: ACCESS_TOKEN_TTL,
     }
   );
