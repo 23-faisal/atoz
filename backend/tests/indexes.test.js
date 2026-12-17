@@ -52,6 +52,11 @@ describe("schema indexes for hot query paths", () => {
       { "refreshTokens.tokenHash": 1 },
       { sparse: true }
     );
+    expectIndex(
+      User,
+      { emailVerificationTokenHash: 1 },
+      { sparse: true }
+    );
   });
 
   it("declares cart owner lookup indexes", () => {

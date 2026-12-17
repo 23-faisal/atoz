@@ -6,6 +6,8 @@ import registerUser, {
   logoutAllSessions,
   logoutUser,
   refreshAccessToken,
+  resendVerificationEmail,
+  verifyEmail,
 } from "../controllers/user.controller.js";
 import getAddresses from "../controllers/addresses/getAddresses.controller.js";
 import createAddress from "../controllers/addresses/createAddress.controller.js";
@@ -23,6 +25,19 @@ export default userRouter;
 // register user
 
 userRouter.post("/register", authRateLimiter, registerUser);
+
+// verify the email address from an emailed token
+
+userRouter.post("/verify-email", authRateLimiter, verifyEmail);
+
+// resend the verification email (signed-in users only)
+
+userRouter.post(
+  "/resend-verification",
+  authRateLimiter,
+  authMiddleware,
+  resendVerificationEmail
+);
 
 // login user
 

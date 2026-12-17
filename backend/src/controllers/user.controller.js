@@ -6,8 +6,14 @@ import {
   changePasswordSchema,
   loginSchema,
   registerSchema,
+  verifyEmailSchema,
 } from "../validator/userSchema.validator.js";
 import { mergeGuestCart } from "../services/cart.service.js";
+import {
+  issueEmailVerificationToken,
+  sendEmailVerification,
+  verifyEmailAddress,
+} from "../services/emailVerification.service.js";
 import {
   clearAuthCookies,
   createRefreshSession,
@@ -24,7 +30,13 @@ const publicUser = (user) => ({
   name: user.name,
   email: user.email,
   role: user.role,
+  emailVerified: Boolean(user.emailVerified),
 });
+
+const INVALID_VERIFICATION_TOKEN_MESSAGE =
+  "Invalid or expired verification token";
+const RESEND_VERIFICATION_MESSAGE =
+  "If your email needs verification, a verification email has been sent";
 
 // @desc    Register user
 // @route   POST /api/users/register
@@ -53,8 +65,13 @@ const registerUser = async (req, res, next) => {
       password: hashedPassword,
     });
 
+    const verificationToken = issueEmailVerificationToken(newUser);
     const session = createRefreshSession(newUser);
     await newUser.save();
+
+    // Delivery is best-effort: a provider outage must not lose the account or
+    // block sign-in. The user can request a fresh link later.
+    await sendEmailVerification(newUser, verificationToken);
 
     const token = signAccessToken(newUser);
     setAuthCookies(res, {
@@ -68,6 +85,63 @@ const registerUser = async (req, res, next) => {
       message: "User registered successfully",
       user: publicUser(newUser),
       token,
+    });
+  } catch (error) {
+    next(normalizeError(error));
+  }
+};
+
+// @desc    Verify the email address from an emailed token
+// @route   POST /api/users/verify-email
+// @access  Public (token possession)
+
+const verifyEmail = async (req, res, next) => {
+  try {
+    const { token } = verifyEmailSchema.parse(req.body);
+    const user = await verifyEmailAddress(token);
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: INVALID_VERIFICATION_TOKEN_MESSAGE,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Email verified successfully",
+    });
+  } catch (error) {
+    next(normalizeError(error));
+  }
+};
+
+// @desc    Issue a fresh verification email for the signed-in user
+// @route   POST /api/users/resend-verification
+// @access  Private
+
+const resendVerificationEmail = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // Use the same response for verified and unverified accounts so the
+    // endpoint cannot be used to probe account state.
+    if (!user.emailVerified) {
+      const verificationToken = issueEmailVerificationToken(user);
+      await user.save();
+      await sendEmailVerification(user, verificationToken);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: RESEND_VERIFICATION_MESSAGE,
     });
   } catch (error) {
     next(normalizeError(error));
@@ -333,4 +407,6 @@ export {
   logoutAllSessions,
   logoutUser,
   refreshAccessToken,
+  resendVerificationEmail,
+  verifyEmail,
 };

@@ -51,6 +51,19 @@ export const loginSchema = z.object({
     .min(1, "Password is required"),
 });
 
+export const verifyEmailSchema = z.object({
+  token: z
+    .string({
+      error: (issue) =>
+        issue.input === undefined
+          ? "Verification token is required"
+          : "Verification token must be a string",
+    })
+    .trim()
+    .min(1, "Verification token is required")
+    .max(256, "Invalid or expired verification token"),
+});
+
 export const changePasswordSchema = z
   .object({
     currentPassword: z
