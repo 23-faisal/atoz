@@ -131,6 +131,10 @@ Exceeding a limit returns `429` with the standard error envelope.
 | GET | `/api/admin/products/:id` | Admin |
 | GET | `/api/admin/metrics` | Admin |
 | GET | `/api/admin/audit-logs` | Admin |
+| GET | `/api/admin/coupons` | Admin |
+| POST | `/api/admin/coupons` | Admin |
+| PATCH | `/api/admin/coupons/:id` | Admin |
+| DELETE | `/api/admin/coupons/:id` | Admin |
 | POST | `/api/admin/uploads/image` | Admin |
 
 ---
@@ -954,6 +958,41 @@ and `email` only.
       "createdAt": "..."
     }
   ]
+}
+```
+
+### Admin coupons
+
+Admin only.
+
+- `GET /api/admin/coupons` — paginated, newest-first list. Query: `page`,
+  `pageSize` (max 100), `limit`, `search` (literal match on code), and
+  `isActive` (`true`/`false`). Returns `coupons` with the shared pagination
+  metadata (`total`, `page`, `pageSize`, `totalPages`).
+- `POST /api/admin/coupons` — creates a coupon. `code` is trimmed and
+  uppercased; `discountType` is `percentage` or `fixed`; `value` is at least
+  `0.01` and at most `100` for percentage coupons; optional `minOrderValue`,
+  `maxDiscount`, `expiresAt` (ISO date or `null`), and `isActive`. Returns
+  `201` with the `coupon`; duplicate codes (case-insensitive) return `409`.
+- `PATCH /api/admin/coupons/:id` — updates any subset of the same fields. The
+  merged coupon is re-validated, so changing only `discountType` cannot bypass
+  the percentage cap. Returns `404` for unknown or malformed ids and `409` for
+  duplicate codes.
+- `DELETE /api/admin/coupons/:id` — deletes a coupon and returns its `_id`;
+  `404` for unknown or malformed ids. Existing orders keep their stored coupon
+  code and discount totals.
+
+Coupon payload example:
+
+```json
+{
+  "code": "SAVE10",
+  "discountType": "percentage",
+  "value": 10,
+  "minOrderValue": 1000,
+  "maxDiscount": 500,
+  "expiresAt": "2027-01-01T00:00:00.000Z",
+  "isActive": true
 }
 ```
 

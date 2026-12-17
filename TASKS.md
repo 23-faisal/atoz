@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 427 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 450 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 404 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -964,6 +964,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component tests.
 - **Status:** `DONE` — checkout now has a coupon form that previews a code through the backend, shows the server-computed subtotal/discount/total, and lets the customer remove it; validation errors appear inline without blocking checkout, and the applied code is sent with the order (the backend re-validates it and owns the discount). 8 new tests (4 form + 2 hook + 2 checkout); 285 frontend tests; commit `8e8df37`.
 
+### COUP-03 — Add admin coupon management API
+- **Priority:** P2
+- **Module:** Backend coupons
+- **Objective:** Let administrators list, create, update, and remove coupons through authenticated admin endpoints.
+- **Likely files:** `backend/src/routes/admin.route.js`, `backend/src/controllers/admin/{list,create,update,delete}Coupon.controller.js`, `backend/src/validator/{adminCouponsQuery,coupon}.validator.js`, `backend/tests/admin.coupons.test.js`.
+- **Dependencies:** COUP-01, SEC-05.
+- **Acceptance criteria:** admin-only `GET/POST /api/admin/coupons` and `PATCH/DELETE /api/admin/coupons/:id`; list supports pagination, literal code search, and active-state filtering; creates/updates normalize codes uppercase, enforce `percentage|fixed`, value ≥ 0.01, percentage ≤ 100, non-negative minimum/cap, and valid expiry; updates re-validate the merged coupon; duplicate codes return 409 and missing/malformed ids return 404; customer validation is unchanged.
+- **Testing:** Supertest coverage for auth/forbidden, pagination and defaults, search escaping, active filters, invalid filters, create normalization/defaults and validation cases, duplicate conflicts, subset updates and merged validation, delete, and 404s.
+- **Status:** `DONE` — added admin-only coupon routes using `sendSuccess`/`paginationMeta`, a query validator (page/pageSize/limit/search/isActive), and a shared coupon schema with uppercase code normalization, total-field checks, and a merged full re-validation on PATCH so type-only changes cannot bypass the percentage cap. Duplicate codes flow through the existing 11000 handler to 409 and invalid ids to 404. 23 new Supertest cases in `admin.coupons.test.js` cover all rules; backend now at 450 tests; commit `c45dc90`.
+
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
 - **Module:** Media
@@ -1352,11 +1362,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**COUP-03 — Add admin coupon management API.**
+**COUP-04 — Add admin coupon list page.**
 
-Why: coupons can be validated and applied at checkout, but there is no authenticated admin API to list, create, update, or deactivate them, so coupons can only be seeded directly into MongoDB.
+Why: coupons can now be managed through the admin API, but administrators still have no screen to see which codes exist, how they are configured, or whether they are active.
 
-**Definition of done:** admin-only `/api/admin/coupons` endpoints list coupons with pagination and optional search/active filters, validate input (uppercase unique code, `percentage`/`fixed` type, 0.01 minimum, 100% cap, min/max/expiry rules), create, update, and delete or deactivate coupons, return 409 for duplicate codes and 404 for missing ids, and leave customer validation unchanged; Supertest coverage includes non-admin rejection, validation failures, duplicates, filters, and each mutation.
+**Definition of done:** add `getAdminCoupons` and a `useAdminCoupons` TanStack Query hook calling `/admin/coupons` with `page`/`pageSize`/`search`/`isActive`; add a lazy `/admin/coupons` route and sidebar link; render a paginated table with code, type/value, minimum order, maximum discount, expiry, and active state plus search/active filters; cover loader/error/empty/rows/pagination/axe and sidebar tests.
 
 ---
 
@@ -1373,4 +1383,4 @@ Why: coupons can be validated and applied at checkout, but there is no authentic
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** COUP-03 (admin coupon management API).
+- **P2:** COUP-04 (admin coupon list page).
