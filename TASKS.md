@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 461 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 462 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1034,6 +1034,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** Supertest cases for malformed ids on both routes plus the existing product/admin suites.
 - **Status:** `DONE` — guarded both controllers with `mongoose.isValidObjectId` before any Mongoose query, returning the existing `404 Product not found` payload for malformed ids on edit and delete. Two new tests cover malformed ids on both routes; backend now at 461 tests; commit `0665182`.
 
+### ERR-02 — Map Mongoose CastError as a client error in `normalizeError`
+- **Priority:** P2
+- **Module:** Backend error handling
+- **Objective:** Prevent uncaught Mongoose cast failures from surfacing as generic `500` responses.
+- **Likely files:** `backend/src/utils/errorHandler.js`, `backend/tests/errorHandler.test.js`.
+- **Dependencies:** PROD-FIX-16.
+- **Acceptance criteria:** `normalizeError` maps `CastError` to `400` with a generic message and no raw value/path details; existing validation, duplicate-key, client-status, and `500` fallback mappings remain unchanged.
+- **Testing:** Unit test with a real `mongoose.Error.CastError` plus the existing `errorHandler` suite.
+- **Status:** `DONE` — added a `CastError` branch returning `400 Invalid request value` without echoing the rejected input or internal path. One new unit test covers a real Mongoose cast error; backend now at 462 tests; commit `31a2eb4`.
+
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
 - **Module:** Media
@@ -1422,11 +1432,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ERR-01 — Map Mongoose CastError as a client error in `normalizeError`.**
+**A11Y-05 — Add captions and header scopes to older admin tables.**
 
-Why: controllers now guard the known product and coupon id paths, but any future or overlooked `findById`-style query with a malformed id will still throw a `CastError` that `normalizeError` treats as an unexpected `500`. Handling `CastError` centrally gives a safe default without leaking internals or relying on every controller remembering its own guard.
+Why: the newer Coupons, Audit Log, and refresh/responsive tables use screen-reader captions and `<th scope="col">`, but the admin dashboard, orders, products, and users tables still have bare `<th>` cells, making column navigation less reliable for screen-reader users.
 
-**Definition of done:** `normalizeError` maps `CastError` to a `400` (with no internal details) while preserving existing status codes and the `500` generic fallback; `errorHandler.test.js` covers a concrete Mongoose cast failure and confirms unknown errors still return `500 Internal Server Error`; backend tests and lint pass.
+**Definition of done:** add an `sr-only` caption and `scope="col"` to every header cell on the Dashboard recent-orders table and the admin Orders, Products, and Users tables; extend the existing page tests to assert the caption/header semantics while keeping the axe scans passing; frontend tests, lint, and build must pass.
 
 ---
 
@@ -1443,4 +1453,4 @@ Why: controllers now guard the known product and coupon id paths, but any future
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** ERR-01 (normalize CastError).
+- **P2:** A11Y-05 (admin table semantics).
