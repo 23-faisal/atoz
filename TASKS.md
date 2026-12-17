@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 462 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 465 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1054,6 +1054,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** extend the four existing page tests to assert the caption-accessible table names and header scopes; run frontend tests, lint, and production build.
 - **Status:** `DONE` — added `sr-only` captions and `scope="col"` to all headers on the Dashboard recent-orders table and the admin Orders, Products, and Users tables, and extended each page test to assert the table name and headers. Frontend remains at 437 tests; commit `04c9010`.
 
+### ERR-03 — Respect middleware HTTP statuses for malformed and oversized request bodies
+- **Priority:** P2
+- **Module:** Backend error handling
+- **Objective:** Return safe client errors from body-parser failures instead of leaking parser messages or misusing status fields.
+- **Likely files:** `backend/src/middlewares/error.middleware.js`, `backend/tests/monitoring.test.js`, `docs/API.md`.
+- **Dependencies:** ERR-01, ERR-02, MON-01.
+- **Acceptance criteria:** malformed JSON returns a `400` envelope with a generic message, oversized bodies return a `413` envelope with a generic message, neither is logged as a server error or includes a stack, and middleware errors exposing `.status` are honoured while existing behavior is preserved.
+- **Testing:** Supertest cases for malformed JSON, oversized bodies, and `.status`-only middleware errors, plus the existing monitoring suite.
+- **Status:** `DONE` — mapped `entity.parse.failed` to `400 Malformed JSON body` and `entity.too.large` to `413 Request body too large` with no stack/details and no server-error logging, and taught the fallback status check to read `err.status` as well as `err.statusCode`. Three new tests cover malformed JSON through the real app, oversized bodies, and `.status`-only middleware errors; backend now at 465 tests; commit `ddd1b4d`.
+
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
 - **Module:** Media
@@ -1442,11 +1452,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ERR-03 — Respect middleware HTTP statuses for malformed and oversized request bodies.**
+**DOC-05 — Refresh stale status sections in `progress.md`.**
 
-Why: `errorMiddleware` only reads `err.statusCode`, but Express body-parser errors (malformed JSON, payload too large) carry `err.status`, so a bad client request currently returns a logged `500` and may expose the parser message instead of a clean `400`/`413` envelope.
+Why: the top-level summary, tech-stack section, architecture diagram, and "Immediate Next Actions" still describe the original mock-data audit (no fetch layer, no React Query, Zustand unused, cart/orders/payments missing), which directly contradicts the current implemented application and makes the status document misleading.
 
-**Definition of done:** map body-parser `entity.parse.failed` to `400` with a generic message and `entity.too.large` to `413` in the error pipeline (without logging them as server errors or leaking stack/internal details in production); Supertest cases cover malformed JSON and oversized bodies, and existing error/logging tests still pass.
+**Definition of done:** rewrite the executive summary, verified tech stack, architecture flow, completion percentages, and next-actions list in `progress.md` to match the current API-driven app and test counts while preserving clearly labelled historical audit sections; no code changes.
 
 ---
 
@@ -1463,4 +1473,4 @@ Why: `errorMiddleware` only reads `err.statusCode`, but Express body-parser erro
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** ERR-03 (body-parser error statuses).
+- **P2:** DOC-05 (refresh stale progress summary).

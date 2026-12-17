@@ -65,6 +65,7 @@ Errors:
 | `403` | Authenticated but not allowed (admin routes, CORS origin) |
 | `404` | Resource not found or not visible to the caller |
 | `409` | Unique constraint conflict (e.g. email, SKU) |
+| `413` | Request body too large |
 | `429` | Rate limit exceeded |
 | `500` | Unexpected server error (logged with the request id) |
 | `502` / `503` | Payment or image provider unavailable/not configured |
