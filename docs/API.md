@@ -132,6 +132,7 @@ Exceeding a limit returns `429` with the standard error envelope.
 | GET | `/api/admin/metrics` | Admin |
 | GET | `/api/admin/audit-logs` | Admin |
 | GET | `/api/admin/coupons` | Admin |
+| GET | `/api/admin/coupons/:id` | Admin |
 | POST | `/api/admin/coupons` | Admin |
 | PATCH | `/api/admin/coupons/:id` | Admin |
 | DELETE | `/api/admin/coupons/:id` | Admin |
@@ -969,6 +970,8 @@ Admin only.
   `pageSize` (max 100), `limit`, `search` (literal match on code), and
   `isActive` (`true`/`false`). Returns `coupons` with the shared pagination
   metadata (`total`, `page`, `pageSize`, `totalPages`).
+- `GET /api/admin/coupons/:id` — returns one `coupon` for editing; `404` for
+  unknown or malformed ids.
 - `POST /api/admin/coupons` — creates a coupon. `code` is trimmed and
   uppercased; `discountType` is `percentage` or `fixed`; `value` is at least
   `0.01` and at most `100` for percentage coupons; optional `minOrderValue`,

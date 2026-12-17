@@ -21,9 +21,9 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 450 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 452 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 415 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 430 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons form, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -984,6 +984,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** API helper and hook tests, page tests for loading/error/empty/rows/search/status filter/pagination/axe scan, and sidebar link/active-state tests.
 - **Status:** `DONE` — added `getAdminCoupons`, `useAdminCoupons` (normalized `coupons`/pagination metadata with `keepPreviousData`), admin coupon query keys, a lazy `/admin/coupons` route, and a "Coupons" sidebar link with `FaTags`. `AdminCouponManagementPage` renders a captioned table with `scope="col"` headers, formats percentage/fixed discounts, shows "Never"/"None"/"Unknown" for missing expiry/caps/invalid dates, and keeps Previous/Next pagination. Eleven new frontend tests cover the API call, hook filtering/fallback, page states, rows and axe scan, search and status reset-to-page-1, pagination, and sidebar link/active state; frontend now at 415 tests; commit `0bfdb93`.
 
+### COUP-05 — Add admin coupon create and edit form
+- **Priority:** P2
+- **Module:** Frontend admin / backend coupons
+- **Objective:** Let administrators create and edit coupons from the admin area without calling the API by hand.
+- **Likely files:** `backend/src/controllers/admin/getCoupon.controller.js`, `backend/src/routes/admin.route.js`, `frontend/src/api/admin.js`, `frontend/src/hooks/useAdminCoupons.js`, `frontend/src/lib/queryClient.js`, `frontend/src/pages/AdminCouponFormPage.jsx`, `frontend/src/pages/AdminCouponManagementPage.jsx`, `frontend/src/App.jsx`, their tests.
+- **Dependencies:** COUP-03, COUP-04.
+- **Acceptance criteria:** API helpers and TanStack Query mutations cover get/create/update; lazy `/admin/coupons/new` and `/admin/coupons/:couponId/edit` routes render a shared form prefilled on edit and reachable from the list; the form collects code, discount type, value, minimum order, maximum discount, expiry date, and active state; invalid percentage/min/max values are blocked client-side; API errors are surfaced; success navigates back to the list.
+- **Testing:** backend detail endpoint auth/404/response tests; API helper and hook tests for detail/create/update; form tests for loader/error/not-found, create payload, edit prefill/update payload, client validation, API errors, and axe scan.
+- **Status:** `DONE` — added admin `GET /api/admin/coupons/:id` for direct edit loading, `getAdminCoupon`/`createAdminCoupon`/`updateAdminCoupon`, `useAdminCoupon`/`useCreateCoupon`/`useUpdateCoupon` (mutations invalidate the coupon root), and a shared `AdminCouponFormPage` wired to lazy create/edit routes. The form uses React Hook Form + Zod to validate code, value, percentage cap, non-negative minimum/cap, and date, converts expiry to UTC end-of-day (or `null`), shows inline `role="alert"` API errors with a toast, and navigates back to `/admin/coupons`. The coupon list now has an Add Coupon button and per-row Edit links. Two backend tests plus fifteen frontend tests cover the new endpoint, helpers/hooks, form states, validation, API errors, and retained list behavior; backend now at 452 tests and frontend at 430 tests; commit `fe45ec3`.
+
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
 - **Module:** Media
@@ -1372,11 +1382,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**COUP-05 — Add admin coupon create and edit form.**
+**COUP-06 — Add admin coupon delete action.**
 
-Why: administrators can now view coupons, and the backend accepts create/update payloads, but there is still no screen to add or edit a coupon without calling the API by hand.
+Why: administrators can now list, create, and edit coupons, and the backend supports `DELETE /api/admin/coupons/:id`, but there is still no way to remove a coupon from the admin UI.
 
-**Definition of done:** add API helpers and TanStack Query mutations for creating and updating coupons; add lazy routes and a shared form page (create and edit) reachable from the coupons list; the form collects code, discount type, value, minimum order, maximum discount, expiry date, and active state, blocks invalid percentage/min/max values client-side while still surfacing API errors, and navigates back to the list on success; component/hook tests cover create, edit prefill, validation, API error, and axe scan.
+**Definition of done:** add a `deleteAdminCoupon` helper and `useDeleteCoupon` mutation invalidating the coupon root; add a Delete button per row with confirmation, accessible label, success/error toasts, and disabled state while pending; deleting the last row on a later page returns to the previous page; hook and page tests cover confirmation, dismissal, success, failure, page fallback, and axe accessibility.
 
 ---
 
@@ -1393,4 +1403,4 @@ Why: administrators can now view coupons, and the backend accepts create/update 
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** COUP-05 (admin coupon create/edit form).
+- **P2:** COUP-06 (admin coupon delete action).
