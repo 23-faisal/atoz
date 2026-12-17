@@ -34,6 +34,8 @@ const reviewSchema = new mongoose.Schema(
 // A customer may review a product only once. The compound index also serves
 // product-scoped listing queries because `product` is its prefix.
 reviewSchema.index({ product: 1, user: 1 }, { unique: true });
+// Product-scoped newest-first review listing.
+reviewSchema.index({ product: 1, createdAt: -1, _id: -1 });
 
 const Review = mongoose.model("Review", reviewSchema);
 

@@ -133,5 +133,13 @@ productSchema.virtual("isLowStock").get(function () {
 productSchema.set("toJSON", { virtuals: ["isLowStock"] });
 productSchema.set("toObject", { virtuals: ["isLowStock"] });
 
+// Storefront listing and sort paths, plus the admin newest-first list.
+productSchema.index({ isPublished: 1, _id: 1 });
+productSchema.index({ isPublished: 1, createdAt: -1 });
+productSchema.index({ isPublished: 1, price: 1 });
+productSchema.index({ isPublished: 1, rating: -1 });
+productSchema.index({ isPublished: 1, category: 1, gender: 1 });
+productSchema.index({ createdAt: -1 });
+
 const Product = mongoose.model("Product", productSchema);
 export default Product;

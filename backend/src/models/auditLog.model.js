@@ -15,9 +15,10 @@ const auditLogSchema = new mongoose.Schema(
   { timestamps: { createdAt: true, updatedAt: false } }
 );
 
-// Newest-first global and per-admin lookups.
-auditLogSchema.index({ createdAt: -1 });
-auditLogSchema.index({ admin: 1, createdAt: -1 });
+// Newest-first global and per-admin lookups, including the `_id` tiebreaker
+// used by the paginated list sort.
+auditLogSchema.index({ createdAt: -1, _id: -1 });
+auditLogSchema.index({ admin: 1, createdAt: -1, _id: -1 });
 
 const AuditLog = mongoose.model("AuditLog", auditLogSchema);
 

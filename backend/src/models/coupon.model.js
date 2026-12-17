@@ -38,6 +38,10 @@ const couponSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Admin coupon listing: newest-first globally and filtered by active state.
+couponSchema.index({ createdAt: -1, _id: -1 });
+couponSchema.index({ isActive: 1, createdAt: -1, _id: -1 });
+
 const Coupon = mongoose.model("Coupon", couponSchema);
 
 export default Coupon;

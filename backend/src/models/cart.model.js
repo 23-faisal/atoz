@@ -36,6 +36,10 @@ const cartSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Carts are always looked up by owner: the signed-in user or the guest id.
+cartSchema.index({ user: 1 }, { sparse: true });
+cartSchema.index({ guestId: 1 }, { sparse: true });
+
 const Cart = mongoose.model("Cart", cartSchema);
 
 export default Cart;

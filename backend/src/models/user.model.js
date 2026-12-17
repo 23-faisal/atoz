@@ -119,6 +119,12 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Admin user listing sorts newest-first, optionally filtered by role.
+userSchema.index({ createdAt: -1, _id: -1 });
+userSchema.index({ role: 1, createdAt: -1, _id: -1 });
+
+// Refresh/logout lookups query the embedded token hashes across users.
+userSchema.index({ "refreshTokens.tokenHash": 1 }, { sparse: true });
 
 const User = mongoose.model("User", userSchema);
 

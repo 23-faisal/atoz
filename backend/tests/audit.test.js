@@ -136,8 +136,8 @@ describe("admin audit trail", () => {
   it("indexes the audit trail for newest-first and per-admin queries", () => {
     const indexKeys = AuditLog.schema.indexes().map(([keys]) => keys);
 
-    expect(indexKeys).toContainEqual({ createdAt: -1 });
-    expect(indexKeys).toContainEqual({ admin: 1, createdAt: -1 });
+    expect(indexKeys).toContainEqual({ createdAt: -1, _id: -1 });
+    expect(indexKeys).toContainEqual({ admin: 1, createdAt: -1, _id: -1 });
   });
 
   it("records rejected admin input but stays silent for reads", async () => {

@@ -49,7 +49,6 @@ const orderSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      index: true,
     },
     items: {
       type: [orderItemSchema],
@@ -101,7 +100,14 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-orderSchema.index({ user: 1, createdAt: -1 });
+// Customer order history (also covers the user prefix) and global admin
+// newest-first listings.
+orderSchema.index({ user: 1, createdAt: -1, _id: -1 });
+orderSchema.index({ createdAt: -1, _id: -1 });
+
+// SSLCommerz IPN lookups by transaction id; sparse because unpaid orders may
+// not have one yet.
+orderSchema.index({ "payment.transactionId": 1 }, { sparse: true });
 
 const Order = mongoose.model("Order", orderSchema);
 
