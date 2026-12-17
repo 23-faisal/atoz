@@ -84,6 +84,28 @@ describe("startServer", () => {
     expect(listen).not.toHaveBeenCalled();
   });
 
+  it("validates email configuration before connecting", async () => {
+    const connect = vi.fn();
+    const listen = vi.fn();
+    const validateEmailConfig = vi.fn(() => {
+      throw new Error("RESEND_API_KEY and EMAIL_FROM are required in production");
+    });
+
+    await expect(
+      startServer({
+        connect,
+        serverApp: { listen },
+        port: 4321,
+        validateEmailConfig,
+      })
+    ).rejects.toThrow(
+      "RESEND_API_KEY and EMAIL_FROM are required in production"
+    );
+
+    expect(connect).not.toHaveBeenCalled();
+    expect(listen).not.toHaveBeenCalled();
+  });
+
   it("validates payment configuration before connecting", async () => {
     const connect = vi.fn();
     const listen = vi.fn();
