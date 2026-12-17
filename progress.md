@@ -1,39 +1,39 @@
-# AtoZ E-Commerce — Project Progress & Audit
+# AtoZ E-Commerce — Project Progress
 
-> **Audit type:** Source-level review (not metadata or assumptions)
 > **Repository:** https://github.com/23-faisal/atoz
 > **Original audit commit:** `5a3bebf5e33d45dd2cfb0699516f3b620d96f954` (`main`, 2025-04-19)
-> **Status sections:** sections 10–14 track current state; sections 2 and 7 are the original audit and are historical.
-> **Total commits:** 48
-> **Last update to this document:** 2026-12-13
+> **Document scope:** current implementation state unless a section is explicitly marked as the original audit record (section 2).
+> **Last update to this document:** 2026-12-17
 
 ---
 
 ## 1. Executive Summary
 
-AtoZ is a full-stack e-commerce project split into a **Node/Express + MongoDB REST API** (`backend/`) and a **React 19 + Vite storefront & admin UI** (`frontend/`).
+AtoZ is a full-stack e-commerce application split into a **Node/Express + MongoDB REST API** (`backend/`) and a **React 19 + Vite storefront and admin UI** (`frontend/`).
 
-The project is in an **integration phase**. The backend has a real, working foundation for **users, authentication, and products** (CRUD + filtering + sorting + published-only public reads). The frontend now has an **API client, TanStack Query setup, auth store, session bootstrap, route guards, wired login/register/profile pages, and API-driven home page product sections**. Cart, checkout, orders, catalog filters, and the admin dashboard still render mock data.
+All core commerce flows are implemented and connected: registration and login with `httpOnly` cookie or Bearer tokens plus rotating refresh sessions, password changes, saved addresses, a published-only catalogue with search, filters, sorting, and pagination, a server-priced cart with guest merge, coupons, orders with stock reservation/cancellation/refunds, SSLCommerz payment sessions with idempotent IPN confirmation, reviews, a wishlist, Cloudinary image uploads, and an admin area for users, products, orders, coupons, dashboard metrics, and audit logs.
 
-**Bottom line:** authentication and home page product reads are connected end to end. The next highest-value step is catalog filtering/detail pages, then the backend domains the UI still pretends to have (cart, orders, payments).
+**Bottom line:** the application is feature-complete and CI-verified for staging. Remaining work is release/operations focused: password reset and email verification/transactional email, a provisioned staging environment with the post-deploy smoke test, log aggregation/alerting, and a manual colour-contrast review.
 
 ### Snapshot
 
 | Area | Reality |
 |---|---|
-| Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, and image uploads |
-| Frontend UI | All planned screens are built and API-driven; the admin Shop entry opens the customer storefront in a new tab |
-| End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin product/user/order management, works against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (465 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, password changes, saved addresses, cache headers, cart, orders incl. customer cancellation, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, MongoDB). **Frontend:** Vitest + Testing Library (437 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404). |
+| Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
+| Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
+| End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin user/product/order/coupon/audit-log management, against the real API |
+| Automated tests | **Backend:** Vitest + Supertest (465 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, password changes, saved addresses, cache headers, cart, orders incl. customer cancellation, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, MongoDB). **Frontend:** Vitest + Testing Library (437 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
-| Deployability | Production builds pass; build/start commands, the env checklist, health probe, and smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
+| Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; build/start commands, the env checklist, health probe, and smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
 
-**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including reviews, wishlists, inventory rules, coupons, and Cloudinary image uploads. Remaining work is the admin-sidebar logout fix, API response standardization, accessibility, API documentation, deployment, and monitoring.
+**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Remaining work is deployment/staging verification, transactional email flows, monitoring/alerting, and final accessibility review.
 
 ---
 
-## 2. How This Was Verified
+## 2. Original Audit Record (Historical)
+
+> **Historical:** preserved from the original source-level audit at commit `5a3bebf`. These notes describe that commit only and no longer reflect the current application.
 
 Every status below was checked directly against source files at the audited commit:
 
@@ -46,44 +46,45 @@ No source files were modified during the audit. This document is the only added 
 
 ---
 
-## 3. Repository Structure
+## 3. Repository Structure (Current)
 
 ```
 atoz/
+├── .github/workflows/ci.yml     # lint, coverage, tests, build
 ├── backend/
 │   ├── package.json
-│   └── src/
-│       ├── index.js                 # Express app / server entry
-│       ├── config/connectDB.js      # Mongoose connection
-│       ├── controllers/
-│       │   ├── user.controller.js   # register / login / profile
-│       │   └── products/            # 8 product controllers
-│       ├── middlewares/
-│       │   ├── auth.middleware.js   # Bearer JWT verification
-│       │   └── isAdmin.middleware.js
-│       ├── models/
-│       │   ├── user.model.js
-│       │   ├── product.model.js
-│       │   └── cart.model.js        # DEFINED BUT UNUSED
-│       ├── routes/
-│       │   ├── user.route.js
-│       │   └── product.route.js
-│       ├── utils/errorHandler.js
-│       └── validator/productSchema.validator.js
-└── frontend/
-    ├── index.html, vite.config.js, tailwind.config.js, components.json
-    └── src/
-        ├── main.jsx, App.jsx
-        ├── data/products.js         # 20 hard-coded products
-        ├── pages/                   # 12 pages (storefront + admin)
-        ├── components/
-        │   ├── Common/ Layout/ Cart/ Products/ Admin/
-        │   └── ui/                  # shadcn/ui primitives
-        ├── lib/utils.js
-        └── assets/
+│   ├── .env.example
+│   ├── src/
+│   │   ├── app.js, index.js, server.js
+│   │   ├── config/              # MongoDB connection, SSLCommerz config
+│   │   ├── controllers/         # users, products, cart, orders, payments, reviews, wishlist, coupons, addresses, admin
+│   │   ├── middlewares/         # auth, optionalAuth, isAdmin, rate limits, no-store, audit, request id/logger, error, upload
+│   │   ├── models/              # User, Product, Cart, Order, Coupon, Review, Wishlist, AuditLog
+│   │   ├── routes/              # user, admin, product, cart, order, payment, wishlist, coupon
+│   │   ├── services/            # cart, order, coupon, review, wishlist, address, audit, Cloudinary, SSLCommerz
+│   │   ├── utils/               # auth session/token, error handling, logging, response helpers
+│   │   └── validator/           # Zod schemas for each domain
+│   └── tests/                   # Vitest + Supertest (35 test files + setup.js)
+├── frontend/
+│   ├── package.json
+│   ├── .env.example
+│   ├── src/
+│   │   ├── main.jsx, App.jsx    # lazy routes + error boundary
+│   │   ├── api/                 # auth, products, cart, orders, payments, wishlist, admin, addresses, coupons
+│   │   ├── components/          # Common, Layout, Cart, Products, Reviews, Wishlist, Profile, Orders, Admin, ui
+│   │   ├── hooks/               # TanStack Query hooks
+│   │   ├── lib/                 # API client, query client, utilities
+│   │   ├── pages/               # storefront + admin pages
+│   │   ├── store/               # Zustand auth/cart stores and session bootstrap
+│   │   └── test/                # test setup + axe helper
+│   └── ...                      # tests colocated with source (67 test files)
+├── docs/API.md
+├── README.md
+├── TASKS.md
+└── progress.md
 ```
 
-There is **no `docker-compose`** and **no CI config** yet. A root `README.md`, `backend/.env.example`, and `frontend/.env.example` now exist, and both apps have test harnesses (backend: Vitest + Supertest; frontend: Vitest + Testing Library).
+There is no `docker-compose`; CI is configured in `.github/workflows/ci.yml`, and both apps have environment templates and test harnesses.
 
 ---
 
@@ -95,58 +96,57 @@ There is **no `docker-compose`** and **no CI config** yet. A root `README.md`, `
 |---|---|
 | Runtime | Node.js, ES Modules (`"type": "module"`) |
 | Framework | Express `^4.21.2` |
-| Database | MongoDB via Mongoose `^8.12.1` |
-| Auth | `jsonwebtoken ^9.0.2`, `bcryptjs ^3.0.2` |
-| Validation | Zod `^3.24.3` (products only) |
-| Middleware | `cors`, `cookie-parser`, `express.json/urlencoded` |
+| Database | MongoDB via Mongoose `^9.13.5` |
+| Auth | `jsonwebtoken ^9.0.2`, `bcryptjs ^3.0.2`, `cookie-parser ^1.4.7` |
+| Validation | Zod `^4.6.7` across domains |
+| Security | `helmet ^9.0.0`, `cors ^2.8.5`, `express-rate-limit ^8.7.6` |
+| Uploads / media | `multer ^2.5.0`, `cloudinary ^2.11.0` |
 | Config | `dotenv ^16.4.7` |
-| Dev | `nodemon` |
+| Testing / dev | `vitest ^5.1.2`, `@vitest/coverage-v8`, `supertest ^7.3.2`, `mongodb-memory-server ^12.0.0`, `eslint ^10.17.0`, `nodemon ^3.1.9` |
 
-Scripts: `npm start` → `node src/index.js`, `npm run dev` → `nodemon src/index.js`, `npm test` → `vitest run`, `npm run lint` → `eslint .`.
+Scripts: `npm start` → `node src/index.js`, `npm run dev` → `nodemon src/index.js`, `npm test` → `vitest run`, `npm run test:coverage` → `vitest run --coverage`, `npm run lint` → `eslint .`.
 
 ### Frontend (`frontend/package.json`)
 
 | Concern | Technology |
 |---|---|
 | UI | React `^19`, React DOM `^19` |
-| Build | Vite `^6.2`, `@vitejs/plugin-react` |
+| Build | Vite `^6.2`, `@vitejs/plugin-react ^4.3.4` |
 | Routing | `react-router-dom ^6.30` |
 | Styling | Tailwind CSS `^3.4`, `tailwindcss-animate`, `clsx`, `tailwind-merge` |
 | Components | shadcn/ui on Radix (`dialog`, `label`, `select`, `slot`), `class-variance-authority` |
-| Forms | `react-hook-form ^7.54` + `@hookform/resolvers` + `zod` |
+| Forms | `react-hook-form ^7.54` + `@hookform/resolvers` + `zod ^3.24` |
+| Server state | TanStack Query `^5.108` |
+| Client state | Zustand `^5.0.3` (auth + cart stores) |
 | Feedback | `sonner` toasts |
-| UI extras | `lucide-react`, `react-icons`, `embla-carousel-react`, `next-themes` |
-| State | `zustand ^5.0.3` — **installed but never imported/used** |
+| UI extras | `lucide-react`, `react-icons`, `embla-carousel-react`, `next-themes` (installed; dark mode not wired) |
+| Testing / dev | `vitest ^5.1.2`, Testing Library, `jsdom`, `axe-core ^4.14.1`, `eslint ^9.21.0` |
 
 Alias `@/* → src/*` via `jsconfig.json` + `vite.config.js`.
 
-### What is *not* used
-- No Axios / fetch layer, no React Query / SWR, no API client.
-- No file upload / Cloudinary / S3 (images are URL strings only).
-- No payment SDK (PayPal icon is cosmetic).
-- Backend and frontend lint pass. Frontend has one pre-existing `react-refresh` warning. Not yet enforced in CI.
-- Backend tests: Vitest + Supertest added (smoke only); no database integration tests yet.
+Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm run lint`, `npm test`, `npm run test:coverage`.
+
+### Implementation notes
+- The frontend talks to the backend through `frontend/src/lib/api.js` using `VITE_API_URL` (default `http://localhost:3000/api`), `credentials: "include"`, request timeouts, session renewal, and expiry handling.
+- TanStack Query owns server state; Zustand holds only client auth/cart state. Server totals, discounts, stock, roles, and ownership are always authoritative on the backend.
+- SSLCommerz runs sandbox-first via backend services; Cloudinary uploads are disabled with `503` until credentials are configured.
+- CI (`.github/workflows/ci.yml`) runs lint, coverage thresholds, tests, and production builds for both apps.
 
 ---
 
-## 5. Architecture & Data Flow (Current vs. Intended)
-
-**Current (as built):**
+## 5. Architecture & Data Flow (Current)
 
 ```
-React UI ──► hard-coded arrays / setTimeout / console.log     (no network)
-Express API ──► MongoDB                                      (standalone, works via curl/Postman)
+React UI ──► src/api/* + TanStack Query hooks ──► Express REST API ──► MongoDB (Mongoose)
+   │                     │                              │
+   ├─ Zustand: auth + cart client state                ├─ JWT cookie/Bearer + rotating refresh sessions
+   └─ Route guards / lazy routes / error boundary      ├─ Zod validation + centralized error handling
+                                                       ├─ SSLCommerz payment sessions + idempotent IPN
+                                                       ├─ Cloudinary image uploads
+                                                       └─ structured request/audit logs + AuditLog collection
 ```
 
-**Intended (typical target):**
-
-```
-React UI ──► API client (fetch/axios) ──► Express REST API ──► MongoDB
-                     │
-                     └── auth (JWT cookie or Bearer) + cart/user state (Zustand)
-```
-
-The backend and frontend are two disconnected applications that happen to live in one repo.
+The backend and frontend are fully connected. Public catalogue reads exclude unpublished products; private route groups send `Cache-Control: no-store`; every admin mutation emits a structured audit line and persists a durable `AuditLog` document.
 
 ---
 
@@ -240,12 +240,13 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
   are configured.
 
 ### 6.6 Security posture
-- **Implemented:** Helmet, CORS allowlist, auth/cart rate limits, cookie +
-  Bearer authentication, rotating hashed refresh sessions, ownership and role
-  checks, server-authoritative pricing/stock, no-store headers, validation, and
-  secret-free logging.
-- **Open:** password reset/email verification, admin audit logging, log
-  aggregation/alerting, and a provisioned staging environment.
+- **Implemented:** Helmet, CORS allowlist, API-wide plus stricter auth/cart rate
+  limits, cookie + Bearer authentication, rotating hashed refresh sessions,
+  ownership and role checks, server-authoritative pricing/stock, no-store
+  headers, Zod validation, centralized safe error mapping (Zod, Mongoose,
+  `CastError`, body-parser), durable admin audit trail, and secret-free logging.
+- **Open:** password reset/email verification, log aggregation/alerting, and a
+  provisioned staging environment.
 
 ---
 
@@ -263,7 +264,7 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
 | `/checkout` | `CheckOutPage` | `ProtectedRoute` (auth) |
 | `/wishlist` | `WishlistPage` | `ProtectedRoute` (auth) |
 | `/orders/:orderId/confirmation` | `OrderConfirmationPage` | `ProtectedRoute` (auth) |
-| `/admin` (+ `users`, `products`, `products/:productId/edit`, `orders`) | Admin pages | `ProtectedRoute requireAdmin` + `AdminLayout` |
+| `/admin` (+ `users`, `products`, `products/:productId/edit`, `orders`, `coupons`, `coupons/new`, `coupons/:couponId/edit`, `audit-logs`) | Admin pages | `ProtectedRoute requireAdmin` + `AdminLayout` |
 | `*` | `NotFoundPage` | none |
 
 ### 7.2 Screens & wiring status
@@ -277,14 +278,16 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
 | Checkout | ✅ | ✅ API | saved-address picker with default prefill, coupon preview, COD or SSLCommerz |
 | Login / Register | ✅ | ✅ API | inline errors, redirect to the intended page |
 | Profile | ✅ | ✅ session user + address API | logout calls the API and redirects; add/edit/delete saved addresses |
-| My Orders | ✅ | ✅ API | links to order confirmation |
-| Order confirmation | ✅ | ✅ API | persists across reloads |
+| My Orders | ✅ | ✅ API | links to order confirmation, cancels unpaid orders |
+| Order confirmation | ✅ | ✅ API | persists across reloads, shows refund state and coupon discount |
 | Wishlist | ✅ | ✅ API | list, open product, remove |
-| Admin dashboard | ✅ | ✅ API metrics | recent orders |
-| Admin products | ✅ | ✅ API | paginate, edit, delete, low-stock badge |
+| Admin dashboard | ✅ | ✅ API metrics | recent orders, revenue/order/product/user counts |
+| Admin products | ✅ | ✅ API | search/status filter, paginate, edit, delete, low-stock badge |
 | Admin edit product | ✅ | ✅ API | save, upload/preview/remove images |
-| Admin users | ✅ | ✅ API | create, change role, delete |
-| Admin orders | ✅ | ✅ API | status transitions |
+| Admin users | ✅ | ✅ API | search/role filter, paginate, create, change role, delete |
+| Admin orders | ✅ | ✅ API | status transitions, refund tracking |
+| Admin coupons | ✅ | ✅ API | search/status filter, paginate, create, edit, delete |
+| Admin audit log | ✅ | ✅ API | admin/date filters, paginate |
 | Admin shop | ✅ | — | opens the customer storefront in a new tab |
 
 ### 7.3 Verified frontend bugs & gaps
@@ -314,7 +317,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 | JWT auth (cookie + bearer) | ✅ | n/a | ✅ | ✅ |
 | Auth-guarded routes | ✅ | ✅ | ✅ | ✅ |
 | User profile | ✅ | ✅ | ✅ | ✅ |
-| Logout | ✅ | ✅ (admin sidebar fix pending) | ✅ | ✅ |
+| Logout | ✅ | ✅ | ✅ | ✅ |
 | Product CRUD (admin) | ✅ | ✅ | ✅ | ✅ |
 | Product listing/search/filter/sort/pagination | ✅ | ✅ | ✅ | ✅ |
 | Product details + similar | ✅ | ✅ | ✅ | ✅ |
@@ -330,20 +333,23 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 | Admin user management | ✅ | ✅ | ✅ | ✅ |
 | Admin order management | ✅ | ✅ | ✅ | ✅ |
 | Image upload (Cloudinary) | ✅ | ✅ | ✅ | ✅ |
+| Admin audit log | ✅ | ✅ | ✅ | ✅ |
 | Email / notifications | 🔴 | 🔴 | 🔴 | 🔴 |
 | Tests | ✅ | ✅ | — | ✅ |
 | CI | ✅ | ✅ | — | ✅ |
-| Deployment / monitoring / API reference | 🔴 | — | — | 🔴 |
+| API reference (`docs/API.md`) | ✅ | — | — | ✅ |
+| Staging deployment / alerting | 🔴 | — | — | 🔴 |
 
 ---
 
 ## 9. Incomplete Work
 
-1. **Log aggregation/alerting is not configured**; the audit trail is stored in MongoDB and filterable in the admin Audit Log page.
-2. **Transactional email/notifications** are not implemented.
-3. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes.
+1. **Password reset and email verification** are not implemented; both need an email provider. Transactional email/notifications are also not implemented.
+2. **Log aggregation/alerting is not configured**; structured request/audit logs are emitted and the audit trail is stored in MongoDB and filterable in the admin Audit Log page.
+3. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes. A few legacy endpoint response shapes remain as documented there.
 4. **No environment has been provisioned yet**; the deployment procedure and health probe are documented (`DEPLOY-01`), but the post-deploy smoke test still has to run somewhere real.
-5. **Accessibility scans** cover the shell, auth, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); colour contrast is still reviewed manually. Both shells now have a skip-to-content link and a focusable `<main>` landmark (`A11Y-04`).
+5. **Accessibility scans** cover the shell, auth, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); admin tables have captions and `scope="col"` headers (`A11Y-05`). Colour contrast is still reviewed manually, and both shells have a skip-to-content link and focusable `<main>` landmark (`A11Y-04`).
+6. **Dark mode** is not wired even though `next-themes` is installed.
 
 ### Required environment variables
 
@@ -352,91 +358,106 @@ Frontend: `VITE_API_URL` (defaults to `http://localhost:3000/api`).
 
 ---
 
-## 10. Prioritized Roadmap
+## 10. Roadmap Status
 
-### Phase 0 — Foundations & hygiene (P0) — **complete except P1 hardening**
+All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is in progress.
+
+### Phase 0 — Foundations & hygiene — complete
 - [x] Add root `README.md` with setup/run instructions for both apps.
 - [x] Commit `backend/.env.example` and `frontend/.env.example`.
 - [x] Fix CORS to a configurable origin with `credentials: true`.
 - [x] Connect DB **before** `app.listen`.
-- [x] Map Zod and Mongoose validation errors to `400` with field details.
-- [ ] Standardize the remaining success response shapes.
-- [ ] Add `helmet`, `express-rate-limit`, and request logging.
-- [x] Add `npm run lint` and test scripts for both apps.
-- [ ] Set up CI.
+- [x] Map Zod/Mongoose validation, `CastError`, and body-parser errors to safe client responses.
+- [x] Add Helmet, API-wide plus auth/cart rate limiting, and structured request logging.
+- [x] Add `npm run lint`, test, and coverage scripts for both apps.
+- [x] Set up CI (`.github/workflows/ci.yml`).
+- [ ] Optional cleanup: standardize the remaining legacy endpoint success shapes where documented.
 
-### Phase 1 — Backend auth hardening (P0)
-- [x] Make `auth.middleware` accept **either** the `token` cookie or a Bearer header.
-- [x] Add `POST /api/users/logout` (clear cookie).
+### Phase 1 — Backend auth hardening — complete
+- [x] Make `auth.middleware` accept a cookie or a Bearer header.
+- [x] Add `POST /api/users/logout` and refresh-session revocation.
 - [x] Add Zod schemas for register/login; normalize email.
-- [ ] Add auth/role guards for future admin endpoints.
+- [x] Add auth/role guards for admin endpoints.
 - [x] Return `401` vs `403` correctly.
+- [x] Add rotating refresh sessions and password-change session revocation.
 
-### Phase 2 — Connect the storefront (P0, highest impact)
-- [x] Create an API client (`src/lib/api.js`) using `VITE_API_URL` + `credentials: "include"`.
-- [x] Add a Zustand `authStore` (user, login, register, logout, session bootstrap via `/profile`).
-- [x] Replace `LoginPage` / `RegisterPage` mocks with real calls; align `username` → `name`.
-- [x] Fetch products in `HomePage` and `NewArrivals`/`Slider` via TanStack Query.
-- [x] Fetch products in `CollectionPage`.
-- [x] Fetch products in `ProductDetails`.
-- [x] Wire search, filters, and sorting to `/api/products/all-products` query params.
-- [x] Fix B2/B3 filter field names and the B4/B5 missing `return`s.
-- [x] Add protected-route wrappers for `/profile` and `/admin/*`.
+### Phase 2 — Connect the storefront — complete
+- [x] API client (`src/lib/api.js`) with `VITE_API_URL`, credentials, timeout, and session renewal.
+- [x] Zustand `authStore` with login/register/logout/session bootstrap.
+- [x] Real login/register/profile flows and route guards.
+- [x] API-driven home, collection, product details, search, filters, sorting, and pagination.
+- [x] Fix product filter field names and missing `return`s.
+- [x] Add protected-route wrappers for `/profile`, `/checkout`, `/wishlist`, and `/admin/*`.
 
-### Phase 3 — Cart (P0)
-- [ ] Implement backend cart routes/controllers using the existing model (add/update/remove/clear/get).
-- [ ] Support guest cart (`guestId`) and merge on login.
-- [ ] Add Zustand `cartStore`; wire drawer, badge, quantity, and delete.
-- [ ] Product details "Add to Cart" performs a real request.
+### Phase 3 — Cart — complete
+- [x] Backend cart routes/controllers using the cart model.
+- [x] Guest cart (`guestId`) and merge on login.
+- [x] Zustand `cartStore`; drawer, badge, quantity, and delete wired.
+- [x] Product details "Add to Cart" performs a real request.
 
-### Phase 4 — Checkout & orders (P1)
-- [ ] Add `Order` model + routes (create, list mine, get, admin list, update status).
-- [ ] Validate stock and compute totals server-side.
-- [ ] Wire `CheckOut` form to create an order; show real order summary.
-- [ ] Wire `MyOrders` and admin order management to the API.
-- [ ] Add order status transitions and admin controls.
+### Phase 4 — Checkout & orders — complete
+- [x] Order model + routes (create, list mine, get, admin list, update status, cancel, refund).
+- [x] Server-side stock validation and totals.
+- [x] Checkout wired with saved addresses and coupon preview.
+- [x] Customer order history and admin order management wired to the API.
+- [x] Order status transitions, customer cancellation, and refund tracking.
 
-### Phase 5 — Payments (P1)
+### Phase 5 — Payments — complete (sandbox-ready)
 - [x] Integrate SSLCommerz session creation and validation.
 - [x] Add payment status, transaction id, and `paidAt` fields to orders.
 - [x] Handle IPNs with idempotency and server-side validation; never trust client totals.
 - [x] Offer online payment at checkout and handle gateway return states.
+- [x] Handle payments that arrive after order cancellation with refund flagging.
 
-### Phase 6 — Catalog depth (P2)
-- [ ] Reviews (model, routes, aggregate rating, UI).
-- [ ] Wishlist.
-- [ ] Coupons/discount codes.
-- [ ] Pagination + facet counts.
-- [ ] Image upload (Cloudinary/S3) replacing URL-only fields.
-- [ ] Inventory decrement + low-stock handling.
+### Phase 6 — Catalog depth — complete except optional facet counts
+- [x] Reviews (model, routes, aggregate rating, UI).
+- [x] Wishlist.
+- [x] Coupons/discount codes (customer validation + admin CRUD UI).
+- [x] Pagination on product lists.
+- [x] Image upload via Cloudinary replacing URL-only fields.
+- [x] Inventory decrement + low-stock handling.
+- [ ] Facet counts (optional enhancement).
 
-### Phase 7 — Admin & polish (P2)
-- [ ] Implement admin user management API + connect UI.
-- [ ] Real dashboard metrics (revenue, orders, products).
-- [ ] Fix admin sidebar active states (F4) and edit-product page (F11).
-- [ ] Add loading/error/empty states, 404 route, accessibility pass.
-- [ ] Dark mode (already has `next-themes`).
-- [ ] Tests (unit + integration) and deployment pipeline.
+### Phase 7 — Admin & polish — complete except optional dark mode
+- [x] Admin user management API + UI.
+- [x] Admin product management API + UI, including image upload and draft visibility.
+- [x] Admin order management API + UI.
+- [x] Admin coupon management API + UI.
+- [x] Real dashboard metrics (revenue, orders, products, users).
+- [x] Sidebar active states, edit-product page, loading/error/empty states, 404 route, accessibility pass with axe scans.
+- [x] Tests, coverage, CI, and API reference.
+- [ ] Dark mode (optional; `next-themes` installed).
+- [ ] Deployment pipeline/staging provisioning.
+
+### Phase 8 — Release hardening — complete
+- [x] Refresh-token rotation, silent session renewal, and expired-session notice.
+- [x] Saved addresses and address book UX.
+- [x] Order cancellation, refund flagging, and customer refund display.
+- [x] Admin audit trail (structured lines + durable `AuditLog` documents + admin UI).
+- [x] Request timeouts, no-store cache headers, skip-to-content links, and admin table semantics.
+- [x] Global API rate limiter and safe malformed-input/body-parser errors.
+
+### Phase 9 — Quality & Release — in progress
+- [x] Automated tests, coverage thresholds, CI, API docs, and environment examples.
+- [ ] Provision a staging environment and run the documented smoke test.
+- [ ] Password reset/email verification and transactional email.
+- [ ] Log aggregation/alerting.
+- [ ] Manual colour-contrast review (and optional dark mode).
 
 ---
 
-## 11. Priority Summary
+## 11. Residual Priorities
 
-**P0 — Must do first (unblocks everything):**
-1. API client + auth store.
-2. Cookie/Bearer auth consistency + logout.
-3. Wire products (list, details, search, filter, sort).
-4. Implement cart backend + frontend store.
-5. Fix the broken filters (`collections`/`sizes`/`colors`) and missing `return`s.
+**Release blockers / operational:**
+1. Provision staging and run the post-deploy smoke test.
+2. Implement password reset and email verification plus transactional email.
+3. Configure log aggregation and alerting.
+4. Complete the manual colour-contrast accessibility review.
 
-**P1 — Core commerce:**
-6. Orders domain + checkout.
-7. Payments.
-8. Protected routes and admin API.
-
-**P2 — Growth & quality:**
-9. Reviews, wishlist, coupons, pagination, uploads.
-10. Admin dashboards, tests, CI/CD, docs, accessibility.
+**Optional polish:**
+- Trusted-proxy configuration for accurate client IPs behind a reverse proxy.
+- Facet counts on catalogue filters.
+- Dark mode.
 
 ---
 
@@ -467,13 +488,13 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Layer | Estimate | Basis |
 |---|---|---|
 | Backend — auth & users | 96% | Cookie + bearer auth, rotating refresh sessions, password changes with other-device sign-out, logout, saved addresses, validation, admin user list/roles/delete done; no password reset/verification |
-| Backend — products | 83% | CRUD + published-only reads + pagination + 409 conflicts; owner/response-shape fixes remain |
-| Backend — cart/orders/payments | 78% | Cart + order lifecycle with customer cancellation + payment sessions + IPN confirmation incl. post-cancellation refund flag; admin coupon CRUD added |
-| Frontend — UI/UX | 85% | All screens built and responsive |
-| Frontend — data & state | 97% | Auth with silent renewal and password changes, product, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons form wired |
+| Backend — products | 95% | CRUD + published-only reads + escaped search/price-filter validation + pagination + 409 conflicts; optional legacy response-shape cleanup remains |
+| Backend — cart/orders/payments | 93% | Cart + order lifecycle with customer cancellation + payment sessions + IPN confirmation incl. post-cancellation refund flag + admin coupon CRUD and audit logging; payment flow verified against sandbox/test doubles only |
+| Frontend — UI/UX | 88% | All screens built and responsive; admin tables/captions scoped; colour contrast manual and dark mode optional |
+| Frontend — data & state | 97% | Auth with silent renewal and password changes, product, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 90% | 902 automated tests (465 backend + 437 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
-| **Overall project** | **~90%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
+| Testing / CI / docs | 92% | 902 automated tests (465 backend + 437 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| **Overall project** | **~92%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
 
@@ -484,47 +505,59 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | M3 — Product model + CRUD API | ✅ |
 | M4 — Product discovery API (filter/sort/search) | ✅ |
 | M5 — Storefront UI | ✅ (API-driven) |
-| M6 — Admin UI | ✅ (orders/users/products wired) |
-| M7 — API integration layer | ✅ (auth + products) |
+| M6 — Admin UI | ✅ (users/products/orders/coupons/audit log wired) |
+| M7 — API integration layer | ✅ (all domains) |
 | M8 — Cart | ✅ |
 | M9 — Checkout & orders | ✅ |
-| M10 — Payments | ✅ |
+| M10 — Payments | ✅ (sandbox-ready) |
 | M11 — Reviews/wishlist/coupons/inventory/uploads | ✅ |
-| M12 — Tests, CI/CD, docs | 🟡 (tests, docs, and CI done; deployment and API reference pending) |
+| M12 — Tests, CI/CD, docs | 🟡 (tests, docs, and CI done; staging deployment/alerting pending) |
 
 ---
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Add refresh-token rotation to the auth API** (`AUTH-01`) so sessions can be renewed and revoked; the frontend follow-up (`AUTH-02`) will use it.
+1. **Configure trusted-proxy handling for rate limiting** (`DEPLOY-02`) so client IPs are identified correctly behind a reverse proxy.
 2. **Provision a staging environment** and run the documented smoke test against it.
+3. **Implement password reset/email verification and transactional email** with a chosen email provider.
+4. **Configure log aggregation/alerting** and complete the manual colour-contrast review.
 
 ---
 
-## Appendix A — Backend file inventory (22 files)
+## Appendix A — Backend file inventory (current)
 
 ```
-src/index.js
-src/server.js
-src/app.js
-src/config/connectDB.js
-src/controllers/user.controller.js
-src/controllers/products/{createNewProduct,deleteProduct,editProduct,getAllProduct,getBestSellerProduct,getSimilarProduct,newArrivalsProduct,singleProduct}.controller.js
-src/middlewares/{auth,isAdmin}.middleware.js
-src/models/{user,product,cart}.model.js
-src/routes/{user,product}.route.js
-src/utils/errorHandler.js
-src/validator/productSchema.validator.js
+src/app.js, src/index.js, src/server.js
+src/config/{connectDB,sslcommerz}.js
+src/controllers/
+  user.controller.js, health.controller.js
+  addresses/{create,edit,delete,get}Address.controller.js
+  admin/{create,delete,get,list,update}*.controller.js (users, coupons, products,
+        dashboard metrics, audit logs, uploads)
+  cart/{add,clear,delete,get,update}*.controller.js
+  coupons/validateCoupon.controller.js
+  orders/{create,cancel,getAll,getMy,getById,refund,updateStatus}*.controller.js
+  payments/{createPaymentSession,sslcommerzIpn}.controller.js
+  products/{createNew,delete,edit,getAll,getBestSeller,getSimilar,newArrivals,single}*.controller.js
+  reviews/{delete,getProduct,upsert}*.controller.js
+  wishlist/{add,get,remove}*.controller.js
+src/middlewares/{adminAudit,auth,error,isAdmin,noStore,optionalAuth,rateLimit,requestId,requestLogger,upload}.middleware.js
+src/models/{auditLog,cart,coupon,order,product,review,user,wishlist}.model.js
+src/routes/{admin,cart,coupon,order,payment,product,user,wishlist}.route.js
+src/services/{address,auditLog,cart,cloudinary,coupon,order,review,sslcommerz,wishlist}.service.js
+src/utils/{auditLog,authSession,authToken,errorHandler,logger,response}.js
+src/validator/*.validator.js
+tests/  # Vitest + Supertest (35 test files + setup.js)
 ```
 
-## Appendix B — Frontend page/component inventory
+## Appendix B — Frontend page/component inventory (current)
 
-**Pages (12):** Home, Login, Register, Profile, MyOrders, Collection, CheckOut, ProductDetails (component used as page), AdminHome, AdminUserManagement, AdminProductsManagement, AdminEditProductPage, AdminOrderManagement.
+**Route pages (18):** HomePage, LoginPage, RegisterPage, ProfilePage, MyOrders, CollectionPage, CheckOutPage, OrderConfirmationPage, WishlistPage, NotFoundPage, AdminHomePage, AdminUserManagement, AdminProductsManagement, AdminEditProductPage, AdminOrderManagementPage, AdminCouponManagementPage, AdminCouponFormPage, AdminAuditLogPage. (`ProductDetails` is a component used as the product page.)
 
-**Shared components:** Header, Navbar, TopBar, Footer, SearchBar, Slider, Hero, UserLayout, CartDrawer, CartContent, CheckOut, FeaturedCollection, FeatureSection, FilterSidebar, GenderBasedCollection, NewArrivals, ProductDetails, ProductGrid, SortOptions, Loader, ErrorState, EmptyState, AdminLayout, AdminSidebar.
+**Shared components:** Header, Navbar, TopBar, Footer, SearchBar, Slider, Hero, UserLayout, CartDrawer, CartContent, CheckOut, CouponForm, FeaturedCollection, FeatureSection, FilterSidebar, GenderBasedCollection, NewArrivals, ProductDetails, ProductGrid, SortOptions, ProductReviews, RefundBadge, WishlistButton, AddressBook, ChangePassword, Loader, ErrorState, EmptyState, ErrorBoundary, ProtectedRoute, SkipLink, AdminLayout, AdminSidebar, ProductImageUploader.
 
 **UI primitives:** button, card, carousel, input, label, select, sheet, sonner, table, textarea.
 
 ---
 
-*This document reflects the code at commit `5a3bebf`. Update the commit hash and affected sections whenever the implementation changes.*
+*This document reflects the current implementation and is updated alongside code changes; the original audit text in section 2 is retained only as historical context.*

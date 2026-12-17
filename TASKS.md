@@ -1178,6 +1178,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** review against route files.
 - **Status:** `DONE` — added `docs/API.md` covering auth transports, guest carts, the response envelope, error codes, rate limits, and every route with request/response examples; a scripted cross-check confirmed all 39 API routes (plus the health route) are present and no extra routes are documented. `README.md` now links the reference and no longer lists it as missing.
 
+### DOC-05 — Refresh stale status sections in `progress.md`
+- **Priority:** P2
+- **Module:** Documentation
+- **Objective:** Make the project status document match the current API-driven application.
+- **Likely files:** `progress.md`, `TASKS.md`.
+- **Dependencies:** DOC-04.
+- **Acceptance criteria:** the executive summary, repository structure, verified tech stack, architecture flow, roadmap status, completion estimates, and next actions reflect the current implementation and test counts; the original audit is clearly labelled historical; no stale claims that cart/orders/payments/admin are mock or disconnected remain.
+- **Testing:** cross-check the edited document against package manifests, route files, page inventory, test counts, and `TASKS.md`.
+- **Status:** `DONE` — rewrote the summary, structure, stack, architecture, roadmap, completion estimate, and next-actions sections for the current API-driven app (902 tests: 465 backend + 437 frontend), relabelled section 2 as the preserved original audit, refreshed the admin/security/table-a11y status, and updated the file inventories. Documentation-only change; commit pending.
+
 ### DEPLOY-01 — Deployment configuration
 - **Priority:** P2
 - **Module:** Release
@@ -1452,11 +1462,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DOC-05 — Refresh stale status sections in `progress.md`.**
+**DEPLOY-02 — Configure trusted-proxy handling for rate limiting.**
 
-Why: the top-level summary, tech-stack section, architecture diagram, and "Immediate Next Actions" still describe the original mock-data audit (no fetch layer, no React Query, Zustand unused, cart/orders/payments missing), which directly contradicts the current implemented application and makes the status document misleading.
+Why: the rate limiters key on `req.ip`. Behind a reverse proxy or load balancer, Express only trusts `X-Forwarded-For` when `trust proxy` is configured; without it every user shares the proxy's IP and the global/auth/cart limits throttle each other, or a misconfigured blanket trust lets clients spoof their IP with a header.
 
-**Definition of done:** rewrite the executive summary, verified tech stack, architecture flow, completion percentages, and next-actions list in `progress.md` to match the current API-driven app and test counts while preserving clearly labelled historical audit sections; no code changes.
+**Definition of done:** add an opt-in `TRUST_PROXY` environment setting (documented in `.env.example` and the README) applied via `app.set("trust proxy", ...)` before the limiters, with tests proving a trusted hop is honoured for client IPs while the default keeps proxy headers ignored, and all rate-limit tests/lint still pass.
 
 ---
 
@@ -1473,4 +1483,4 @@ Why: the top-level summary, tech-stack section, architecture diagram, and "Immed
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DOC-05 (refresh stale progress summary).
+- **P2:** DEPLOY-02 (trusted proxy for rate limiting).
