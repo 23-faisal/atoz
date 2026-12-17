@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 457 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 459 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1014,6 +1014,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** Supertest for literal regex metacharacters, inclusive price ranges, invalid/negative/inverted price filters, malformed detail and similar ids, plus the existing suite.
 - **Status:** `DONE` — escaped `search` with the same regex-escape helper pattern as the admin lists, added non-negative price parsing with clear `400` errors and an inverted-range check, and added `isValidObjectId` guards returning the standard `404 Product not found` envelope on detail/similar routes. Five new backend tests cover literal metacharacters, price range filtering, malformed/negative/inverted price filters, and malformed ids; backend now at 457 tests; commit `8fd60b4`.
 
+### SEC-10 — Add a global API rate limiter
+- **Priority:** P2
+- **Module:** Backend security
+- **Objective:** Cap per-IP request volume for the whole API, not just auth and cart routes.
+- **Likely files:** `backend/src/middlewares/rateLimit.middleware.js`, `backend/src/app.js`, `backend/tests/apiRateLimit.test.js`, `backend/.env.example`, `docs/API.md`.
+- **Dependencies:** SEC-01 (existing rate-limit middleware), DEPLOY-01.
+- **Acceptance criteria:** a configurable limiter (default 300 requests/min/IP, overridable via `API_RATE_LIMIT_WINDOW_MS`/`API_RATE_LIMIT_MAX`) is mounted on `/api`; `/api/health` remains exempt; excess requests return the shared JSON `429` envelope and standard rate-limit headers; the stricter auth/cart limiters still apply.
+- **Testing:** Supertest for the 429 envelope and headers after the configured limit, health probes bypassing the limiter, plus existing auth/cart limiter suites.
+- **Status:** `DONE` — added `apiRateLimiter` to the shared rate-limit middleware and mounted it on `/api` after the `/api/health` route so probes stay exempt. Overrides are documented in `.env.example`; two new tests cover the 429 envelope/headers and health exemption while the existing auth/cart suites pass unchanged. Backend now at 459 tests; commit `012103b`.
+
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
 - **Module:** Media
@@ -1402,11 +1412,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**SEC-10 — Add a global API rate limiter.**
+**PROD-FIX-16 — Return 404 for malformed admin product ids.**
 
-Why: only `/api/users` auth endpoints and `/api/cart` are rate-limited; the rest of the public and authenticated API (catalogue search, coupons, orders reads, admin routes) has no general per-IP cap, leaving it open to scraper floods and accidental request loops.
+Why: the admin product edit and delete controllers pass `req.params.id` straight to Mongoose; malformed ids raise `CastError`, which `normalizeError` does not recognise and turns into a `500 Internal Server Error` instead of the same `404 Product not found` used by the public product routes.
 
-**Definition of done:** add a configurable `apiRateLimiter` (env-overridable window/max, JSON 429 envelope matching the existing limiters) mounted on `/api` after the health route so `/api/health` stays probe-friendly and the stricter auth/cart limiters still apply; tests cover the 429 envelope/headers and confirm health probes and normal requests are unaffected; update `backend/.env.example` and `progress.md` documentation.
+**Definition of done:** validate `req.params.id` with `mongoose.isValidObjectId` in `editProduct.controller.js` and `deleteProduct.controller.js` and return the existing `404 Product not found` envelope; add Supertest cases for malformed ids on both routes and confirm valid/unknown-id behaviour, auth, and deletion remain unchanged.
 
 ---
 
@@ -1423,4 +1433,4 @@ Why: only `/api/users` auth endpoints and `/api/cart` are rate-limited; the rest
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** SEC-10 (global API rate limiter).
+- **P2:** PROD-FIX-16 (malformed admin product ids).

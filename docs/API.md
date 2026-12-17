@@ -73,10 +73,13 @@ Errors:
 
 | Scope | Default | Overrides |
 | ----- | ------- | --------- |
+| All `/api/*` except `GET /api/health` | 300 requests / min / IP | `API_RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT_MAX` |
 | `POST /api/users/register`, `POST /api/users/login`, `POST /api/users/refresh` | 20 requests / 15 min / IP | `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` |
 | `/api/cart/*` | 120 requests / min / IP | `CART_RATE_LIMIT_WINDOW_MS`, `CART_RATE_LIMIT_MAX` |
 
-Exceeding a limit returns `429` with the standard error envelope.
+Exceeding a limit returns `429` with the standard error envelope. The
+`/api/users` and `/api/cart` routes keep their stricter limits in addition to
+the general API cap. `GET /api/health` is never rate-limited.
 
 ## Endpoint index
 
