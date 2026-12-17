@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import EmptyState from "@/components/Common/EmptyState";
 import ErrorState from "@/components/Common/ErrorState";
 import Loader from "@/components/Common/Loader";
-import { useAdminCoupons } from "@/hooks/useAdminCoupons";
+import {
+  useAdminCoupons,
+  useDeleteCoupon,
+} from "@/hooks/useAdminCoupons";
 
 const formatPrice = (value) => `$ ${Number(value || 0).toLocaleString()}`;
 
@@ -29,12 +33,14 @@ const AdminCouponManagementPage = () => {
   const [isActive, setIsActive] = useState("");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
 
   const { data, isPending, isError, error, refetch } = useAdminCoupons({
     page,
     search,
     isActive,
   });
+  const { mutateAsync: removeCoupon } = useDeleteCoupon();
 
   const coupons = data?.coupons ?? [];
   const total = data?.total ?? 0;
@@ -50,6 +56,30 @@ const AdminCouponManagementPage = () => {
   const handleActiveFilter = (event) => {
     setPage(1);
     setIsActive(event.target.value);
+  };
+
+  const handleDelete = async (coupon) => {
+    const confirmed = window.confirm(
+      `Delete coupon ${coupon.code}? This cannot be undone.`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setDeletingId(coupon._id);
+
+    try {
+      await removeCoupon(coupon._id);
+      toast.success("Coupon deleted successfully");
+      if (coupons.length === 1 && currentPage > 1) {
+        setPage(currentPage - 1);
+      }
+    } catch (err) {
+      toast.error(err?.message || "Could not delete the coupon");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -150,47 +180,60 @@ const AdminCouponManagementPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {coupons.map((coupon) => (
-                  <tr key={coupon._id} className="border-b hover:bg-slate-100">
-                    <td className="whitespace-nowrap p-4 font-mono font-medium text-gray-900">
-                      {coupon.code}
-                    </td>
-                    <td className="whitespace-nowrap p-4 font-medium text-gray-900">
-                      {formatDiscount(coupon)}
-                    </td>
-                    <td className="whitespace-nowrap p-4">
-                      {Number(coupon.minOrderValue || 0) > 0
-                        ? formatPrice(coupon.minOrderValue)
-                        : "None"}
-                    </td>
-                    <td className="whitespace-nowrap p-4">
-                      {Number(coupon.maxDiscount || 0) > 0
-                        ? formatPrice(coupon.maxDiscount)
-                        : "None"}
-                    </td>
-                    <td className="whitespace-nowrap p-4">
-                      <time dateTime={coupon.expiresAt || undefined}>
-                        {formatDate(coupon.expiresAt)}
-                      </time>
-                    </td>
-                    <td className="whitespace-nowrap p-4">
-                      <span
-                        className={
-                          coupon.isActive
-                            ? "rounded bg-green-100 px-2 py-1 text-xs font-medium text-green-800"
-                            : "rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700"
-                        }
-                      >
-                        {coupon.isActive ? "Active" : "Inactive"}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap p-4">
-                      <Link to={`/admin/coupons/${coupon._id}/edit`}>
-                        <Button variant="secondary">Edit</Button>
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
+                {coupons.map((coupon) => {
+                  const isDeleting = deletingId === coupon._id;
+
+                  return (
+                    <tr key={coupon._id} className="border-b hover:bg-slate-100">
+                      <td className="whitespace-nowrap p-4 font-mono font-medium text-gray-900">
+                        {coupon.code}
+                      </td>
+                      <td className="whitespace-nowrap p-4 font-medium text-gray-900">
+                        {formatDiscount(coupon)}
+                      </td>
+                      <td className="whitespace-nowrap p-4">
+                        {Number(coupon.minOrderValue || 0) > 0
+                          ? formatPrice(coupon.minOrderValue)
+                          : "None"}
+                      </td>
+                      <td className="whitespace-nowrap p-4">
+                        {Number(coupon.maxDiscount || 0) > 0
+                          ? formatPrice(coupon.maxDiscount)
+                          : "None"}
+                      </td>
+                      <td className="whitespace-nowrap p-4">
+                        <time dateTime={coupon.expiresAt || undefined}>
+                          {formatDate(coupon.expiresAt)}
+                        </time>
+                      </td>
+                      <td className="whitespace-nowrap p-4">
+                        <span
+                          className={
+                            coupon.isActive
+                              ? "rounded bg-green-100 px-2 py-1 text-xs font-medium text-green-800"
+                              : "rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700"
+                          }
+                        >
+                          {coupon.isActive ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td className="flex gap-2 whitespace-nowrap p-4">
+                        <Link to={`/admin/coupons/${coupon._id}/edit`}>
+                          <Button variant="secondary">Edit</Button>
+                        </Link>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          aria-label={`Delete ${coupon.code}`}
+                          disabled={isDeleting}
+                          onClick={() => handleDelete(coupon)}
+                        >
+                          {isDeleting ? "Deleting…" : "Delete"}
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

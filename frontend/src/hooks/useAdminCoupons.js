@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import {
   createAdminCoupon,
+  deleteAdminCoupon,
   getAdminCoupon,
   getAdminCoupons,
   updateAdminCoupon,
@@ -77,6 +78,21 @@ export const useUpdateCoupon = () => {
 
   return useMutation({
     mutationFn: ({ couponId, coupon }) => updateAdminCoupon(couponId, coupon),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.couponsRoot,
+      }),
+  });
+};
+
+/**
+ * Delete a coupon and refresh every admin coupon query.
+ */
+export const useDeleteCoupon = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (couponId) => deleteAdminCoupon(couponId),
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: queryKeys.admin.couponsRoot,

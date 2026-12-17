@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/admin", () => ({
   createAdminCoupon: vi.fn(),
+  deleteAdminCoupon: vi.fn(),
   getAdminCoupon: vi.fn(),
   getAdminCoupons: vi.fn(),
   updateAdminCoupon: vi.fn(),
@@ -12,6 +13,7 @@ vi.mock("@/api/admin", () => ({
 import { act } from "@testing-library/react";
 import {
   createAdminCoupon,
+  deleteAdminCoupon,
   getAdminCoupon,
   getAdminCoupons,
   updateAdminCoupon,
@@ -20,6 +22,7 @@ import {
   useAdminCoupon,
   useAdminCoupons,
   useCreateCoupon,
+  useDeleteCoupon,
   useUpdateCoupon,
 } from "@/hooks/useAdminCoupons";
 
@@ -156,5 +159,19 @@ describe("admin coupon mutations", () => {
     });
 
     expect(updateAdminCoupon).toHaveBeenCalledWith("c1", coupon);
+  });
+
+  it("deletes a coupon", async () => {
+    deleteAdminCoupon.mockResolvedValue({ success: true });
+
+    const { result } = renderHook(() => useDeleteCoupon(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync("c1");
+    });
+
+    expect(deleteAdminCoupon).toHaveBeenCalledWith("c1");
   });
 });

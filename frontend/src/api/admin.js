@@ -27,6 +27,9 @@ export const createAdminCoupon = (coupon) =>
 export const updateAdminCoupon = (couponId, coupon) =>
   api.patch(`/admin/coupons/${couponId}`, coupon);
 
+export const deleteAdminCoupon = (couponId) =>
+  api.delete(`/admin/coupons/${couponId}`);
+
 export const updateAdminUserRole = (userId, role) =>
   api.patch(`/admin/users/${userId}/role`, { role });
 

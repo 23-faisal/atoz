@@ -1,14 +1,29 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useAdminCoupons", () => ({
   useAdminCoupons: vi.fn(),
+  useDeleteCoupon: vi.fn(),
+}));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
 }));
 
 import AdminCouponManagementPage from "@/pages/AdminCouponManagementPage";
-import { useAdminCoupons } from "@/hooks/useAdminCoupons";
+import {
+  useAdminCoupons,
+  useDeleteCoupon,
+} from "@/hooks/useAdminCoupons";
+import { toast } from "sonner";
 
 const makeCoupon = (overrides = {}) => ({
   _id: "coupon-1",
@@ -44,9 +59,17 @@ const renderPage = () =>
     </MemoryRouter>
   );
 
+let removeCoupon;
+
 beforeEach(() => {
   vi.clearAllMocks();
+  removeCoupon = vi.fn().mockResolvedValue({ success: true });
   useAdminCoupons.mockReturnValue(couponsState());
+  useDeleteCoupon.mockReturnValue({ mutateAsync: removeCoupon });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("AdminCouponManagementPage", () => {
@@ -218,6 +241,151 @@ describe("AdminCouponManagementPage", () => {
         isActive: "false",
       })
     );
+  });
+
+  it("deletes a confirmed coupon", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    useAdminCoupons.mockReturnValue(
+      couponsState({
+        data: {
+          coupons: [makeCoupon()],
+          total: 1,
+          page: 1,
+          pageSize: 10,
+          totalPages: 1,
+        },
+      })
+    );
+
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete SAVE10" }));
+
+    await waitFor(() => expect(removeCoupon).toHaveBeenCalledWith("coupon-1"));
+    expect(toast.success).toHaveBeenCalledWith("Coupon deleted successfully");
+  });
+
+  it("does not delete when the confirmation is dismissed", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    useAdminCoupons.mockReturnValue(
+      couponsState({
+        data: {
+          coupons: [makeCoupon()],
+          total: 1,
+          page: 1,
+          pageSize: 10,
+          totalPages: 1,
+        },
+      })
+    );
+
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete SAVE10" }));
+
+    expect(confirm).toHaveBeenCalledWith(
+      "Delete coupon SAVE10? This cannot be undone."
+    );
+    expect(removeCoupon).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed coupon deletion", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    removeCoupon.mockRejectedValue(new Error("Could not delete the coupon"));
+    useAdminCoupons.mockReturnValue(
+      couponsState({
+        data: {
+          coupons: [makeCoupon()],
+          total: 1,
+          page: 1,
+          pageSize: 10,
+          totalPages: 1,
+        },
+      })
+    );
+
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete SAVE10" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Could not delete the coupon")
+    );
+    expect(screen.getByRole("button", { name: "Delete SAVE10" })).toBeEnabled();
+  });
+
+  it("returns to the previous page after deleting the last coupon there", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    useAdminCoupons.mockImplementation(({ page = 1 } = {}) =>
+      couponsState({
+        data: {
+          coupons: [makeCoupon({ _id: `coupon-${page}` })],
+          total: 11,
+          page,
+          pageSize: 10,
+          totalPages: 2,
+        },
+      })
+    );
+
+    renderPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() =>
+      expect(useAdminCoupons).toHaveBeenLastCalledWith({
+        page: 2,
+        search: "",
+        isActive: "",
+      })
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete SAVE10" }));
+
+    await waitFor(() => expect(removeCoupon).toHaveBeenCalledWith("coupon-2"));
+    await waitFor(() =>
+      expect(useAdminCoupons).toHaveBeenLastCalledWith({
+        page: 1,
+        search: "",
+        isActive: "",
+      })
+    );
+  });
+
+  it("disables the delete button while a deletion is pending", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    let resolveDelete;
+    removeCoupon.mockReturnValue(
+      new Promise((resolve) => {
+        resolveDelete = resolve;
+      })
+    );
+    useAdminCoupons.mockReturnValue(
+      couponsState({
+        data: {
+          coupons: [makeCoupon()],
+          total: 1,
+          page: 1,
+          pageSize: 10,
+          totalPages: 1,
+        },
+      })
+    );
+
+    renderPage();
+
+    const deleteButton = screen.getByRole("button", {
+      name: "Delete SAVE10",
+    });
+    fireEvent.click(deleteButton);
+
+    await waitFor(() => expect(deleteButton).toBeDisabled());
+    expect(screen.getByText("Deleting…")).toBeInTheDocument();
+
+    await act(async () => {
+      resolveDelete({ success: true });
+    });
+
+    await waitFor(() => expect(deleteButton).toBeEnabled());
   });
 
   it("paginates through coupons", async () => {

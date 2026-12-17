@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api", () => ({
-  api: { get: vi.fn(), patch: vi.fn(), post: vi.fn() },
+  api: { delete: vi.fn(), get: vi.fn(), patch: vi.fn(), post: vi.fn() },
 }));
 
 import { api } from "@/lib/api";
 import {
   createAdminCoupon,
+  deleteAdminCoupon,
   getAdminAuditLogs,
   getAdminCoupon,
   getAdminCoupons,
@@ -15,6 +16,7 @@ import {
 } from "@/api/admin";
 
 beforeEach(() => {
+  api.delete.mockReset();
   api.get.mockReset();
   api.patch.mockReset();
   api.post.mockReset();
@@ -63,6 +65,12 @@ describe("admin coupon mutations", () => {
     updateAdminCoupon("c1", coupon);
 
     expect(api.patch).toHaveBeenCalledWith("/admin/coupons/c1", coupon);
+  });
+
+  it("deletes a coupon", () => {
+    deleteAdminCoupon("c1");
+
+    expect(api.delete).toHaveBeenCalledWith("/admin/coupons/c1");
   });
 });
 
