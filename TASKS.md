@@ -1,9 +1,9 @@
 # TASKS.md — AtoZ Incremental Development Roadmap
 
-> **Analysis date:** 2026-12-12
-> **Repository:** `23-faisal/atoz` · branch `main` · HEAD `5a3bebf` · 48 commits
-> **Source of truth:** verified against every file under `backend/src` and `frontend/src`.
-> **Session status:** Phase 0 P0 complete; Phase 2 (Auth) complete; Phase 3 (Frontend Integration) **complete**; Phase 4 (Cart) **complete**; Phase 5 (Orders) and Phase 6 (Payments) **complete**; Phase 7 (Admin APIs/UI) in progress — `ADMIN-BE-01`..`06` and `ADMIN-FE-01`..`03` done; the dashboard UI is next.
+> **Repository:** `23-faisal/atoz` · branch `main`
+> **Last refreshed:** 2026-12-17
+> **Source of truth:** verified against `backend/src`, `frontend/src`, and both test suites.
+> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, and deployment configuration are done; staging provisioning, password reset/email verification, transactional email, log aggregation/alerting, and manual colour-contrast review remain.
 
 ## Status legend
 
@@ -19,7 +19,7 @@
 | Backend dev | `cd backend && npm run dev` | works once deps + `.env` exist |
 | Backend start | `cd backend && npm start` | works once deps + `.env` exist |
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
-| Frontend build | `cd frontend && npm run build` | available |
+| Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 469 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
@@ -28,27 +28,24 @@
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
 
-> All Phase 0 P0 work is complete. Phase 1 correction: `PROD-FIX-06`/`07` done; `PROD-FIX-04` done; `PROD-FIX-05`/`08` remain. Phase 2 (Auth) and Phase 3 (Frontend Integration) are **complete**. Phase 4 (Cart) is in progress: cart backend (`CART-BE-01`..`05`) is done; `CART-FE-01` is next, with `CART-BE-06` (guest merge) still pending. Phase 0 tooling and security work is complete.
+> Phases 0–8 are complete. Phase 9 is in progress; see `progress.md` for the current completion estimate and remaining release work.
 
 ## Verified status snapshot
 
 | Area | Status | Evidence |
 |---|---|---|
-| Backend auth API | `DONE` (partial) | register/login/profile in `user.controller.js` |
-| Cookie auth | `WIP` | cookie set at `user.controller.js:56`, never read in `auth.middleware.js` |
-| Logout | `TODO` | no route |
-| Product CRUD API | `DONE` | 8 controllers + routes |
-| Product filtering | `WIP` (broken) | `getAllProduct.controller.js:31,45,49` wrong field names |
-| Product 404 handling | `WIP` (broken) | missing `return` in single + similar controllers |
-| Cart API | `TODO` | `cart.model.js` exists, never imported |
-| Order/payment/review domains | `TODO` | no models/routes |
-| Frontend screens | `DONE` (visual only) | 12 pages + components |
-| Frontend API integration | `TODO` | zero `fetch`/`axios`/`VITE_` matches |
-| Frontend state | `TODO` | `zustand` installed, never imported |
-| Admin UI | `DONE` (mock only) | all admin pages use inline mock arrays |
-| Tests / CI / docs | `TODO` | none; default Vite README only |
+| Backend auth API | `DONE` | Cookie + Bearer auth, rotating refresh sessions, password change, logout, and saved addresses |
+| Backend product API | `DONE` | CRUD, published-only reads, escaped search, validated price filters, pagination, and malformed-id 404s |
+| Cart API | `DONE` | Guest carts, authenticated carts, and merge on login |
+| Order/payment/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; SSLCommerz sandbox/live-ready with idempotent IPN |
+| Admin API | `DONE` | Users, products, orders, coupons, dashboard metrics, audit logs, and Cloudinary uploads |
+| Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
+| Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
+| Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
+| Tests / CI / docs / deployment config | `DONE` | 906 automated tests (469 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Email / staging / alerting | `TODO` | Password reset/email verification, transactional email, provisioned staging smoke test, and log aggregation/alerting remain |
 
-**Overall completion: ~30%** (strong mocked UI + partial product/auth API, fully disconnected).
+**Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
 
 ---
 
@@ -1186,7 +1183,17 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** DOC-04.
 - **Acceptance criteria:** the executive summary, repository structure, verified tech stack, architecture flow, roadmap status, completion estimates, and next actions reflect the current implementation and test counts; the original audit is clearly labelled historical; no stale claims that cart/orders/payments/admin are mock or disconnected remain.
 - **Testing:** cross-check the edited document against package manifests, route files, page inventory, test counts, and `TASKS.md`.
-- **Status:** `DONE` — rewrote the summary, structure, stack, architecture, roadmap, completion estimate, and next-actions sections for the current API-driven app (902 tests: 465 backend + 437 frontend), relabelled section 2 as the preserved original audit, refreshed the admin/security/table-a11y status, and updated the file inventories. Documentation-only change; commit pending.
+- **Status:** `DONE` — rewrote the summary, structure, stack, architecture, roadmap, completion estimate, and next-actions sections for the current API-driven app (902 tests: 465 backend + 437 frontend), relabelled section 2 as the preserved original audit, refreshed the admin/security/table-a11y status, and updated the file inventories. Documentation-only change; commit `3f8f965`.
+
+### DOC-06 — Refresh the stale header and status snapshot in `TASKS.md`
+- **Priority:** P2
+- **Module:** Documentation
+- **Objective:** Make the top of `TASKS.md` match the current completed application.
+- **Likely files:** `TASKS.md`.
+- **Dependencies:** DOC-05, DEPLOY-02.
+- **Acceptance criteria:** header metadata, session status, run/verify table, and verified status snapshot reflect Phases 0–8 complete, Phase 9 in progress, the current test counts, and the actual remaining release work; the historical task log below is preserved.
+- **Testing:** cross-check the updated snapshot against `progress.md`, package manifests, and the latest test results; review the diff.
+- **Status:** `DONE` — replaced the audit-era header and snapshot (which claimed missing logout/cart, broken filters, and mocked admin screens) with the current state: Phases 0–8 complete, Phase 9 in progress (staging, email flows, alerting, contrast review remaining), 906 tests, and ~92% completion. Fixed the DOC-05 commit reference. Documentation-only change.
 
 ### DEPLOY-01 — Deployment configuration
 - **Priority:** P2
@@ -1472,11 +1479,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DOC-06 — Refresh the stale header and status snapshot in `TASKS.md`.**
+**DEPLOY-03 — Fail fast on a malformed `TRUST_PROXY` setting.**
 
-Why: the top of `TASKS.md` still records the original audit date/HEAD and claims Phase 7 is in progress, logout/cart are missing, and product filtering/404s are broken, which contradicts the completed Phase 0–8 work recorded lower in the same file.
+Why: `resolveTrustProxy` deliberately falls back to `false` for permissive or malformed values, which is safe but silent. An operator who sets `TRUST_PROXY=true` or mistypes a proxy CIDR would start successfully while rate limits key on the proxy IP for every client, and the only clue would be unexpected 429s.
 
-**Definition of done:** update the header metadata, session status, test count, run/verify notes, and verified status snapshot in `TASKS.md` so they match the current application (Phases 0–8 complete, Phase 9 in progress, 906 tests) without deleting the historical task log; documentation-only change.
+**Definition of done:** validate the raw `TRUST_PROXY` environment value during server startup (accepting unset, `false`, `0`, positive hop counts, and valid proxy names/IPs/CIDR ranges) and reject invalid values with a clear error before connecting or listening; document the startup behavior and add tests for valid, disabled, and invalid values plus the startup failure path; backend tests and lint pass.
 
 ---
 
@@ -1493,4 +1500,4 @@ Why: the top of `TASKS.md` still records the original audit date/HEAD and claims
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DOC-06 (refresh stale TASKS.md header).
+- **P2:** DEPLOY-03 (validate TRUST_PROXY at startup).
