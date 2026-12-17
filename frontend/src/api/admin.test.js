@@ -1,12 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/api", () => ({ api: { post: vi.fn() } }));
+vi.mock("@/lib/api", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
 
 import { api } from "@/lib/api";
-import { uploadAdminImage } from "@/api/admin";
+import { getAdminAuditLogs, uploadAdminImage } from "@/api/admin";
 
 beforeEach(() => {
+  api.get.mockReset();
   api.post.mockReset();
+});
+
+describe("getAdminAuditLogs", () => {
+  it("requests the admin audit log list with pagination", () => {
+    getAdminAuditLogs({ page: 2, pageSize: 20 });
+
+    expect(api.get).toHaveBeenCalledWith("/admin/audit-logs", {
+      query: { page: 2, pageSize: 20 },
+    });
+  });
 });
 
 describe("admin image API", () => {

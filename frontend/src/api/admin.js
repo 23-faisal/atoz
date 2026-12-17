@@ -12,6 +12,9 @@ export const getAdminUsers = (query = {}) =>
 
 export const getAdminMetrics = () => api.get("/admin/metrics");
 
+export const getAdminAuditLogs = (query = {}) =>
+  api.get("/admin/audit-logs", { query });
+
 export const updateAdminUserRole = (userId, role) =>
   api.patch(`/admin/users/${userId}/role`, { role });
 

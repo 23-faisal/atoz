@@ -1,0 +1,142 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import EmptyState from "@/components/Common/EmptyState";
+import ErrorState from "@/components/Common/ErrorState";
+import Loader from "@/components/Common/Loader";
+import { useAdminAuditLogs } from "@/hooks/useAdminAuditLogs";
+
+const formatTime = (value) => {
+  if (!value) {
+    return "Unknown";
+  }
+
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime()) ? "Unknown" : date.toLocaleString();
+};
+
+const AdminAuditLogPage = () => {
+  const [page, setPage] = useState(1);
+  const { data, isPending, isError, error, refetch } = useAdminAuditLogs({
+    page,
+  });
+
+  const auditLogs = data?.auditLogs ?? [];
+  const total = data?.total ?? 0;
+  const currentPage = data?.page ?? page;
+  const totalPages = data?.totalPages ?? 0;
+
+  return (
+    <div className="mx-auto max-w-7xl p-2 md:p-6">
+      <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-2xl font-bold md:text-3xl">Audit Log</h1>
+        <p className="text-sm text-slate-500">
+          {total} {total === 1 ? "entry" : "entries"}
+        </p>
+      </div>
+
+      {isPending && <Loader message="Loading audit logs…" />}
+
+      {isError && (
+        <ErrorState
+          message={error?.message || "Could not load audit logs"}
+          onRetry={refetch}
+        />
+      )}
+
+      {!isPending && !isError && auditLogs.length === 0 && (
+        <EmptyState message="No audit entries found." />
+      )}
+
+      {!isPending && !isError && auditLogs.length > 0 && (
+        <>
+          <div className="overflow-x-auto shadow-md sm:rounded-lg">
+            <table className="min-w-full text-left text-slate-500">
+              <caption className="sr-only">
+                Administrative changes recorded by the server
+              </caption>
+              <thead>
+                <tr className="bg-gray-100 text-xs uppercase text-gray-700">
+                  <th scope="col" className="px-4 py-3">
+                    Time
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Admin
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Method
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Path
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditLogs.map((entry) => (
+                  <tr
+                    key={entry._id}
+                    className="border-b hover:bg-slate-100"
+                  >
+                    <td className="whitespace-nowrap p-4 font-medium text-gray-900">
+                      <time dateTime={entry.createdAt}>
+                        {formatTime(entry.createdAt)}
+                      </time>
+                    </td>
+                    <td className="whitespace-nowrap p-4">
+                      <span className="block font-medium text-gray-900">
+                        {entry.admin?.name ?? "Unknown admin"}
+                      </span>
+                      {entry.admin?.email && (
+                        <span className="block text-sm text-slate-500">
+                          {entry.admin.email}
+                        </span>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap p-4 font-mono text-xs font-medium text-gray-900">
+                      {entry.method}
+                    </td>
+                    <td className="break-all p-4 font-mono text-xs text-gray-900">
+                      {entry.path}
+                    </td>
+                    <td className="whitespace-nowrap p-4 font-medium text-gray-900">
+                      {entry.status}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
+            <p className="text-sm text-slate-500">
+              Page {currentPage} of {Math.max(totalPages, 1)}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((previous) => Math.max(previous - 1, 1))}
+              >
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage((previous) => previous + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default AdminAuditLogPage;

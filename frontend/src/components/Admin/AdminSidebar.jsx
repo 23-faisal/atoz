@@ -1,6 +1,7 @@
 import {
   FaBoxOpen,
   FaClipboardList,
+  FaHistory,
   FaSignOutAlt,
   FaStore,
   FaUser,
@@ -65,6 +66,10 @@ const AdminSidebar = () => {
         <NavLink to="/admin/orders" className={navLinkClass}>
           <FaClipboardList className="w-6 h-6 " />{" "}
           <span className="ml-4 text-xl ">Orders</span>
+        </NavLink>
+        <NavLink to="/admin/audit-logs" className={navLinkClass}>
+          <FaHistory className="w-6 h-6 " />{" "}
+          <span className="ml-4 text-xl ">Audit Log</span>
         </NavLink>
 
         {/* Opens the customer storefront; there is no separate admin shop page. */}

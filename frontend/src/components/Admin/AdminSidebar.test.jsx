@@ -119,5 +119,20 @@ describe("AdminSidebar", () => {
       "href",
       "/admin/orders"
     );
+    expect(screen.getByRole("link", { name: /audit log/i })).toHaveAttribute(
+      "href",
+      "/admin/audit-logs"
+    );
+  });
+
+  it("highlights the audit log route", () => {
+    renderSidebar("/admin/audit-logs");
+
+    expect(screen.getByRole("link", { name: /audit log/i })).toHaveClass(
+      "bg-gray-700"
+    );
+    expect(screen.getByRole("link", { name: /orders/i })).toHaveClass(
+      "text-gray-300"
+    );
   });
 });
