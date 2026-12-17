@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 487 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 489 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -42,7 +42,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 924 automated tests (487 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Tests / CI / docs / deployment config | `DONE` | 926 automated tests (489 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
 | Email / staging / alerting | `TODO` | Password reset/email verification, transactional email, provisioned staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1215,6 +1215,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** tests for URL building/validation, healthy check, HTTP/JSON/payload/network/timeout failures, and CLI exit/output behavior against a local HTTP server; full backend coverage/lint.
 - **Status:** `DONE` — added the smoke-check module and `npm run smoke` script with clear error messages and exit codes; documented usage in README and `docs/API.md`. Backend now at 480 tests (38 files); commit `b61f7ed`.
 
+### SEC-11 — Pin the JWT signing algorithm to HS256
+- **Priority:** P2
+- **Module:** Backend authentication
+- **Objective:** Explicitly pin JWT signing and verification to HS256.
+- **Likely files:** `backend/src/utils/authSession.js`, `backend/src/middlewares/auth.middleware.js`, `backend/src/middlewares/optionalAuth.middleware.js`, `backend/tests/auth.test.js`, `docs/API.md`.
+- **Dependencies:** AUTH-01.
+- **Acceptance criteria:** access tokens are signed with `HS256`; required and optional auth verify only `HS256`; tokens signed with another HMAC algorithm are rejected as invalid; normal login/refresh/profile flows still pass; API auth docs mention the algorithm.
+- **Testing:** assertions on the issued token header, HS384 token rejection on profile and cart routes, existing auth/cart suites; full backend coverage/lint.
+- **Status:** `DONE` — added `JWT_ALGORITHM = "HS256"`, pinned `jwt.sign` and both `jwt.verify` call sites, and documented it in `docs/API.md`. Backend now at 489 tests; commit `4651d85`.
+
 ### DEPLOY-05 — Handle SIGTERM/SIGINT with graceful server and database shutdown
 - **Priority:** P2
 - **Module:** Backend deployment / lifecycle
@@ -1519,11 +1529,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**SEC-11 — Pin the JWT signing algorithm to HS256.**
+**DEPLOY-06 — Validate `JWT_SECRET` at startup.**
 
-Why: `jwt.sign` and `jwt.verify` currently rely on library defaults rather than explicitly pinning the algorithm. Pinning `HS256` on both signing and verification avoids algorithm-confusion/misconfiguration risk while remaining compatible with all existing tokens.
+Why: `server.js` validates payment and proxy configuration before connecting, but never checks `JWT_SECRET`. A missing or short secret lets the process start and then fails on every register/login with a 500, and a weak secret undermines token security.
 
-**Definition of done:** set `algorithm: "HS256"` when signing access tokens and restrict every `jwt.verify` call (required and optional auth) to `algorithms: ["HS256"]`; add tests proving a token signed with another HMAC algorithm is rejected and normal login/refresh/profile flows still pass; update `docs/API.md` auth notes; backend tests and lint pass.
+**Definition of done:** add a startup validator that requires a non-empty `JWT_SECRET` in every environment and at least 32 characters in production (with a clear error naming the variable), run it before connecting/listening, add valid/missing/short/production tests plus a startup-failure test proving no connect or listen, document the behavior in `.env.example`/README, and keep backend tests and lint passing.
 
 ---
 
@@ -1540,4 +1550,4 @@ Why: `jwt.sign` and `jwt.verify` currently rely on library defaults rather than 
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** SEC-11 (pin JWT algorithm).
+- **P2:** DEPLOY-06 (validate JWT_SECRET at startup).

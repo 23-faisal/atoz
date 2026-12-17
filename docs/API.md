@@ -18,7 +18,8 @@ requires the `admin` role. Two transports are accepted:
    `secure` in production).
 2. An `Authorization: Bearer <jwt>` header, for API clients.
 
-Access tokens expire after 36 hours. Register/login also set a rotating
+Access tokens are HS256 JWTs and expire after 36 hours; tokens signed with
+another algorithm are rejected as invalid. Register/login also set a rotating
 `refreshToken` cookie (also `httpOnly`, `sameSite: "strict"`, scoped to
 `/api/users`, 30 days by default). `POST /api/users/refresh` exchanges it for a
 fresh access token and rotates the refresh token; the old value is rejected
