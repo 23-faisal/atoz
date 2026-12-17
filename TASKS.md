@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 427 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 388 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 398 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1278,6 +1278,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component tests for both refund states on each page plus an ordinary cancelled order, and axe scans including the refund-pending state.
 - **Status:** `DONE` — added a shared `RefundBadge` used by the My Orders status cell and the confirmation page's payment-status row. It renders "Refund pending" for cancelled orders flagged by `payment.needsRefund`, "Refunded" for cancelled orders with `payment.status: "refunded"`, and nothing otherwise. Four tests cover both labels on My Orders, both states on the confirmation page, the ordinary cancelled order, and axe scans including the refund-pending badge; frontend now at 388 tests; commit `587eea2`.
 
+### SEC-08 — Add an admin audit log page
+- **Priority:** P2
+- **Module:** Frontend admin
+- **Objective:** Give administrators a screen to review the persisted audit trail.
+- **Likely files:** `frontend/src/api/admin.js`, `frontend/src/hooks/useAdminAuditLogs.js`, `frontend/src/lib/queryClient.js`, `frontend/src/pages/AdminAuditLogPage.jsx`, `frontend/src/App.jsx`, `frontend/src/components/Admin/AdminSidebar.jsx`, their tests.
+- **Dependencies:** SEC-07.
+- **Acceptance criteria:** an API helper and TanStack Query hook request `/admin/audit-logs` with `page`/`pageSize`; a lazy admin route and sidebar link render a newest-first table with time, admin name/email, method, path, and status; loading, error with retry, empty, and pagination states work accessibly.
+- **Testing:** API helper and hook tests, component tests for loader/error/empty/rows/pagination/axe, and sidebar link/active-state tests.
+- **Status:** `DONE` — added `getAdminAuditLogs`, `useAdminAuditLogs` (normalized `auditLogs`/pagination metadata with `keepPreviousData`), admin audit query keys, a lazy `/admin/audit-logs` route, and an "Audit Log" sidebar link with `FaHistory`. `AdminAuditLogPage` renders an accessible table with a screen-reader caption and `scope="col"` headers, falls back to "Unknown admin" for deleted admins, and paging uses Previous/Next buttons. Ten new frontend tests cover the API call, hook normalization/fallback, page states, paging, axe scans with rows, and sidebar link/active state; frontend now at 398 tests; commit `25e6e6e`.
+
 ### SEC-07 — Add an admin-only audit log listing endpoint
 - **Priority:** P2
 - **Module:** Backend security / observability
@@ -1322,11 +1332,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**SEC-08 — Add an admin audit log page.**
+**SEC-09 — Add date-range and admin filters to the audit log page.**
 
-Why: the audit trail can now be queried through `GET /api/admin/audit-logs`, but administrators have no screen in the admin area to review it.
+Why: `GET /api/admin/audit-logs` already supports `admin`, `from`, and `to`, but the new page only offers pagination, so narrowing a long trail means scanning every page.
 
-**Definition of done:** an API helper and TanStack Query hook call `/admin/audit-logs` with `page`/`pageSize`; an admin route and sidebar link render a newest-first table showing time, admin name/email, method, path, and status; pagination controls handle empty, loading, and error states accessibly; component/hook tests cover rendering, paging, error/empty states, and an axe scan.
+**Definition of done:** the audit log page shows labelled date inputs (`from`/`to`, sent as ISO bounds) and an admin selector populated from the admin user list; applying or clearing filters resets to page 1 and requests the corresponding query parameters; invalid ranges are shown or blocked before the request; tests cover filter requests, reset-to-page-1, clearing filters, and axe accessibility.
 
 ---
 
@@ -1343,4 +1353,4 @@ Why: the audit trail can now be queried through `GET /api/admin/audit-logs`, but
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** SEC-08 (admin audit log page).
+- **P2:** SEC-09 (audit log page filters).
