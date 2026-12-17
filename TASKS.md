@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 489 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 494 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -42,7 +42,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 926 automated tests (489 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Tests / CI / docs / deployment config | `DONE` | 931 automated tests (494 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
 | Email / staging / alerting | `TODO` | Password reset/email verification, transactional email, provisioned staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1215,6 +1215,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** tests for URL building/validation, healthy check, HTTP/JSON/payload/network/timeout failures, and CLI exit/output behavior against a local HTTP server; full backend coverage/lint.
 - **Status:** `DONE` — added the smoke-check module and `npm run smoke` script with clear error messages and exit codes; documented usage in README and `docs/API.md`. Backend now at 480 tests (38 files); commit `b61f7ed`.
 
+### DEPLOY-06 — Validate `JWT_SECRET` at startup
+- **Priority:** P2
+- **Module:** Backend authentication / deployment
+- **Objective:** Fail fast on a missing or weak JWT signing secret instead of failing at login time.
+- **Likely files:** `backend/src/config/authConfig.js`, `backend/src/server.js`, `backend/tests/setup.js`, `backend/tests/authConfig.test.js`, `backend/tests/server.test.js`, `backend/.env.example`, `README.md`.
+- **Dependencies:** SEC-11, DEPLOY-01.
+- **Acceptance criteria:** `validateJwtSecret` requires a non-empty secret in every environment and at least 32 random characters in production, rejects the example placeholder in production with a clear error naming `JWT_SECRET`, and `startServer` validates before connecting or listening; docs note the behavior.
+- **Testing:** unit tests for development/test acceptance, production 32+ acceptance, missing/whitespace rejection, short/placeholder production rejection, plus a startup test proving no connect/listen with an empty `JWT_SECRET`; full backend coverage/lint.
+- **Status:** `DONE` — added `validateJwtSecret`, wired it into `startServer` before proxy/payment validation and DB connect, added dummy test setup secret, and documented startup checks. Backend now at 494 tests (40 files); commit `2aa84e0`.
+
 ### SEC-11 — Pin the JWT signing algorithm to HS256
 - **Priority:** P2
 - **Module:** Backend authentication
@@ -1529,11 +1539,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DEPLOY-06 — Validate `JWT_SECRET` at startup.**
+**AUTH-09 — Add a "log out of all sessions" endpoint and control.**
 
-Why: `server.js` validates payment and proxy configuration before connecting, but never checks `JWT_SECRET`. A missing or short secret lets the process start and then fails on every register/login with a 500, and a weak secret undermines token security.
+Why: users can log out of the current refresh session, and are capped at 10 sessions, but there is no way to revoke every session at once after a suspected token leak or on a shared device.
 
-**Definition of done:** add a startup validator that requires a non-empty `JWT_SECRET` in every environment and at least 32 characters in production (with a clear error naming the variable), run it before connecting/listening, add valid/missing/short/production tests plus a startup-failure test proving no connect or listen, document the behavior in `.env.example`/README, and keep backend tests and lint passing.
+**Definition of done:** add an authenticated `POST /api/users/logout-all` endpoint that clears all stored refresh sessions for the user, clears auth cookies, returns `200`, and enforces `no-store`; expose a corresponding profile/logout action in the frontend with loading/error handling; add backend and frontend tests covering revocation of all sessions and cookie clearing; update `docs/API.md`, `TASKS.md`, and `progress.md`; all backend/frontend tests and lint pass.
 
 ---
 
@@ -1550,4 +1560,4 @@ Why: `server.js` validates payment and proxy configuration before connecting, bu
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-06 (validate JWT_SECRET at startup).
+- **P2:** AUTH-09 (logout all sessions).

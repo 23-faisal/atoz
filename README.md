@@ -76,7 +76,7 @@ errors are logged and exit non-zero.
 | `PORT`        | No       | HTTP port. Defaults to `3000`.                                     |
 | `CLIENT_URL`  | No       | Comma-separated CORS allowlist. Defaults to `http://localhost:5173`.|
 | `MONGO_URI`   | Yes      | MongoDB connection string.                                         |
-| `JWT_SECRET`  | Yes      | Secret used to sign and verify JWTs.                               |
+| `JWT_SECRET`  | Yes      | Secret used to sign and verify JWTs. Required in every environment; production requires a random value of at least 32 characters. |
 | `SALT_ROUNDS` | Yes      | bcrypt salt rounds used when hashing passwords.                    |
 | `TRUST_PROXY` | No       | Set when behind a reverse proxy/load balancer so rate limits use the client IP (`1` for one hop, or trusted proxy IPs/CIDR ranges). Ignored by default; invalid or permissive values stop startup. |
 | `REFRESH_TOKEN_TTL_DAYS` | No | Refresh-session lifetime in days. Defaults to `30`.       |
@@ -92,9 +92,10 @@ errors are logged and exit non-zero.
 | `LOG_REQUESTS` | No | Structured JSON request logs. Defaults to on outside tests. |
 | `API_RATE_LIMIT_*`, `AUTH_RATE_LIMIT_*`, `CART_RATE_LIMIT_*` | No | Optional rate-limit window/max overrides; defaults are documented in `.env.example`. |
 
-Payment and proxy configuration are validated during server startup, so a
-missing/malformed payment value or an invalid/permissive `TRUST_PROXY` value
-stops the process before it accepts requests.
+Auth, payment, and proxy configuration are validated during server startup,
+so a missing/short production `JWT_SECRET`, a missing/malformed payment value,
+or an invalid/permissive `TRUST_PROXY` value stops the process before it
+accepts requests.
 
 Never commit the real `.env` file. Commit only `.env.example`.
 
@@ -232,7 +233,7 @@ build time** (Vite inlines it).
 | `PORT` | No | Defaults to `3000`. |
 | `CLIENT_URL` | Yes | Comma-separated exact frontend origins allowed by CORS, e.g. `https://atoz.example.com`. |
 | `MONGO_URI` | Yes | Production MongoDB connection string. |
-| `JWT_SECRET` | Yes | Long random secret; never reuse the development value. |
+| `JWT_SECRET` | Yes | Random secret of at least 32 characters in production; never reuse the development value. |
 | `SALT_ROUNDS` | Yes | bcrypt cost, e.g. `10`. |
 | `REFRESH_TOKEN_TTL_DAYS` | No | Refresh-session lifetime; defaults to `30`. |
 | `SSLCZ_STORE_ID`, `SSLCZ_STORE_PASSWD` | Yes | Live SSLCommerz credentials. |
@@ -244,9 +245,9 @@ build time** (Vite inlines it).
 | `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. Admin mutations are also written as `level: "audit"` lines with the admin id and outcome, and persisted to the `auditlogs` collection. |
 | `TRUST_PROXY` | No | Leave unset when the API is directly exposed. Behind a reverse proxy set `1` (or trusted proxy IPs/CIDR ranges) so `X-Forwarded-For` is used for rate-limit client IPs without allowing arbitrary spoofing. Invalid or permissive values stop startup. |
 
-The backend refuses to start when SSLCommerz configuration is incomplete or
-`TRUST_PROXY` is invalid. CORS only allows the exact origins listed in
-`CLIENT_URL`.
+The backend refuses to start when `JWT_SECRET` is missing (or weak in
+production), SSLCommerz configuration is incomplete, or `TRUST_PROXY` is
+invalid. CORS only allows the exact origins listed in `CLIENT_URL`.
 
 ### Health check
 
