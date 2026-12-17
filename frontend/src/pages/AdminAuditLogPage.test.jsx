@@ -5,9 +5,13 @@ import { expectAccessible } from "@/test/axe";
 vi.mock("@/hooks/useAdminAuditLogs", () => ({
   useAdminAuditLogs: vi.fn(),
 }));
+vi.mock("@/hooks/useAdminUsers", () => ({
+  useAdminUsers: vi.fn(),
+}));
 
 import AdminAuditLogPage from "@/pages/AdminAuditLogPage";
 import { useAdminAuditLogs } from "@/hooks/useAdminAuditLogs";
+import { useAdminUsers } from "@/hooks/useAdminUsers";
 
 const makeLog = (overrides = {}) => ({
   _id: "log-1",
@@ -38,6 +42,26 @@ const auditState = (overrides = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   useAdminAuditLogs.mockReturnValue(auditState());
+  useAdminUsers.mockReturnValue({
+    data: {
+      users: [
+        {
+          _id: "admin-1",
+          name: "Audit Admin",
+          email: "admin@example.com",
+          role: "admin",
+        },
+      ],
+      total: 1,
+      page: 1,
+      pageSize: 100,
+      totalPages: 1,
+    },
+    isPending: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  });
 });
 
 describe("AdminAuditLogPage", () => {
@@ -153,6 +177,125 @@ describe("AdminAuditLogPage", () => {
       expect(screen.getByText("Page 1 of 2")).toBeInTheDocument()
     );
     expect(useAdminAuditLogs).toHaveBeenLastCalledWith({ page: 1 });
+  });
+
+  it("applies admin and date filters and resets to the first page", async () => {
+    useAdminAuditLogs.mockImplementation(({ page = 1 } = {}) =>
+      auditState({
+        data: {
+          auditLogs: [makeLog({ _id: `log-${page}` })],
+          total: 25,
+          page,
+          pageSize: 20,
+          totalPages: 2,
+        },
+      })
+    );
+
+    render(<AdminAuditLogPage />);
+
+    expect(
+      screen.getByRole("combobox", { name: "Admin" })
+    ).toHaveValue("");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() =>
+      expect(useAdminAuditLogs).toHaveBeenCalledWith({ page: 2 })
+    );
+
+    fireEvent.change(screen.getByLabelText("Admin"), {
+      target: { value: "admin-1" },
+    });
+    fireEvent.change(screen.getByLabelText("From"), {
+      target: { value: "2026-01-01" },
+    });
+    fireEvent.change(screen.getByLabelText("To"), {
+      target: { value: "2026-01-31" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+
+    await waitFor(() =>
+      expect(useAdminAuditLogs).toHaveBeenLastCalledWith({
+        page: 1,
+        admin: "admin-1",
+        from: "2026-01-01T00:00:00.000Z",
+        to: "2026-01-31T23:59:59.999Z",
+      })
+    );
+    expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
+  });
+
+  it("blocks an invalid date range without requesting filtered entries", () => {
+    render(<AdminAuditLogPage />);
+
+    fireEvent.change(screen.getByLabelText("From"), {
+      target: { value: "2026-02-10" },
+    });
+    fireEvent.change(screen.getByLabelText("To"), {
+      target: { value: "2026-02-01" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Start date must be on or before end date."
+    );
+    expect(useAdminAuditLogs).toHaveBeenLastCalledWith({ page: 1 });
+    expect(
+      useAdminAuditLogs.mock.calls.some(
+        ([args]) => args.admin || args.from || args.to
+      )
+    ).toBe(false);
+  });
+
+  it("clears filters and returns to the first page", async () => {
+    useAdminAuditLogs.mockImplementation((args = {}) =>
+      auditState({
+        data: {
+          auditLogs: [makeLog()],
+          total: 25,
+          page: args.page ?? 1,
+          pageSize: 20,
+          totalPages: 2,
+        },
+      })
+    );
+
+    render(<AdminAuditLogPage />);
+
+    fireEvent.change(screen.getByLabelText("Admin"), {
+      target: { value: "admin-1" },
+    });
+    fireEvent.change(screen.getByLabelText("From"), {
+      target: { value: "2026-01-01" },
+    });
+    fireEvent.change(screen.getByLabelText("To"), {
+      target: { value: "2026-01-31" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+
+    await waitFor(() =>
+      expect(useAdminAuditLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ admin: "admin-1" })
+      )
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() =>
+      expect(useAdminAuditLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 2, admin: "admin-1" })
+      )
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+
+    await waitFor(() =>
+      expect(useAdminAuditLogs).toHaveBeenLastCalledWith({ page: 1 })
+    );
+    expect(screen.getByLabelText("Admin")).toHaveValue("");
+    expect(screen.getByLabelText("From")).toHaveValue("");
+    expect(screen.getByLabelText("To")).toHaveValue("");
+    expect(
+      screen.queryByText("Start date must be on or before end date.")
+    ).not.toBeInTheDocument();
   });
 
   it("has no serious or critical axe violations with entries rendered", async () => {

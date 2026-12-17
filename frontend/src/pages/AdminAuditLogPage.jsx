@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import EmptyState from "@/components/Common/EmptyState";
 import ErrorState from "@/components/Common/ErrorState";
 import Loader from "@/components/Common/Loader";
 import { useAdminAuditLogs } from "@/hooks/useAdminAuditLogs";
+import { useAdminUsers } from "@/hooks/useAdminUsers";
 
 const formatTime = (value) => {
   if (!value) {
@@ -15,16 +17,77 @@ const formatTime = (value) => {
   return Number.isNaN(date.getTime()) ? "Unknown" : date.toLocaleString();
 };
 
+const isValidDateInput = (value) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(new Date(`${value}T00:00:00.000Z`).getTime());
+
+const startOfDay = (value) =>
+  value ? `${value}T00:00:00.000Z` : "";
+
+const endOfDay = (value) =>
+  value ? `${value}T23:59:59.999Z` : "";
+
+const EMPTY_FILTERS = { admin: "", from: "", to: "" };
+
 const AdminAuditLogPage = () => {
   const [page, setPage] = useState(1);
+  const [adminFilter, setAdminFilter] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [appliedFilters, setAppliedFilters] = useState(EMPTY_FILTERS);
+  const [filterError, setFilterError] = useState("");
+
+  const { data: adminData } = useAdminUsers({
+    role: "admin",
+    pageSize: 100,
+  });
+  const admins = adminData?.users ?? [];
+
   const { data, isPending, isError, error, refetch } = useAdminAuditLogs({
     page,
+    ...(appliedFilters.admin ? { admin: appliedFilters.admin } : {}),
+    ...(appliedFilters.from ? { from: appliedFilters.from } : {}),
+    ...(appliedFilters.to ? { to: appliedFilters.to } : {}),
   });
 
   const auditLogs = data?.auditLogs ?? [];
   const total = data?.total ?? 0;
   const currentPage = data?.page ?? page;
   const totalPages = data?.totalPages ?? 0;
+
+  const handleApplyFilters = (event) => {
+    event.preventDefault();
+
+    if (
+      (fromDate && !isValidDateInput(fromDate)) ||
+      (toDate && !isValidDateInput(toDate))
+    ) {
+      setFilterError("Enter valid dates.");
+      return;
+    }
+
+    if (fromDate && toDate && fromDate > toDate) {
+      setFilterError("Start date must be on or before end date.");
+      return;
+    }
+
+    setFilterError("");
+    setPage(1);
+    setAppliedFilters({
+      admin: adminFilter,
+      from: startOfDay(fromDate),
+      to: endOfDay(toDate),
+    });
+  };
+
+  const handleClearFilters = () => {
+    setAdminFilter("");
+    setFromDate("");
+    setToDate("");
+    setFilterError("");
+    setPage(1);
+    setAppliedFilters(EMPTY_FILTERS);
+  };
 
   return (
     <div className="mx-auto max-w-7xl p-2 md:p-6">
@@ -34,6 +97,69 @@ const AdminAuditLogPage = () => {
           {total} {total === 1 ? "entry" : "entries"}
         </p>
       </div>
+
+      <form
+        className="mb-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end"
+        onSubmit={handleApplyFilters}
+      >
+        <div className="flex flex-col gap-1">
+          <label htmlFor="admin-audit-admin" className="text-sm font-medium">
+            Admin
+          </label>
+          <select
+            id="admin-audit-admin"
+            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm"
+            value={adminFilter}
+            onChange={(event) => setAdminFilter(event.target.value)}
+          >
+            <option value="">All admins</option>
+            {admins.map((admin) => (
+              <option key={admin._id} value={admin._id}>
+                {admin.name} ({admin.email})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="admin-audit-from" className="text-sm font-medium">
+            From
+          </label>
+          <Input
+            id="admin-audit-from"
+            type="date"
+            value={fromDate}
+            onChange={(event) => setFromDate(event.target.value)}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="admin-audit-to" className="text-sm font-medium">
+            To
+          </label>
+          <Input
+            id="admin-audit-to"
+            type="date"
+            value={toDate}
+            onChange={(event) => setToDate(event.target.value)}
+          />
+        </div>
+
+        <div className="flex gap-2">
+          <Button type="submit" variant="outline">
+            Apply filters
+          </Button>
+          <Button type="button" variant="outline" onClick={handleClearFilters}>
+            Clear filters
+          </Button>
+        </div>
+      </form>
+
+      {filterError && (
+        <p role="alert" className="mb-4 text-sm text-red-600">
+          {filterError}
+        </p>
+      )}
 
       {isPending && <Loader message="Loading audit logs…" />}
 

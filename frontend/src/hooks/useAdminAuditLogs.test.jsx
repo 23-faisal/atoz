@@ -51,6 +51,38 @@ describe("useAdminAuditLogs", () => {
     });
   });
 
+  it("forwards admin and date filters to the API", async () => {
+    getAdminAuditLogs.mockResolvedValue({
+      success: true,
+      auditLogs: [],
+      total: 0,
+      page: 1,
+      pageSize: 20,
+      totalPages: 0,
+    });
+
+    const { result } = renderHook(
+      () =>
+        useAdminAuditLogs({
+          page: 1,
+          admin: "admin-1",
+          from: "2026-01-01T00:00:00.000Z",
+          to: "2026-01-31T23:59:59.999Z",
+        }),
+      { wrapper: createWrapper() }
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(getAdminAuditLogs).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: 20,
+      admin: "admin-1",
+      from: "2026-01-01T00:00:00.000Z",
+      to: "2026-01-31T23:59:59.999Z",
+    });
+  });
+
   it("falls back to empty data when the response is malformed", async () => {
     getAdminAuditLogs.mockResolvedValue({ success: true });
 
