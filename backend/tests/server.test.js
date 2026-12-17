@@ -40,6 +40,28 @@ describe("startServer", () => {
     expect(listen).not.toHaveBeenCalled();
   });
 
+  it("rejects a missing JWT_SECRET before connecting", async () => {
+    const previous = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = "";
+    const connect = vi.fn();
+    const listen = vi.fn();
+
+    try {
+      await expect(
+        startServer({ connect, serverApp: { listen }, port: 4321 })
+      ).rejects.toThrow("JWT_SECRET is required");
+    } finally {
+      if (previous === undefined) {
+        delete process.env.JWT_SECRET;
+      } else {
+        process.env.JWT_SECRET = previous;
+      }
+    }
+
+    expect(connect).not.toHaveBeenCalled();
+    expect(listen).not.toHaveBeenCalled();
+  });
+
   it("rejects a malformed TRUST_PROXY value before connecting", async () => {
     const previous = process.env.TRUST_PROXY;
     process.env.TRUST_PROXY = "true";

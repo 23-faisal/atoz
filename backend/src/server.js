@@ -1,4 +1,5 @@
 import app from "./app.js";
+import { validateJwtSecret } from "./config/authConfig.js";
 import connectMongoDB, { disconnectMongoDB } from "./config/connectDB.js";
 import { loadSslCommerzConfig } from "./config/sslcommerz.js";
 import { validateTrustProxy } from "./config/trustProxy.js";
@@ -7,10 +8,14 @@ export async function startServer({
   connect = connectMongoDB,
   serverApp = app,
   port = process.env.PORT || 3000,
+  validateAuthConfig = () =>
+    validateJwtSecret(process.env.JWT_SECRET, process.env.NODE_ENV),
   validateProxyConfig = () => validateTrustProxy(process.env.TRUST_PROXY),
   validatePaymentConfig = () => loadSslCommerzConfig(),
 } = {}) {
-  // Fail fast: reject unsafe proxy settings and incomplete payment credentials.
+  // Fail fast: reject missing/weak auth secrets, unsafe proxy settings, and
+  // incomplete payment credentials before connecting or listening.
+  validateAuthConfig();
   validateProxyConfig();
   validatePaymentConfig();
 

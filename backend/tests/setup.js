@@ -1,5 +1,8 @@
 process.env.NODE_ENV = "test";
 
+// Dummy JWT secret so startup/config validation can run in tests.
+process.env.JWT_SECRET = process.env.JWT_SECRET || "test-jwt-secret";
+
 // Dummy SSLCommerz credentials so startup/config validation can run in tests.
 process.env.SSLCZ_STORE_ID = "test-store-id";
 process.env.SSLCZ_STORE_PASSWD = "test-store-password";
