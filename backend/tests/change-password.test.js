@@ -161,6 +161,47 @@ describe("POST /api/users/password", () => {
     expect(oldCookie.status).toBe(401);
   });
 
+  it("rejects access tokens issued before the password change", async () => {
+    const account = await register();
+    const otherDevice = await request(app).post("/api/users/login").send({
+      email: account.email,
+      password: account.password,
+    });
+
+    const oldCallerProfile = await request(app)
+      .get("/api/users/profile")
+      .set("Authorization", `Bearer ${account.token}`);
+    expect(oldCallerProfile.status).toBe(200);
+
+    const response = await changePassword({
+      token: account.token,
+      currentPassword: account.password,
+      newPassword: "new-secret-123",
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.token).toEqual(expect.any(String));
+
+    for (const staleToken of [account.token, otherDevice.body.token]) {
+      const profile = await request(app)
+        .get("/api/users/profile")
+        .set("Authorization", `Bearer ${staleToken}`);
+      expect(profile.status).toBe(401);
+      expect(profile.body.message).toBe("Invalid or expired token");
+
+      const cart = await request(app)
+        .get("/api/cart")
+        .set("Authorization", `Bearer ${staleToken}`);
+      expect(cart.status).toBe(401);
+      expect(cart.body.message).toBe("Invalid or expired token");
+    }
+
+    const freshProfile = await request(app)
+      .get("/api/users/profile")
+      .set("Authorization", `Bearer ${response.body.token}`);
+    expect(freshProfile.status).toBe(200);
+    expect(freshProfile.body.user.email).toBe(account.email);
+  });
+
   it("requires both passwords and a long enough new password", async () => {
     const account = await register();
 

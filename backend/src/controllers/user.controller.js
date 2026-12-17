@@ -240,8 +240,10 @@ const changePassword = async (req, res, next) => {
     );
 
     // A password change signs every other device out, then issues a fresh
-    // session for the caller so they stay signed in.
+    // session for the caller so they stay signed in. Bumping tokenVersion
+    // also invalidates access tokens issued before the change.
     user.refreshTokens = [];
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     const session = createRefreshSession(user);
     await user.save();
 
