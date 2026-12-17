@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { disconnectMongoDB } from "../src/config/connectDB.js";
 import {
   createShutdownHandler,
+  DEFAULT_SHUTDOWN_TIMEOUT_MS,
   registerShutdownHandlers,
 } from "../src/server.js";
 
@@ -13,10 +14,12 @@ const logger = () => ({ log: vi.fn(), error: vi.fn() });
 const fakeServer = (overrides = {}) => ({
   close: vi.fn((callback) => callback()),
   closeIdleConnections: vi.fn(),
+  closeAllConnections: vi.fn(),
   ...overrides,
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -91,6 +94,56 @@ describe("createShutdownHandler", () => {
     expect(disconnect).toHaveBeenCalledTimes(1);
     expect(log.error).toHaveBeenCalledWith(
       "Error closing HTTP server: close failed"
+    );
+    expect(exit).toHaveBeenCalledWith(1);
+  });
+
+  it("clears the shutdown timeout after a normal close", async () => {
+    vi.useFakeTimers();
+    const server = fakeServer();
+    const disconnect = vi.fn(async () => {});
+    const exit = vi.fn();
+    const shutdown = createShutdownHandler({
+      server,
+      disconnect,
+      logger: logger(),
+      exit,
+    });
+
+    await shutdown("SIGTERM");
+    await vi.advanceTimersByTimeAsync(DEFAULT_SHUTDOWN_TIMEOUT_MS);
+
+    expect(server.closeAllConnections).not.toHaveBeenCalled();
+    expect(exit).toHaveBeenCalledWith(0);
+  });
+
+  it("force-closes connections and exits non-zero after the timeout", async () => {
+    vi.useFakeTimers();
+    const server = fakeServer({
+      close: vi.fn(), // Never calls back, simulating a stuck request.
+    });
+    const disconnect = vi.fn(async () => {});
+    const exit = vi.fn();
+    const log = logger();
+    const shutdown = createShutdownHandler({
+      server,
+      disconnect,
+      logger: log,
+      exit,
+      timeoutMs: 250,
+    });
+
+    const pending = shutdown("SIGTERM");
+    await vi.advanceTimersByTimeAsync(249);
+    expect(server.closeAllConnections).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+
+    expect(server.closeAllConnections).toHaveBeenCalledTimes(1);
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    expect(log.error).toHaveBeenCalledWith(
+      "Error closing HTTP server: Timed out closing HTTP server after 250ms"
     );
     expect(exit).toHaveBeenCalledWith(1);
   });

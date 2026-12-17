@@ -26,9 +26,33 @@ export async function startServer({
   });
 }
 
-const closeServer = (server) =>
+export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 10000;
+
+const closeServer = (server, timeoutMs) =>
   new Promise((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
+    let settled = false;
+    const finish = (error) => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
+    };
+
+    const timer = setTimeout(() => {
+      server.closeAllConnections?.();
+      finish(
+        new Error(`Timed out closing HTTP server after ${timeoutMs}ms`)
+      );
+    }, timeoutMs);
+
+    server.close((error) => finish(error));
     server.closeIdleConnections?.();
   });
 
@@ -40,6 +64,7 @@ export const createShutdownHandler = ({
   disconnect = disconnectMongoDB,
   logger = console,
   exit = (code) => process.exit(code),
+  timeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS,
 } = {}) => {
   let shuttingDown = false;
 
@@ -54,7 +79,7 @@ export const createShutdownHandler = ({
     let failed = false;
 
     try {
-      await closeServer(server);
+      await closeServer(server, timeoutMs);
     } catch (error) {
       failed = true;
       logger.error(`Error closing HTTP server: ${error.message}`);
@@ -87,12 +112,14 @@ export const registerShutdownHandlers = ({
   signals = ["SIGTERM", "SIGINT"],
   logger = console,
   exit = (code) => process.exit(code),
+  timeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS,
 } = {}) => {
   const shutdown = createShutdownHandler({
     server,
     disconnect,
     logger,
     exit,
+    timeoutMs,
   });
   const handlers = new Map();
 
