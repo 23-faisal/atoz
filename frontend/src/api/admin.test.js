@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/api", () => ({ api: { get: vi.fn(), post: vi.fn() } }));
 
 import { api } from "@/lib/api";
-import { getAdminAuditLogs, uploadAdminImage } from "@/api/admin";
+import {
+  getAdminAuditLogs,
+  getAdminCoupons,
+  uploadAdminImage,
+} from "@/api/admin";
 
 beforeEach(() => {
   api.get.mockReset();
@@ -16,6 +20,16 @@ describe("getAdminAuditLogs", () => {
 
     expect(api.get).toHaveBeenCalledWith("/admin/audit-logs", {
       query: { page: 2, pageSize: 20 },
+    });
+  });
+});
+
+describe("getAdminCoupons", () => {
+  it("requests the admin coupon list with filters", () => {
+    getAdminCoupons({ page: 2, pageSize: 10, search: "SAVE", isActive: "true" });
+
+    expect(api.get).toHaveBeenCalledWith("/admin/coupons", {
+      query: { page: 2, pageSize: 10, search: "SAVE", isActive: "true" },
     });
   });
 });

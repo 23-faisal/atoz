@@ -119,6 +119,10 @@ describe("AdminSidebar", () => {
       "href",
       "/admin/orders"
     );
+    expect(screen.getByRole("link", { name: /coupons/i })).toHaveAttribute(
+      "href",
+      "/admin/coupons"
+    );
     expect(screen.getByRole("link", { name: /audit log/i })).toHaveAttribute(
       "href",
       "/admin/audit-logs"
@@ -132,6 +136,17 @@ describe("AdminSidebar", () => {
       "bg-gray-700"
     );
     expect(screen.getByRole("link", { name: /orders/i })).toHaveClass(
+      "text-gray-300"
+    );
+  });
+
+  it("highlights the coupons route", () => {
+    renderSidebar("/admin/coupons");
+
+    expect(screen.getByRole("link", { name: /coupons/i })).toHaveClass(
+      "bg-gray-700"
+    );
+    expect(screen.getByRole("link", { name: /products/i })).toHaveClass(
       "text-gray-300"
     );
   });

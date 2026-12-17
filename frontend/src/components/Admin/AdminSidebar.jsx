@@ -4,6 +4,7 @@ import {
   FaHistory,
   FaSignOutAlt,
   FaStore,
+  FaTags,
   FaUser,
 } from "react-icons/fa";
 import { useState } from "react";
@@ -66,6 +67,10 @@ const AdminSidebar = () => {
         <NavLink to="/admin/orders" className={navLinkClass}>
           <FaClipboardList className="w-6 h-6 " />{" "}
           <span className="ml-4 text-xl ">Orders</span>
+        </NavLink>
+        <NavLink to="/admin/coupons" className={navLinkClass}>
+          <FaTags className="w-6 h-6 " />{" "}
+          <span className="ml-4 text-xl ">Coupons</span>
         </NavLink>
         <NavLink to="/admin/audit-logs" className={navLinkClass}>
           <FaHistory className="w-6 h-6 " />{" "}
