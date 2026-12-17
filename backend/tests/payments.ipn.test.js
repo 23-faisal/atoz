@@ -190,6 +190,7 @@ describe("POST /api/payments/ipn", () => {
       expect(stored.status).toBe("cancelled");
       expect(stored.payment.status).toBe("pending");
       expect(stored.payment.paidAt).toBeUndefined();
+      expect(stored.payment.needsRefund).toBe(true);
 
       expect(warnSpy).toHaveBeenCalledTimes(1);
       expect(JSON.parse(String(warnSpy.mock.calls[0][0]))).toMatchObject({

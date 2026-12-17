@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   cancelOrder,
   createOrder,
+  refundOrder,
   getAllOrders,
   getMyOrders,
   getOrder,
@@ -80,5 +81,21 @@ export const useCancelOrder = () => {
     mutationFn: (orderId) => cancelOrder(orderId),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+  });
+};
+
+/**
+ * Record that an administrator has refunded a flagged payment and refresh the
+ * admin order table.
+ */
+export const useRefundOrder = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (orderId) => refundOrder(orderId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.orders.adminAll,
+      }),
   });
 };

@@ -101,8 +101,13 @@ const sslcommerzIpn = async (req, res, next) => {
 
         if (current?.status === "cancelled") {
           // The gateway took the money but the order no longer exists in a
-          // fulfillable state. Acknowledge so retries stop, and leave a clear
-          // trace for a manual refund.
+          // fulfillable state. Acknowledge so retries stop, flag the order for
+          // the admin queue, and leave a clear trace for a manual refund.
+          await Order.updateOne(
+            { _id: order._id },
+            { $set: { "payment.needsRefund": true } }
+          );
+
           logPaymentConflict({
             orderId: order._id,
             transactionId: order.payment.transactionId,

@@ -771,3 +771,52 @@ describe("PATCH /api/orders/:id/cancel", () => {
     expect(malformed.status).toBe(404);
   });
 });
+
+describe("PATCH /api/orders/:id/refund", () => {
+  const flagForRefund = async (orderId) =>
+    Order.updateOne(
+      { _id: orderId },
+      { $set: { "payment.needsRefund": true } }
+    );
+
+  const refund = (orderId, token = adminToken) =>
+    request(app)
+      .patch(`/api/orders/${orderId}/refund`)
+      .set("Authorization", `Bearer ${token}`);
+
+  it("records a refund for a flagged order", async () => {
+    const order = await createOrder();
+    await flagForRefund(order._id);
+
+    const response = await refund(order._id);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      success: true,
+      message: "Order marked as refunded",
+    });
+    expect(response.body.order.payment).toMatchObject({
+      status: "refunded",
+      needsRefund: false,
+    });
+    expect(response.body.order.payment.refundedAt).toBeTruthy();
+
+    const retry = await refund(order._id);
+
+    expect(retry.status).toBe(409);
+    expect(retry.body.message).toBe("This order does not need a refund");
+  });
+
+  it("is admin-only and rejects unflagged or unknown orders", async () => {
+    const order = await createOrder();
+
+    const customerAttempt = await refund(order._id, customerToken);
+    expect(customerAttempt.status).toBe(403);
+
+    const unflagged = await refund(order._id);
+    expect(unflagged.status).toBe(409);
+
+    const missing = await refund(new mongoose.Types.ObjectId().toString());
+    expect(missing.status).toBe(404);
+  });
+});

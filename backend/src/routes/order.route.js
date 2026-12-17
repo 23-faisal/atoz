@@ -7,6 +7,7 @@ import getOrderById from "../controllers/orders/getOrderById.controller.js";
 import getAllOrders from "../controllers/orders/getAllOrders.controller.js";
 import updateOrderStatusController from "../controllers/orders/updateOrderStatus.controller.js";
 import cancelOrderController from "../controllers/orders/cancelOrder.controller.js";
+import refundOrderController from "../controllers/orders/refundOrder.controller.js";
 
 const ordersRouter = Router();
 
@@ -29,6 +30,16 @@ ordersRouter.get("/admin/all", authMiddleware, isAdmin, getAllOrders);
 // @desc cancel one of the authenticated user's pending, unpaid orders
 
 ordersRouter.patch("/:id/cancel", authMiddleware, cancelOrderController);
+
+// @api/orders/:id/refund
+// @desc record the refund for a flagged order (admin only)
+
+ordersRouter.patch(
+  "/:id/refund",
+  authMiddleware,
+  isAdmin,
+  refundOrderController
+);
 
 // @api/orders/:id
 // @desc fetch one of the authenticated user's orders

@@ -18,3 +18,6 @@ export const updateOrderStatus = (orderId, status) =>
 
 export const cancelOrder = (orderId) =>
   api.patch(`/orders/${orderId}/cancel`);
+
+export const refundOrder = (orderId) =>
+  api.patch(`/orders/${orderId}/refund`);

@@ -76,6 +76,10 @@ const orderSchema = new mongoose.Schema(
       transactionId: { type: String },
       reference: { type: String },
       paidAt: { type: Date },
+      // Set when money was taken for an order that can no longer be
+      // fulfilled; an admin clears it once the refund is issued.
+      needsRefund: { type: Boolean, default: false },
+      refundedAt: { type: Date },
     },
     status: {
       type: String,

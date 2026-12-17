@@ -238,3 +238,37 @@ export const cancelOwnOrder = async ({ orderId, userId }) => {
 
   return order;
 };
+
+/**
+ * Mark a flagged order as refunded after an administrator has sent the money
+ * back. Orders without the flag are rejected rather than silently mutated.
+ */
+export const markOrderRefunded = async ({ orderId }) => {
+  if (!mongoose.isValidObjectId(orderId)) {
+    throw errorHandler(404, "Order not found");
+  }
+
+  const order = await Order.findOneAndUpdate(
+    { _id: orderId, "payment.needsRefund": true },
+    {
+      $set: {
+        "payment.status": "refunded",
+        "payment.needsRefund": false,
+        "payment.refundedAt": new Date(),
+      },
+    },
+    { returnDocument: "after" }
+  );
+
+  if (!order) {
+    const existing = await Order.findById(orderId);
+
+    if (!existing) {
+      throw errorHandler(404, "Order not found");
+    }
+
+    throw errorHandler(409, "This order does not need a refund");
+  }
+
+  return order;
+};

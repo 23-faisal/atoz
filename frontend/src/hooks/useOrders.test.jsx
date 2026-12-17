@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/orders", () => ({
   cancelOrder: vi.fn(),
+  refundOrder: vi.fn(),
   createOrder: vi.fn(),
   getMyOrders: vi.fn(),
   getOrder: vi.fn(),
@@ -14,6 +15,7 @@ vi.mock("@/api/orders", () => ({
 import {
   cancelOrder,
   createOrder,
+  refundOrder,
   getAllOrders,
   getMyOrders,
   getOrder,
@@ -22,6 +24,7 @@ import {
 import {
   useAllOrders,
   useCancelOrder,
+  useRefundOrder,
   useCreateOrder,
   useMyOrders,
   useOrder,
@@ -169,5 +172,30 @@ describe("useCancelOrder", () => {
 
     expect(cancelOrder).toHaveBeenCalledWith("o1");
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["orders"] });
+  });
+});
+
+describe("useRefundOrder", () => {
+  it("records the refund and refreshes the admin list", async () => {
+    refundOrder.mockResolvedValue({ order: { _id: "o1" } });
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 } },
+    });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const { result } = renderHook(() => useRefundOrder(), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync("o1");
+    });
+
+    expect(refundOrder).toHaveBeenCalledWith("o1");
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ["orders", "admin", "all"],
+    });
   });
 });
