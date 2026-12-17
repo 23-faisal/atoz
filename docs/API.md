@@ -944,3 +944,19 @@ product's `images` array.
 
 `400` for a missing/oversized/unsupported file, `502` when Cloudinary rejects
 the upload, and `503` when the `CLOUDINARY_*` variables are not configured.
+
+## Admin audit trail
+
+Every successful or rejected `POST`/`PUT`/`PATCH`/`DELETE` made by an
+authenticated admin under `/api/admin`, `/api/products`, or `/api/orders` is
+recorded two ways:
+
+1. A JSON stdout line with `level: "audit"`, the request id, admin id, method,
+   sanitized path, and status.
+2. A durable `AuditLog` document (`requestId`, `admin`, `method`, `path`,
+   `status`, `createdAt`) indexed newest-first and by admin.
+
+Reads, customer mutations, and anonymous requests are not recorded. Query
+strings are stripped before either record is written. If persistence fails,
+the response and stdout audit line are unaffected and an
+`audit_persist_failed` error line is logged.

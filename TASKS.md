@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 420 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 422 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 388 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1278,6 +1278,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component tests for both refund states on each page plus an ordinary cancelled order, and axe scans including the refund-pending state.
 - **Status:** `DONE` — added a shared `RefundBadge` used by the My Orders status cell and the confirmation page's payment-status row. It renders "Refund pending" for cancelled orders flagged by `payment.needsRefund`, "Refunded" for cancelled orders with `payment.status: "refunded"`, and nothing otherwise. Four tests cover both labels on My Orders, both states on the confirmation page, the ordinary cancelled order, and axe scans including the refund-pending badge; frontend now at 388 tests; commit `587eea2`.
 
+### SEC-06 — Persist the admin audit trail in MongoDB
+- **Priority:** P2
+- **Module:** Backend security / observability
+- **Objective:** Keep an investigation trail for admin changes after logs rotate.
+- **Likely files:** `backend/src/models/auditLog.model.js`, `backend/src/services/auditLog.service.js`, `backend/src/middlewares/adminAudit.middleware.js`, `backend/tests/audit.test.js`.
+- **Dependencies:** SEC-05.
+- **Acceptance criteria:** each audited admin mutation stores request id, admin id, method, sanitized path, status, and timestamp; indexes support newest-first and per-admin queries; persistence errors never fail the response and still emit the stdout audit line.
+- **Testing:** backend tests for durable entries on admin writes and rejected input, no entries for reads or customer/anonymous writes, sanitized path storage, index definitions, and a failing persistence write that leaves the response and log line intact.
+- **Status:** `DONE` — added an `AuditLog` model (`admin` ref, `requestId`, `method`, `path`, `status`, `createdAt`) with `{ createdAt: -1 }` and `{ admin: 1, createdAt: -1 }` indexes, plus a `recordAdminAction` service called best-effort from `adminAudit` after the stdout line. The middleware now sanitizes the path before both records, and a persistence failure logs an `audit_persist_failed` entry without affecting the completed response. Two new Supertest cases plus expanded assertions cover durable admin/error entries, silent reads and customer writes, query-string stripping, index definitions, and write-failure resilience; backend now at 422 tests; commit `929bc1b`.
+
 ### SEC-05 — Audit administrative changes
 - **Priority:** P2
 - **Module:** Backend security / observability
@@ -1302,11 +1312,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**SEC-06 — Persist the admin audit trail in MongoDB.**
+**SEC-07 — Add an admin-only audit log listing endpoint.**
 
-Why: `SEC-05` writes admin changes as stdout JSON lines only, so the trail disappears when logs rotate; there is no durable record to investigate later.
+Why: `SEC-06` now stores every admin mutation in MongoDB, but nothing can read those records back without direct database access.
 
-**Definition of done:** an `AuditLog` model stores request id, admin id, method, path, status, and timestamp for each audited admin mutation from `adminAuditMiddleware`; the middleware still writes the structured log line without failing the response when persistence errors; indexes support newest-first queries by admin and time; backend tests assert durable entries for an admin write, no entries for reads or customer writes, and resilience when the write fails.
+**Definition of done:** an admin-only `GET /api/admin/audit-logs` returns stored entries newest-first with pagination (`page`, `pageSize`), optional `admin` and date-range filters, and populated admin name/email; non-admins get `403`, bad query input gets `400`, the route is documented in `docs/API.md`, and Supertest covers listing, filtering, pagination, authorization, and validation.
 
 ---
 
@@ -1323,4 +1333,4 @@ Why: `SEC-05` writes admin changes as stdout JSON lines only, so the trail disap
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** SEC-06 (durable admin audit trail).
+- **P2:** SEC-07 (admin audit log listing endpoint).
