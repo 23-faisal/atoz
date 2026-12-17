@@ -1,12 +1,17 @@
+import mongoose from "mongoose";
 import errorHandler, { normalizeError } from "../../utils/errorHandler.js";
 import productSchema from "../../validator/productSchema.validator.js";
 import Product from "../../models/product.model.js";
 
 const editProduct = async (req, res, next) => {
   try {
-    const product = productSchema.parse(req.body);
-
     const productId = req.params.id;
+
+    if (!mongoose.isValidObjectId(productId)) {
+      return next(errorHandler(404, "Product not found"));
+    }
+
+    const product = productSchema.parse(req.body);
 
     const productExists = await Product.findById(productId);
     if (!productExists) {

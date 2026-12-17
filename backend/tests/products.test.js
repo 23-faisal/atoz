@@ -710,6 +710,17 @@ describe("PUT /api/products/edit-product/:id", () => {
     expect(response.status).toBe(404);
     expect(response.body.message).toBe("Product not found");
   });
+
+  it("returns 404 for a malformed product id", async () => {
+    const response = await request(app)
+      .put("/api/products/edit-product/not-an-id")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(updatePayload());
+
+    expect(response.status).toBe(404);
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toBe("Product not found");
+  });
 });
 
 describe("DELETE /api/products/delete-product/:id", () => {
@@ -733,6 +744,14 @@ describe("DELETE /api/products/delete-product/:id", () => {
     const response = await deleteProduct(new mongoose.Types.ObjectId());
 
     expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Product not found");
+  });
+
+  it("returns 404 for a malformed product id", async () => {
+    const response = await deleteProduct("not-an-id");
+
+    expect(response.status).toBe(404);
+    expect(response.body.success).toBe(false);
     expect(response.body.message).toBe("Product not found");
   });
 
