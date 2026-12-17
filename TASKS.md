@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 420 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 384 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 388 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1268,6 +1268,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** backend tests for flagging and refund success/repeat/non-admin/unflagged/missing; frontend hook and table tests for the badge, success toast, and failure toast.
 - **Status:** `DONE` — added `payment.needsRefund`/`payment.refundedAt`, set the flag in the cancelled-order IPN path, and exposed an admin-only `PATCH /api/orders/:id/refund` (`markOrderRefunded`) that moves the payment to `refunded`, stamps `refundedAt`, and clears the flag with a 409 when nothing is owed. The admin orders table shows a "Refund needed" badge and a "Mark refunded" button wired to a new `useRefundOrder` mutation. Three backend and two frontend tests plus a hook test cover it; backend 420 tests, frontend 384 tests; commit `100015b`.
 
+### ORDER-FE-06 — Show the refund state on customer order views
+- **Priority:** P2
+- **Module:** Frontend orders
+- **Objective:** Tell customers when a cancelled order still needs a refund or has been refunded.
+- **Likely files:** `frontend/src/components/Orders/RefundBadge.jsx`, `frontend/src/pages/MyOrders.jsx`, `frontend/src/pages/OrderConfirmationPage.jsx`, their tests.
+- **Dependencies:** PAY-06.
+- **Acceptance criteria:** My Orders and the confirmation page show a "Refund pending" label when a cancelled order has `payment.needsRefund: true`, show a "Refunded" label when a cancelled order has `payment.status: "refunded"`, and show neither label for an ordinary cancelled order.
+- **Testing:** component tests for both refund states on each page plus an ordinary cancelled order, and axe scans including the refund-pending state.
+- **Status:** `DONE` — added a shared `RefundBadge` used by the My Orders status cell and the confirmation page's payment-status row. It renders "Refund pending" for cancelled orders flagged by `payment.needsRefund`, "Refunded" for cancelled orders with `payment.status: "refunded"`, and nothing otherwise. Four tests cover both labels on My Orders, both states on the confirmation page, the ordinary cancelled order, and axe scans including the refund-pending badge; frontend now at 388 tests; commit `587eea2`.
+
 ### SEC-05 — Audit administrative changes
 - **Priority:** P2
 - **Module:** Backend security / observability
@@ -1292,11 +1302,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ORDER-FE-06 — Show the refund state on customer order views.**
+**SEC-06 — Persist the admin audit trail in MongoDB.**
 
-Why: after a post-cancellation payment, the order is flagged for an admin refund, but the customer's My Orders and confirmation views only show "cancelled" with no hint that a refund is pending.
+Why: `SEC-05` writes admin changes as stdout JSON lines only, so the trail disappears when logs rotate; there is no durable record to investigate later.
 
-**Definition of done:** My Orders and the confirmation page show a "Refund pending" or "Refunded" label from `payment.needsRefund` and `payment.status` for cancelled orders, remain accessible and axe-clean, and component tests cover both refund states and the ordinary cancelled order.
+**Definition of done:** an `AuditLog` model stores request id, admin id, method, path, status, and timestamp for each audited admin mutation from `adminAuditMiddleware`; the middleware still writes the structured log line without failing the response when persistence errors; indexes support newest-first queries by admin and time; backend tests assert durable entries for an admin write, no entries for reads or customer writes, and resilience when the write fails.
 
 ---
 
@@ -1313,4 +1323,4 @@ Why: after a post-cancellation payment, the order is flagged for an admin refund
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** ORDER-FE-06 (customer refund state).
+- **P2:** SEC-06 (durable admin audit trail).
