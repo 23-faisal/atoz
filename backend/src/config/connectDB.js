@@ -12,4 +12,10 @@ const connectMongoDB = async () => {
   console.log("MongoDB connected successfully");
 };
 
+export const disconnectMongoDB = async () => {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
+};
+
 export default connectMongoDB;
