@@ -37,6 +37,12 @@ const normalizeError = (error) => {
     return errorHandler(400, "Validation failed", details);
   }
 
+  // A malformed identifier or value that Mongoose could not cast is a client
+  // error; never echo the rejected value or internal field path back.
+  if (error?.name === "CastError") {
+    return errorHandler(400, "Invalid request value");
+  }
+
   // A unique index rejected the write; that is a conflict, not a server error.
   if (error?.code === 11000) {
     const fields = Object.keys(error.keyPattern || error.keyValue || {});

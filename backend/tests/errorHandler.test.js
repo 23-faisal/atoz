@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import mongoose from "mongoose";
 import { z } from "zod";
 import User from "../src/models/user.model.js";
 import { normalizeError } from "../src/utils/errorHandler.js";
@@ -38,6 +39,21 @@ describe("normalizeError", () => {
     expect(normalized.details).toEqual(
       expect.arrayContaining([expect.objectContaining({ field: "email" })])
     );
+  });
+
+  it("maps Mongoose CastErrors to a safe 400 without internal details", () => {
+    const castError = new mongoose.Error.CastError(
+      "ObjectId",
+      "not-an-id",
+      "_id"
+    );
+
+    const normalized = normalizeError(castError);
+
+    expect(normalized.statusCode).toBe(400);
+    expect(normalized.message).toBe("Invalid request value");
+    expect(normalized.details).toBeUndefined();
+    expect(normalized.message).not.toContain("not-an-id");
   });
 
   it("preserves known client status codes and messages", () => {
