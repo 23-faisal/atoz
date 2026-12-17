@@ -95,6 +95,24 @@ export const createAuthStore = (client = api) =>
     },
 
     /**
+     * Revoke every server refresh session and clear the local user.
+     *
+     * @returns {Promise<void>}
+     */
+    logoutAll: async () => {
+      set({ loading: true, error: null });
+
+      try {
+        await client.post("/users/logout-all");
+        set({ user: null, loading: false, sessionExpired: false });
+      } catch (error) {
+        // Keep the user: not every session may have been revoked.
+        set({ loading: false, error: error.message });
+        throw error;
+      }
+    },
+
+    /**
      * Load the current session user.
      *
      * A `401` means "not logged in", not a failure, so it resolves to `null`.

@@ -162,6 +162,36 @@ describe("logout", () => {
   });
 });
 
+describe("logoutAll", () => {
+  it("clears the local user after revoking all sessions", async () => {
+    store.setState({ user: testUser, sessionExpired: true });
+    client.post.mockResolvedValue({ success: true });
+
+    await store.getState().logoutAll();
+
+    expect(client.post).toHaveBeenCalledWith("/users/logout-all");
+    expect(store.getState()).toMatchObject({
+      user: null,
+      loading: false,
+      sessionExpired: false,
+    });
+  });
+
+  it("keeps the user when revoking all sessions fails", async () => {
+    store.setState({ user: testUser });
+    client.post.mockRejectedValue(
+      new ApiError("Network request failed", { status: 0 })
+    );
+
+    await expect(store.getState().logoutAll()).rejects.toThrow(
+      "Network request failed"
+    );
+
+    expect(store.getState().user).toEqual(testUser);
+    expect(store.getState().error).toBe("Network request failed");
+  });
+});
+
 describe("fetchProfile", () => {
   it("hydrates the user from the profile endpoint", async () => {
     client.get.mockResolvedValue({ success: true, user: testUser });

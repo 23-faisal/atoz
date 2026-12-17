@@ -11,7 +11,9 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const logoutAll = useAuthStore((state) => state.logoutAll);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [loggingOutAll, setLoggingOutAll] = useState(false);
   const [error, setError] = useState(null);
 
   const handleLogout = async () => {
@@ -26,6 +28,23 @@ const ProfilePage = () => {
       setError(err?.message || "Unable to log out. Please try again.");
     } finally {
       setLoggingOut(false);
+    }
+  };
+
+  const handleLogoutAll = async () => {
+    setLoggingOutAll(true);
+    setError(null);
+
+    try {
+      await logoutAll();
+      toast.success("Logged out of all sessions");
+      navigate("/login", { replace: true });
+    } catch (err) {
+      setError(
+        err?.message || "Unable to log out of all sessions. Please try again."
+      );
+    } finally {
+      setLoggingOutAll(false);
     }
   };
 
@@ -50,9 +69,19 @@ const ProfilePage = () => {
               onClick={handleLogout}
               variant="destructive"
               className="w-full "
-              disabled={loggingOut}
+              disabled={loggingOut || loggingOutAll}
             >
               {loggingOut ? "Logging out..." : "Log Out"}
+            </Button>
+            <Button
+              onClick={handleLogoutAll}
+              variant="outline"
+              className="mt-2 w-full"
+              disabled={loggingOut || loggingOutAll}
+            >
+              {loggingOutAll
+                ? "Logging out of all sessions..."
+                : "Log Out of All Sessions"}
             </Button>
           </div>
 

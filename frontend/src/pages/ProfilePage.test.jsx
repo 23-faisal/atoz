@@ -63,7 +63,7 @@ describe("ProfilePage", () => {
     useAuthStore.setState({ logout: logoutMock });
 
     renderProfile();
-    fireEvent.click(screen.getByRole("button", { name: /log out/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^log out$/i }));
 
     await waitFor(() => expect(logoutMock).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("Login page")).toBeInTheDocument();
@@ -76,11 +76,57 @@ describe("ProfilePage", () => {
     useAuthStore.setState({ logout: logoutMock });
 
     renderProfile();
-    fireEvent.click(screen.getByRole("button", { name: /log out/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^log out$/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Network request failed"
     );
     expect(screen.queryByText("Login page")).not.toBeInTheDocument();
+  });
+
+  it("logs out of all sessions and redirects to the login page", async () => {
+    const logoutAllMock = vi.fn().mockResolvedValue();
+    useAuthStore.setState({ logoutAll: logoutAllMock });
+
+    renderProfile();
+    fireEvent.click(
+      screen.getByRole("button", { name: /log out of all sessions/i })
+    );
+
+    await waitFor(() => expect(logoutAllMock).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Login page")).toBeInTheDocument();
+  });
+
+  it("shows loading and error states when logging out of all sessions fails", async () => {
+    let rejectLogoutAll;
+    const logoutAllMock = vi.fn(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectLogoutAll = reject;
+        })
+    );
+    useAuthStore.setState({ logoutAll: logoutAllMock });
+
+    renderProfile();
+    const button = screen.getByRole("button", {
+      name: /log out of all sessions/i,
+    });
+    fireEvent.click(button);
+
+    expect(
+      await screen.findByRole("button", {
+        name: /logging out of all sessions/i,
+      })
+    ).toBeDisabled();
+
+    rejectLogoutAll(new Error("All-session logout failed"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "All-session logout failed"
+    );
+    expect(screen.queryByText("Login page")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /log out of all sessions/i })
+    ).toBeEnabled();
   });
 });

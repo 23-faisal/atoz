@@ -293,11 +293,41 @@ const logoutUser = async (req, res) => {
   });
 };
 
+// @desc    Logout the signed-in user from every device
+// @route   POST /api/users/logout-all
+// @access  Private
+
+const logoutAllSessions = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id).select("+refreshTokens");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    user.refreshTokens = [];
+    await user.save();
+
+    clearAuthCookies(res);
+
+    return res.status(200).json({
+      success: true,
+      message: "User logged out of all sessions successfully",
+    });
+  } catch (error) {
+    next(normalizeError(error));
+  }
+};
+
 export default registerUser;
 export {
   changePassword,
   getUserProfile,
   loginUser,
+  logoutAllSessions,
   logoutUser,
   refreshAccessToken,
 };

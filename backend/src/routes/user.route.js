@@ -3,6 +3,7 @@ import registerUser, {
   changePassword,
   getUserProfile,
   loginUser,
+  logoutAllSessions,
   logoutUser,
   refreshAccessToken,
 } from "../controllers/user.controller.js";
@@ -49,3 +50,7 @@ userRouter.delete("/addresses/:addressId", authMiddleware, removeAddress);
 // logout
 
 userRouter.post("/logout", logoutUser);
+
+// log out of every device (requires authentication)
+
+userRouter.post("/logout-all", authMiddleware, logoutAllSessions);
