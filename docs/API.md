@@ -27,7 +27,9 @@ fresh access token and rotates the refresh token; the old value is rejected
 immediately. Logout revokes the presented refresh session; `logout-all` revokes
 every refresh session for the signed-in user. Registration emails a 24-hour
 single-use email-verification link and exposes `emailVerified` on the public
-user; only the token hash is stored on the user document.
+user; only the token hash is stored on the user document. A completed password
+reset revokes every refresh session and increments `tokenVersion`, invalidating
+all existing access tokens.
 
 Missing credentials are `401`; insufficient role is `403`. Auth and private
 data responses are sent with `Cache-Control: no-store` and `Pragma: no-cache`.
@@ -80,7 +82,7 @@ Errors:
 | Scope | Default | Overrides |
 | ----- | ------- | --------- |
 | All `/api/*` except `GET /api/health` | 300 requests / min / IP | `API_RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT_MAX` |
-| `POST /api/users/register`, `POST /api/users/login`, `POST /api/users/refresh`, `POST /api/users/verify-email`, `POST /api/users/resend-verification` | 20 requests / 15 min / IP | `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` |
+| `POST /api/users/register`, `POST /api/users/login`, `POST /api/users/refresh`, `POST /api/users/verify-email`, `POST /api/users/resend-verification`, `POST /api/users/forgot-password`, `POST /api/users/reset-password` | 20 requests / 15 min / IP | `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX` |
 | `/api/cart/*` | 120 requests / min / IP | `CART_RATE_LIMIT_WINDOW_MS`, `CART_RATE_LIMIT_MAX` |
 
 Exceeding a limit returns `429` with the standard error envelope. The
@@ -102,6 +104,8 @@ ignored. Invalid or permissive values such as `true` or `*` stop server startup 
 | POST | `/api/users/register` | Public |
 | POST | `/api/users/verify-email` | Public (token) |
 | POST | `/api/users/resend-verification` | Auth |
+| POST | `/api/users/forgot-password` | Public |
+| POST | `/api/users/reset-password` | Public (token) |
 | POST | `/api/users/login` | Public |
 | POST | `/api/users/refresh` | Public (refresh cookie) |
 | POST | `/api/users/password` | Auth |
@@ -268,6 +272,54 @@ the token and still return the same response.
   "message": "If your email needs verification, a verification email has been sent"
 }
 ```
+
+### POST `/api/users/forgot-password`
+
+Public. Body `{ "email": "ayesha@example.com" }`. When the email belongs to an
+account, any previous reset token is invalidated, a fresh single-use 30-minute
+token is stored only as a SHA-256 hash, and a Resend email is sent with a link to
+`<first CLIENT_URL origin>/reset-password?token=<raw-token>`. Repeating the
+request replaces the previous token and resends the email. Email delivery is
+best-effort: provider failures are logged without the token, link, or email
+address and still return the same response.
+
+The response is always the same generic `200`, whether or not the email is
+registered, so the endpoint cannot be used to enumerate accounts:
+
+```json
+{
+  "success": true,
+  "message": "If an account exists for that email, a password reset link has been sent"
+}
+```
+
+A missing or malformed email returns `400` `"Validation failed"` with an
+`email` detail.
+
+### POST `/api/users/reset-password`
+
+Public. Body:
+
+```json
+{ "token": "<raw reset token>", "newPassword": "new-secret-123" }
+```
+
+Consumes an unexpired token atomically, replaces the password (minimum 6
+characters), clears the stored token hash and expiry, revokes every refresh
+session, and increments `tokenVersion`; the caller's auth cookies are also
+cleared. Existing access tokens and refresh cookies are rejected immediately.
+
+`200`:
+
+```json
+{ "success": true, "message": "Password reset successfully" }
+```
+
+`400` with `"Invalid or expired password reset token"` for unknown, expired, or
+already-used tokens (the same generic message for all three). A missing/empty
+token or a new password shorter than 6 characters returns `400`
+`"Validation failed"` with a `token` or `newPassword` detail, and does not
+consume the token.
 
 ### POST `/api/users/login`
 

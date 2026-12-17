@@ -164,6 +164,8 @@ The browser client aborts a request after `VITE_API_TIMEOUT_MS` (default 15 s).
 | POST   | `/api/users/register`          | Public | Register a user                |
 | POST   | `/api/users/verify-email`      | Public | Verify an email with a token   |
 | POST   | `/api/users/resend-verification` | Auth | Resend the verification email  |
+| POST   | `/api/users/forgot-password`   | Public | Request a password-reset email |
+| POST   | `/api/users/reset-password`    | Public | Set a new password from a token|
 | POST   | `/api/users/login`             | Public | Log in and receive JWT cookies |
 | POST   | `/api/users/refresh`           | Public | Rotate the session and get a JWT|
 | POST   | `/api/users/password`          | Auth   | Change the password            |
@@ -195,7 +197,9 @@ Authentication accepts either the `httpOnly` session cookie set at login or
 an `Authorization: Bearer <token>` header. Register/login also set a rotating
 `refreshToken` cookie; `POST /api/users/refresh` exchanges it for a fresh
 access token, logout revokes it, and the web client renews an expired access
-token once automatically before retrying the original request.
+token once automatically before retrying the original request. Repeating
+`POST /api/users/forgot-password` replaces the previous reset token and resends
+the email; completing a reset signs out every existing session.
 
 ## Testing
 
@@ -313,13 +317,13 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 Core commerce flows are implemented and API-driven: cookie/Bearer auth with
 rotating refresh sessions, catalogue search/filter/sort/pagination, cart and
 guest merge, coupons, checkout, SSLCommerz payments and order lifecycle,
-reviews, wishlist, Cloudinary uploads, Resend email verification and resend,
-and the admin dashboard/management screens with audit logs.
+reviews, wishlist, Cloudinary uploads, Resend email verification and password
+reset, and the admin dashboard/management screens with audit logs.
 
 ## Known limitations
 
-- Resend transactional email delivery and the email verification/resend
-  endpoints are implemented, but password-reset and order-notification endpoints
+- Resend transactional email delivery, email verification/resend, and password
+  reset request/confirmation are implemented, but order-notification endpoints
   and all frontend auth-email screens are not wired yet.
 - Deployment is documented and the health probe exists, but no staging or
   production environment has been provisioned or smoke-tested yet.
