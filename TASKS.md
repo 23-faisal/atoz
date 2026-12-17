@@ -1195,6 +1195,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** cross-check the updated snapshot against `progress.md`, package manifests, and the latest test results; review the diff.
 - **Status:** `DONE` — replaced the audit-era header and snapshot (which claimed missing logout/cart, broken filters, and mocked admin screens) with the current state: Phases 0–8 complete, Phase 9 in progress (staging, email flows, alerting, contrast review remaining), 906 tests, and ~92% completion. Fixed the DOC-05 commit reference. Documentation-only change.
 
+### DOC-07 — Fix stale “planned” labels and status text in `README.md`
+- **Priority:** P2
+- **Module:** Documentation
+- **Objective:** Make the README's stack, repository layout, environment table, and status text reflect the implemented app.
+- **Likely files:** `README.md`.
+- **Dependencies:** DOC-03, PAY-01, IMG-01, DEPLOY-02, DEPLOY-03.
+- **Acceptance criteria:** SSLCommerz and Cloudinary are no longer labelled planned; repository layout has no `(in progress)` labels; the backend env table lists Cloudinary, low-stock, logging, and rate-limit variables; known limitations include missing email flows and dark mode.
+- **Testing:** cross-check against package manifests, env example, route/service directories, and deployment config; review the diff.
+- **Status:** `DONE` — updated tech stack, current repository layout (including services, validators, API helpers, query hooks), backend env table, startup-validation wording, project status summary, and known limitations (email flows, staging, alerting, contrast, dark mode). Documentation-only change.
+
 ### DEPLOY-01 — Deployment configuration
 - **Priority:** P2
 - **Module:** Release
@@ -1489,11 +1499,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DOC-07 — Fix stale “planned” labels and status text in `README.md`.**
+**DEPLOY-04 — Add a repeatable post-deploy smoke-check script.**
 
-Why: the README tech-stack section still lists SSLCommerz and Cloudinary as “planned”, and a few status lines lag behind the implemented app, even though both integrations, payment tests, upload endpoints, and deployment docs are complete.
+Why: the README lists manual smoke-test steps, but a deployer has no single command to verify the health probe and basic API availability after a deployment. A small script using Node's built-in `fetch` can fail fast with a clear message and non-zero exit code.
 
-**Definition of done:** update the README tech-stack entries and any stale status wording to match the current implementation, keeping setup/deployment instructions accurate; documentation-only change verified against package manifests and source.
+**Definition of done:** add a backend `npm run smoke` script that calls `${SMOKE_API_URL}/api/health` (default `http://localhost:3000/api`), validates HTTP 200 plus `status: "ok"` / `database: "connected"`, reports timeout/network/HTTP/JSON failures clearly, and exits non-zero; tests cover healthy and failing cases using a local HTTP server; document usage in README/`docs/API.md`; backend tests and lint pass.
 
 ---
 
@@ -1510,4 +1520,4 @@ Why: the README tech-stack section still lists SSLCommerz and Cloudinary as “p
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DOC-07 (fix stale README labels).
+- **P2:** DEPLOY-04 (smoke-check script).

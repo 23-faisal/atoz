@@ -12,8 +12,8 @@ Express/MongoDB API. This repository contains two applications:
 
 - **Frontend:** React 19, Vite, React Router, Tailwind CSS, Zustand, TanStack Query
 - **Backend:** Node.js, Express, MongoDB, Mongoose, JWT, Zod
-- **Payments:** SSLCommerz (planned)
-- **Images:** Cloudinary (planned)
+- **Payments:** SSLCommerz (sandbox by default; live-ready)
+- **Images:** Cloudinary (product image uploads)
 
 ## Prerequisites
 
@@ -30,20 +30,23 @@ atoz/
 │   │   ├── app.js              # Express app (middleware + routes)
 │   │   ├── index.js            # Server entry point
 │   │   ├── server.js           # Connect-then-listen bootstrap
-│   │   ├── config/             # Environment + database setup
+│   │   ├── config/             # Environment, database, payments, proxy trust
 │   │   ├── controllers/        # Request handlers
-│   │   ├── middlewares/        # Auth and role checks
+│   │   ├── middlewares/        # Auth, roles, rate limits, logging, uploads
 │   │   ├── models/             # Mongoose schemas
 │   │   ├── routes/             # API route definitions
-│   │   └── utils/              # Shared helpers
+│   │   ├── services/           # Cart, orders, coupons, reviews, wishlist, payments, uploads
+│   │   ├── utils/              # Auth sessions, errors, logging, responses
+│   │   └── validator/          # Zod request schemas
 │   └── tests/                  # Vitest + Supertest tests
 ├── frontend/
 │   └── src/
+│       ├── api/                # API domain helpers
 │       ├── components/         # Reusable UI components
 │       ├── pages/              # Route-level pages
-│       ├── hooks/              # Shared hooks
-│       ├── lib/                # Utilities and API client (in progress)
-│       ├── store/              # Zustand stores (in progress)
+│       ├── hooks/              # TanStack Query hooks
+│       ├── lib/                # API client, query client, utilities
+│       ├── store/              # Zustand auth and cart stores
 │       └── test/               # Vitest + Testing Library tests
 └── README.md
 ```
@@ -81,9 +84,14 @@ process exits with a non-zero status.
 | `SSLCZ_FAIL_URL` | Yes    | Absolute URL the gateway redirects to after a failed payment.      |
 | `SSLCZ_CANCEL_URL` | Yes  | Absolute URL the gateway redirects to when payment is cancelled.   |
 | `SSLCZ_IPN_URL` | Yes     | Absolute URL for SSLCommerz instant payment notifications.         |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes | Cloudinary credentials for product image uploads; uploads return `503` until all three are set. |
+| `LOW_STOCK_THRESHOLD` | No | Products at or below this stock level are flagged low stock. Defaults to `5`. |
+| `LOG_REQUESTS` | No | Structured JSON request logs. Defaults to on outside tests. |
+| `API_RATE_LIMIT_*`, `AUTH_RATE_LIMIT_*`, `CART_RATE_LIMIT_*` | No | Optional rate-limit window/max overrides; defaults are documented in `.env.example`. |
 
-Payment configuration is validated during server startup, so a missing or
-malformed value stops the process before it accepts requests.
+Payment and proxy configuration are validated during server startup, so a
+missing/malformed payment value or an invalid/permissive `TRUST_PROXY` value
+stops the process before it accepts requests.
 
 Never commit the real `.env` file. Commit only `.env.example`.
 
@@ -232,8 +240,9 @@ build time** (Vite inlines it).
 | `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. Admin mutations are also written as `level: "audit"` lines with the admin id and outcome, and persisted to the `auditlogs` collection. |
 | `TRUST_PROXY` | No | Leave unset when the API is directly exposed. Behind a reverse proxy set `1` (or trusted proxy IPs/CIDR ranges) so `X-Forwarded-For` is used for rate-limit client IPs without allowing arbitrary spoofing. Invalid or permissive values stop startup. |
 
-The backend refuses to start when SSLCommerz configuration is incomplete.
-CORS only allows the exact origins listed in `CLIENT_URL`.
+The backend refuses to start when SSLCommerz configuration is incomplete or
+`TRUST_PROXY` is invalid. CORS only allows the exact origins listed in
+`CLIENT_URL`.
 
 ### Health check
 
@@ -264,8 +273,16 @@ credentials.
 See `progress.md` for the current project status and `TASKS.md` for the
 prioritized roadmap. Development rules are documented in `AGENTS.md`.
 
+Core commerce flows are implemented and API-driven: cookie/Bearer auth with
+rotating refresh sessions, catalogue search/filter/sort/pagination, cart and
+guest merge, coupons, checkout, SSLCommerz payments and order lifecycle,
+reviews, wishlist, Cloudinary uploads, and the admin dashboard/management
+screens with audit logs.
+
 ## Known limitations
 
+- Password reset and email verification are not implemented, and there is no
+  transactional email provider.
 - Deployment is documented and the health probe exists, but no staging or
   production environment has been provisioned or smoke-tested yet.
 - Request and error logs are single-line JSON with a per-request `x-request-id`;
@@ -273,3 +290,4 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 - Automated axe scans cover the shared shell, auth, catalog, product details,
   checkout, orders, wishlist, and admin pages; colour contrast is checked
   manually because jsdom cannot evaluate it.
+- Dark mode is not wired even though `next-themes` is installed.
