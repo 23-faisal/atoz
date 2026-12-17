@@ -245,3 +245,138 @@ describe("admin audit trail", () => {
     expect(JSON.stringify(persisted)).not.toContain("query-secret");
   });
 });
+
+const seedAuditLogs = (entries) =>
+  AuditLog.collection.insertMany(
+    entries.map((entry) => ({
+      requestId: entry.requestId ?? "req-default",
+      admin: new mongoose.Types.ObjectId(entry.admin ?? adminId),
+      method: entry.method ?? "POST",
+      path: entry.path ?? "/api/admin/users",
+      status: entry.status ?? 201,
+      createdAt: new Date(entry.createdAt ?? "2026-01-10T12:00:00.000Z"),
+    }))
+  );
+
+const listAuditLogs = (query = "", token = adminToken) => {
+  const agent = request(app).get(`/api/admin/audit-logs${query}`);
+  return token ? agent.set("Authorization", `Bearer ${token}`) : agent;
+};
+
+describe("GET /api/admin/audit-logs", () => {
+  it("requires an admin", async () => {
+    const anonymous = await listAuditLogs("", null);
+    expect(anonymous.status).toBe(401);
+
+    const customer = await listAuditLogs("", customerToken);
+    expect(customer.status).toBe(403);
+  });
+
+  it("lists audit logs newest first with populated admin details", async () => {
+    await seedAuditLogs([
+      { requestId: "req-old", createdAt: "2026-01-10T08:00:00.000Z" },
+      { requestId: "req-mid", createdAt: "2026-01-11T08:00:00.000Z" },
+      { requestId: "req-new", createdAt: "2026-01-12T08:00:00.000Z" },
+    ]);
+
+    const response = await listAuditLogs();
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      success: true,
+      message: "Audit logs fetched successfully",
+      total: 3,
+      page: 1,
+      pageSize: 20,
+      totalPages: 1,
+    });
+    expect(response.body.auditLogs.map((entry) => entry.requestId)).toEqual([
+      "req-new",
+      "req-mid",
+      "req-old",
+    ]);
+    expect(response.body.auditLogs[0].admin).toMatchObject({
+      name: "Audit Admin",
+      email: "audit-admin@example.com",
+    });
+    expect(response.body.auditLogs[0].admin).not.toHaveProperty("password");
+    expect(JSON.stringify(response.body)).not.toContain("hashed-password");
+  });
+
+  it("paginates the audit log list", async () => {
+    await seedAuditLogs([
+      { requestId: "req-old", createdAt: "2026-01-10T08:00:00.000Z" },
+      { requestId: "req-mid", createdAt: "2026-01-11T08:00:00.000Z" },
+      { requestId: "req-new", createdAt: "2026-01-12T08:00:00.000Z" },
+    ]);
+
+    const response = await listAuditLogs("?page=2&pageSize=2");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      total: 3,
+      page: 2,
+      pageSize: 2,
+      totalPages: 2,
+    });
+    expect(response.body.auditLogs).toHaveLength(1);
+    expect(response.body.auditLogs[0].requestId).toBe("req-old");
+  });
+
+  it("filters by admin and creation date range", async () => {
+    const otherAdmin = await User.create({
+      name: "Other Audit Admin",
+      email: "other-audit-admin@example.com",
+      password: "hashed-password",
+      role: "admin",
+    });
+
+    await seedAuditLogs([
+      {
+        requestId: "target-early",
+        admin: adminId,
+        createdAt: "2026-01-05T12:00:00.000Z",
+      },
+      {
+        requestId: "target-late",
+        admin: adminId,
+        createdAt: "2026-01-15T12:00:00.000Z",
+      },
+      {
+        requestId: "other-admin",
+        admin: String(otherAdmin._id),
+        createdAt: "2026-01-10T12:00:00.000Z",
+      },
+    ]);
+
+    const response = await listAuditLogs(
+      `?admin=${adminId}&from=2026-01-01T00:00:00.000Z&to=2026-01-10T23:59:59.999Z`
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.total).toBe(1);
+    expect(response.body.auditLogs).toHaveLength(1);
+    expect(response.body.auditLogs[0].requestId).toBe("target-early");
+  });
+
+  it("rejects invalid filters and pagination", async () => {
+    const queries = [
+      "?admin=not-an-object-id",
+      "?from=not-a-date",
+      "?from=2026-01-10T00:00:00.000Z&to=2026-01-01T00:00:00.000Z",
+      "?page=abc",
+      "?pageSize=101",
+    ];
+
+    for (const query of queries) {
+      const response = await listAuditLogs(query);
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        success: false,
+        message: "Validation failed",
+      });
+      expect(Array.isArray(response.body.details)).toBe(true);
+    }
+  });
+});

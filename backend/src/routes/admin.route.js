@@ -9,6 +9,7 @@ import getProduct from "../controllers/admin/getProduct.controller.js";
 import createUser from "../controllers/admin/createUser.controller.js";
 import getDashboardMetrics from "../controllers/admin/getDashboardMetrics.controller.js";
 import uploadProductImage from "../controllers/admin/uploadProductImage.controller.js";
+import listAuditLogs from "../controllers/admin/listAuditLogs.controller.js";
 import { uploadSingleImage } from "../middlewares/upload.middleware.js";
 
 const adminRouter = Router();
@@ -47,6 +48,11 @@ adminRouter.get("/products/:id", authMiddleware, isAdmin, getProduct);
 // @desc dashboard totals and recent orders (admin only)
 
 adminRouter.get("/metrics", authMiddleware, isAdmin, getDashboardMetrics);
+
+// @api/admin/audit-logs
+// @desc list persisted admin audit entries (admin only)
+
+adminRouter.get("/audit-logs", authMiddleware, isAdmin, listAuditLogs);
 
 // @api/admin/uploads/image
 // @desc upload one product image to Cloudinary (admin only)
