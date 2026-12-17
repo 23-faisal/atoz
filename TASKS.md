@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 427 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 402 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 404 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1278,6 +1278,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component tests for both refund states on each page plus an ordinary cancelled order, and axe scans including the refund-pending state.
 - **Status:** `DONE` — added a shared `RefundBadge` used by the My Orders status cell and the confirmation page's payment-status row. It renders "Refund pending" for cancelled orders flagged by `payment.needsRefund`, "Refunded" for cancelled orders with `payment.status: "refunded"`, and nothing otherwise. Four tests cover both labels on My Orders, both states on the confirmation page, the ordinary cancelled order, and axe scans including the refund-pending badge; frontend now at 388 tests; commit `587eea2`.
 
+### ORDER-FE-07 — Show the coupon discount on order confirmation
+- **Priority:** P2
+- **Module:** Frontend orders
+- **Objective:** Show the stored coupon discount and code in the confirmation summary so discounted totals add up for customers.
+- **Likely files:** `frontend/src/pages/OrderConfirmationPage.jsx`, `frontend/src/pages/OrderConfirmationPage.test.jsx`.
+- **Dependencies:** COUP-01, ORDER-FE-04.
+- **Acceptance criteria:** the summary shows a `Discount (<CODE>)` row when `discountAmount > 0`, hides the row when there is no discount, and uses the existing price formatting.
+- **Testing:** component tests for a discounted order (including the axe scan), an order without a discount, and existing summary coverage.
+- **Status:** `DONE` — added a Discount row to `OrderConfirmationPage`'s price breakdown when `discountAmount > 0`, including `couponCode` in parentheses when present and formatting the amount with `formatPrice`. Two new tests cover a discounted order with an axe scan and an order without a discount; frontend now at 404 tests; commit `46f3211`.
+
 ### SEC-09 — Add date-range and admin filters to the audit log page
 - **Priority:** P2
 - **Module:** Frontend admin
@@ -1342,11 +1352,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**ORDER-FE-07 — Show the coupon discount on order confirmation.**
+**COUP-03 — Add admin coupon management API.**
 
-Why: orders store `discountAmount` and `couponCode`, but the confirmation summary lists items, shipping, and tax without the discount, so a discounted order's math appears inconsistent to the customer.
+Why: coupons can be validated and applied at checkout, but there is no authenticated admin API to list, create, update, or deactivate them, so coupons can only be seeded directly into MongoDB.
 
-**Definition of done:** the order summary shows a Discount row with the coupon code when `discountAmount > 0` and hides it otherwise; values use the existing price formatting; component tests cover a discounted order, an order without a discount, and the axe scan.
+**Definition of done:** admin-only `/api/admin/coupons` endpoints list coupons with pagination and optional search/active filters, validate input (uppercase unique code, `percentage`/`fixed` type, 0.01 minimum, 100% cap, min/max/expiry rules), create, update, and delete or deactivate coupons, return 409 for duplicate codes and 404 for missing ids, and leave customer validation unchanged; Supertest coverage includes non-admin rejection, validation failures, duplicates, filters, and each mutation.
 
 ---
 
@@ -1363,4 +1373,4 @@ Why: orders store `discountAmount` and `couponCode`, but the confirmation summar
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** ORDER-FE-07 (confirmation discount row).
+- **P2:** COUP-03 (admin coupon management API).
