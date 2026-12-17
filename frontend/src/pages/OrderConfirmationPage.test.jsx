@@ -194,6 +194,58 @@ describe("OrderConfirmationPage", () => {
     expect(screen.getByText("Cash on delivery")).toBeInTheDocument();
     expect(screen.getByText("cancelled")).toBeInTheDocument();
   });
+  it("shows a refund-pending label for a cancelled order awaiting refund", async () => {
+    useOrder.mockReturnValue(
+      orderState({
+        data: makeOrder({
+          status: "cancelled",
+          payment: {
+            method: "sslcommerz",
+            status: "pending",
+            needsRefund: true,
+          },
+        }),
+      })
+    );
+
+    renderPage();
+
+    expect(screen.getByText("Refund pending")).toBeInTheDocument();
+
+    await expectAccessible();
+  });
+
+  it("shows a refunded label for a refunded cancelled order", () => {
+    useOrder.mockReturnValue(
+      orderState({
+        data: makeOrder({
+          status: "cancelled",
+          payment: { method: "sslcommerz", status: "refunded" },
+        }),
+      })
+    );
+
+    renderPage();
+
+    expect(screen.getByText("Refunded")).toBeInTheDocument();
+  });
+
+  it("shows no refund label for an ordinary cancelled order", () => {
+    useOrder.mockReturnValue(
+      orderState({
+        data: makeOrder({
+          status: "cancelled",
+          payment: { method: "cod", status: "pending" },
+        }),
+      })
+    );
+
+    renderPage();
+
+    expect(screen.queryByText("Refund pending")).not.toBeInTheDocument();
+    expect(screen.queryByText("Refunded")).not.toBeInTheDocument();
+  });
+
   it("has no serious or critical axe violations", async () => {
     renderPage();
 

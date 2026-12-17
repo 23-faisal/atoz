@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import EmptyState from "@/components/Common/EmptyState";
 import ErrorState from "@/components/Common/ErrorState";
 import Loader from "@/components/Common/Loader";
+import RefundBadge from "@/components/Orders/RefundBadge";
 import {
   Table,
   TableBody,
@@ -136,6 +137,7 @@ const MyOrders = () => {
                   >
                     {status}
                   </span>
+                  <RefundBadge order={order} className="ml-2" />
 
                   {canCancel && (
                     <div className="mt-2 flex flex-wrap justify-end gap-2">

@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import EmptyState from "@/components/Common/EmptyState";
 import ErrorState from "@/components/Common/ErrorState";
 import Loader from "@/components/Common/Loader";
+import RefundBadge from "@/components/Orders/RefundBadge";
 import { useOrder } from "@/hooks/useOrders";
 
 const formatPrice = (value) => `$ ${Number(value || 0).toLocaleString()}`;
@@ -142,6 +143,7 @@ const OrderConfirmationPage = () => {
               >
                 {paymentStatus}
               </span>
+              <RefundBadge order={order} className="ml-2" />
             </p>
           </div>
 
