@@ -130,6 +130,7 @@ Exceeding a limit returns `429` with the standard error envelope.
 | GET | `/api/admin/products` | Admin |
 | GET | `/api/admin/products/:id` | Admin |
 | GET | `/api/admin/metrics` | Admin |
+| GET | `/api/admin/audit-logs` | Admin |
 | POST | `/api/admin/uploads/image` | Admin |
 
 ---
@@ -926,6 +927,36 @@ or unknown id.
 `revenue` sums non-cancelled orders; `productCount` includes drafts;
 `recentOrders` holds the 5 newest orders with the customer's name/email.
 
+### GET `/api/admin/audit-logs`
+
+Paginated, newest-first view of persisted admin mutations. Query: `page`,
+`pageSize` (max 100), `limit`, `admin` (24-char user id), `from`, and `to`
+(inclusive ISO date/time bounds on `createdAt`). Invalid filters return `400`;
+`from` after `to` is rejected. Each entry's `admin` is populated with `name`
+and `email` only.
+
+```json
+{
+  "success": true,
+  "message": "Audit logs fetched successfully",
+  "total": 1,
+  "page": 1,
+  "pageSize": 20,
+  "totalPages": 1,
+  "auditLogs": [
+    {
+      "_id": "...",
+      "requestId": "...",
+      "admin": { "_id": "...", "name": "Admin", "email": "admin@example.com" },
+      "method": "PATCH",
+      "path": "/api/orders/123/status",
+      "status": 200,
+      "createdAt": "..."
+    }
+  ]
+}
+```
+
 ### POST `/api/admin/uploads/image`
 
 Admin. `multipart/form-data` with exactly one `image` file (JPEG, PNG, or
@@ -959,4 +990,5 @@ recorded two ways:
 Reads, customer mutations, and anonymous requests are not recorded. Query
 strings are stripped before either record is written. If persistence fails,
 the response and stdout audit line are unaffected and an
-`audit_persist_failed` error line is logged.
+`audit_persist_failed` error line is logged. Stored entries can be listed with
+`GET /api/admin/audit-logs`.

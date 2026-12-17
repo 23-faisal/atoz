@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 422 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 427 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 388 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1278,6 +1278,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component tests for both refund states on each page plus an ordinary cancelled order, and axe scans including the refund-pending state.
 - **Status:** `DONE` — added a shared `RefundBadge` used by the My Orders status cell and the confirmation page's payment-status row. It renders "Refund pending" for cancelled orders flagged by `payment.needsRefund`, "Refunded" for cancelled orders with `payment.status: "refunded"`, and nothing otherwise. Four tests cover both labels on My Orders, both states on the confirmation page, the ordinary cancelled order, and axe scans including the refund-pending badge; frontend now at 388 tests; commit `587eea2`.
 
+### SEC-07 — Add an admin-only audit log listing endpoint
+- **Priority:** P2
+- **Module:** Backend security / observability
+- **Objective:** Let administrators read stored audit entries without direct database access.
+- **Likely files:** `backend/src/routes/admin.route.js`, `backend/src/controllers/admin/listAuditLogs.controller.js`, `backend/src/validator/adminAuditQuery.validator.js`, `backend/tests/audit.test.js`.
+- **Dependencies:** SEC-06.
+- **Acceptance criteria:** admin-only `GET /api/admin/audit-logs` returns entries newest-first with `page`/`pageSize` pagination and `total` metadata, optional `admin` and `from`/`to` date filters, and populated admin `name`/`email`; non-admins get `401`/`403` and invalid query values get `400`.
+- **Testing:** Supertest for authentication/authorization, ordering and population, pagination, admin plus date-range filters, and malformed admin/date/pagination input.
+- **Status:** `DONE` — added an admin-protected route, a Zod query validator (`page`, `pageSize`, `limit`, `admin`, `from`, `to`, range check), and a controller that queries newest-first with paginated metadata and populates only admin name/email. Five Supertest cases cover `401`/`403`, ordering/population/password exclusion, pagination, combined admin and date filters, and invalid filters; backend now at 427 tests; commit `400dc62`.
+
 ### SEC-06 — Persist the admin audit trail in MongoDB
 - **Priority:** P2
 - **Module:** Backend security / observability
@@ -1312,11 +1322,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**SEC-07 — Add an admin-only audit log listing endpoint.**
+**SEC-08 — Add an admin audit log page.**
 
-Why: `SEC-06` now stores every admin mutation in MongoDB, but nothing can read those records back without direct database access.
+Why: the audit trail can now be queried through `GET /api/admin/audit-logs`, but administrators have no screen in the admin area to review it.
 
-**Definition of done:** an admin-only `GET /api/admin/audit-logs` returns stored entries newest-first with pagination (`page`, `pageSize`), optional `admin` and date-range filters, and populated admin name/email; non-admins get `403`, bad query input gets `400`, the route is documented in `docs/API.md`, and Supertest covers listing, filtering, pagination, authorization, and validation.
+**Definition of done:** an API helper and TanStack Query hook call `/admin/audit-logs` with `page`/`pageSize`; an admin route and sidebar link render a newest-first table showing time, admin name/email, method, path, and status; pagination controls handle empty, loading, and error states accessibly; component/hook tests cover rendering, paging, error/empty states, and an axe scan.
 
 ---
 
@@ -1333,4 +1343,4 @@ Why: `SEC-06` now stores every admin mutation in MongoDB, but nothing can read t
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** SEC-07 (admin audit log listing endpoint).
+- **P2:** SEC-08 (admin audit log page).
