@@ -13,7 +13,7 @@ AtoZ is a full-stack e-commerce application split into a **Node/Express + MongoD
 
 All core commerce flows are implemented and connected: registration and login with `httpOnly` cookie or Bearer tokens plus rotating refresh sessions, logout-all, password changes, saved addresses, a published-only catalogue with search, filters, sorting, and pagination, a server-priced cart with guest merge, coupons, orders with stock reservation/cancellation/refunds, SSLCommerz payment sessions with idempotent IPN confirmation, reviews, a wishlist, Cloudinary image uploads, and an admin area for users, products, orders, coupons, dashboard metrics, and audit logs.
 
-**Bottom line:** the application is feature-complete and CI-verified for staging. Remaining work is release/operations focused: password reset and email verification/transactional email, a provisioned staging environment with the post-deploy smoke test, log aggregation/alerting, and a manual colour-contrast review.
+**Bottom line:** the application is feature-complete and CI-verified for staging. Resend transactional email configuration, delivery, and templates are now in place. Remaining work is wiring the verification/password-reset/order-notification flows, provisioning a staging environment with the post-deploy smoke test, log aggregation/alerting, and a manual colour-contrast review.
 
 ### Snapshot
 
@@ -22,12 +22,12 @@ All core commerce flows are implemented and connected: registration and login wi
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
 | Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin user/product/order/coupon/audit-log management, against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (506 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, logout-all, password changes, saved addresses, cache headers, cart, orders incl. customer cancellation, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, MongoDB). **Frontend:** Vitest + Testing Library (441 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
+| Automated tests | **Backend:** Vitest + Supertest (526 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, logout-all, password changes, saved addresses, cache headers, cart, orders incl. customer cancellation, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB). **Frontend:** Vitest + Testing Library (441 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts, deployment, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; build/start commands, fail-fast auth/payment/proxy config validation, graceful SIGTERM/SIGINT shutdown, the env checklist, health probe, `npm run smoke` check, and manual smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
 
-**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Remaining work is deployment/staging verification, transactional email flows, monitoring/alerting, and final accessibility review.
+**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Resend email delivery and templates are implemented; remaining work is the verification/password-reset/order-notification flows, deployment/staging verification, monitoring/alerting, and final accessibility review.
 
 ---
 
@@ -56,7 +56,7 @@ atoz/
 │   ├── .env.example
 │   ├── src/
 │   │   ├── app.js, index.js, server.js
-│   │   ├── config/              # MongoDB connection, SSLCommerz config
+│   │   ├── config/              # MongoDB connection, SSLCommerz, trust proxy, email config
 │   │   ├── controllers/         # users, products, cart, orders, payments, reviews, wishlist, coupons, addresses, admin
 │   │   ├── middlewares/         # auth, optionalAuth, isAdmin, rate limits, no-store, audit, request id/logger, error, upload
 │   │   ├── models/              # User, Product, Cart, Order, Coupon, Review, Wishlist, AuditLog
@@ -64,7 +64,7 @@ atoz/
 │   │   ├── services/            # cart, order, coupon, review, wishlist, address, audit, Cloudinary, SSLCommerz
 │   │   ├── utils/               # auth session/token, error handling, logging, response helpers
 │   │   └── validator/           # Zod schemas for each domain
-│   └── tests/                   # Vitest + Supertest (42 test files + setup.js)
+│   └── tests/                   # Vitest + Supertest (44 test files + setup.js)
 ├── frontend/
 │   ├── package.json
 │   ├── .env.example
@@ -101,6 +101,7 @@ There is no `docker-compose`; CI is configured in `.github/workflows/ci.yml`, an
 | Validation | Zod `^4.6.7` across domains |
 | Security | `helmet ^9.0.0`, `cors ^2.8.5`, `express-rate-limit ^8.7.6` |
 | Uploads / media | `multer ^2.5.0`, `cloudinary ^2.11.0` |
+| Transactional email | Resend REST API via native `fetch` (config + templates) |
 | Config | `dotenv ^16.4.7` |
 | Testing / dev | `vitest ^5.1.2`, `@vitest/coverage-v8`, `supertest ^7.3.2`, `mongodb-memory-server ^12.0.0`, `eslint ^10.17.0`, `nodemon ^3.1.9` |
 
@@ -130,6 +131,7 @@ Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm run lint`, `npm
 - The frontend talks to the backend through `frontend/src/lib/api.js` using `VITE_API_URL` (default `http://localhost:3000/api`), `credentials: "include"`, request timeouts, session renewal, and expiry handling.
 - TanStack Query owns server state; Zustand holds only client auth/cart state. Server totals, discounts, stock, roles, and ownership are always authoritative on the backend.
 - SSLCommerz runs sandbox-first via backend services; Cloudinary uploads are disabled with `503` until credentials are configured.
+- Resend transactional email is configured through `RESEND_API_KEY`/`EMAIL_FROM`; production startup rejects missing or placeholder settings, while development/test skip delivery with a secret-free warning.
 - CI (`.github/workflows/ci.yml`) runs lint, coverage thresholds, tests, and production builds for both apps.
 
 ---
@@ -227,8 +229,9 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
   and ownership are always re-checked on the server.
 
 ### 6.5 Remaining backend risks
-- Password reset and email verification are not implemented; both need an
-  email provider.
+- Resend transactional email delivery and templates are implemented, but the
+  email verification, password reset, and order notification endpoints/UI are
+  not wired yet.
 - Admin mutations are written to a structured `audit` log line and persisted to the `AuditLog` collection; `GET /api/admin/audit-logs` and the admin Audit Log page list and filter them, but log aggregation/alerting is not configured.
 - Coupon management is complete through the admin API and the Coupons list/create/edit/delete screens.
 - A password change revokes every refresh session and issues a fresh one for
@@ -247,7 +250,8 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
   checks, server-authoritative pricing/stock, no-store headers, Zod validation,
   centralized safe error mapping (Zod, Mongoose, `CastError`, body-parser),
   durable admin audit trail, and secret-free logging.
-- **Open:** password reset/email verification, log aggregation/alerting, and a
+- **Open:** email verification/password-reset/order-notification endpoints and
+  UI (delivery foundation is in place), log aggregation/alerting, and a
   provisioned staging environment.
 
 ---
@@ -336,7 +340,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 | Admin order management | ✅ | ✅ | ✅ | ✅ |
 | Image upload (Cloudinary) | ✅ | ✅ | ✅ | ✅ |
 | Admin audit log | ✅ | ✅ | ✅ | ✅ |
-| Email / notifications | 🔴 | 🔴 | 🔴 | 🔴 |
+| Email / notifications | 🟡 | 🔴 | 🔴 | 🔴 |
 | Tests | ✅ | ✅ | — | ✅ |
 | CI | ✅ | ✅ | — | ✅ |
 | API reference (`docs/API.md`) | ✅ | — | — | ✅ |
@@ -346,7 +350,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 ## 9. Incomplete Work
 
-1. **Password reset and email verification** are not implemented; both need an email provider. Transactional email/notifications are also not implemented.
+1. **Resend transactional email delivery and templates are implemented**, but email verification, password reset, resend, and order-notification endpoints/UI are not wired yet.
 2. **Log aggregation/alerting is not configured**; structured request/audit logs are emitted and the audit trail is stored in MongoDB and filterable in the admin Audit Log page.
 3. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes. A few legacy endpoint response shapes remain as documented there.
 4. **No environment has been provisioned yet**; the deployment procedure and health probe are documented (`DEPLOY-01`), but the post-deploy smoke test still has to run somewhere real.
@@ -355,7 +359,7 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 ### Required environment variables
 
-Backend (see `backend/.env.example`): `NODE_ENV`, `PORT`, `CLIENT_URL`, `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, optional `REFRESH_TOKEN_TTL_DAYS`, `LOW_STOCK_THRESHOLD`, `LOG_REQUESTS`, rate-limit overrides, `TRUST_PROXY`, `SSLCZ_*`, and `CLOUDINARY_*`.
+Backend (see `backend/.env.example`): `NODE_ENV`, `PORT`, `CLIENT_URL`, `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, optional `REFRESH_TOKEN_TTL_DAYS`, `LOW_STOCK_THRESHOLD`, `LOG_REQUESTS`, rate-limit overrides, `TRUST_PROXY`, `SSLCZ_*`, `CLOUDINARY_*`, `RESEND_API_KEY`, `EMAIL_FROM`, and optional `EMAIL_REPLY_TO`.
 Frontend: `VITE_API_URL` (defaults to `http://localhost:3000/api`).
 
 ---
@@ -443,7 +447,8 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 - [x] Automated tests, coverage thresholds, CI, API docs, and environment examples.
 - [x] Graceful SIGTERM/SIGINT shutdown for the HTTP server and MongoDB connection.
 - [ ] Provision a staging environment and run the documented smoke test.
-- [ ] Password reset/email verification and transactional email.
+- [x] Transactional email delivery foundation (Resend config, service, templates).
+- [ ] Email verification, password reset, resend, and order-notification flows/UI.
 - [ ] Log aggregation/alerting.
 - [ ] Manual colour-contrast review (and optional dark mode).
 
@@ -453,7 +458,7 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 
 **Release blockers / operational:**
 1. Provision staging and run the post-deploy smoke test.
-2. Implement password reset and email verification plus transactional email.
+2. Wire the email verification/resend, password reset/resend, and order-notification flows (Resend delivery is ready).
 3. Configure log aggregation and alerting.
 4. Complete the manual colour-contrast accessibility review.
 
@@ -495,7 +500,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 88% | All screens built and responsive; admin tables/captions scoped; colour contrast manual and dark mode optional |
 | Frontend — data & state | 97% | Auth with silent renewal and password changes, product, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 92% | 947 automated tests (506 backend + 441 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| Testing / CI / docs | 92% | 967 automated tests (526 backend + 441 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
 | **Overall project** | **~92%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -520,7 +525,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 ## 14. Immediate Next Actions (recommended order)
 
 1. **Provision a staging environment** and run the documented smoke test against it.
-2. **Implement password reset/email verification and transactional email** with a chosen email provider.
+2. **Wire the email verification/resend, password reset/resend, and order-notification flows** using the implemented Resend delivery service.
 3. **Configure log aggregation/alerting**.
 4. **Complete the manual colour-contrast review** (and optional dark mode).
 
@@ -530,7 +535,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ```
 src/app.js, src/index.js, src/server.js
-src/config/{connectDB,sslcommerz,trustProxy}.js
+src/config/{connectDB,email,sslcommerz,trustProxy}.js
 src/controllers/
   user.controller.js, health.controller.js
   addresses/{create,edit,delete,get}Address.controller.js
@@ -546,11 +551,11 @@ src/controllers/
 src/middlewares/{adminAudit,auth,error,isAdmin,noStore,optionalAuth,rateLimit,requestId,requestLogger,upload}.middleware.js
 src/models/{auditLog,cart,coupon,order,product,review,user,wishlist}.model.js
 src/routes/{admin,cart,coupon,order,payment,product,user,wishlist}.route.js
-src/services/{address,auditLog,cart,cloudinary,coupon,order,review,sslcommerz,wishlist}.service.js
+src/services/{address,auditLog,cart,cloudinary,coupon,email,emailTemplates,order,review,sslcommerz,wishlist}.js
 src/utils/{auditLog,authSession,authToken,errorHandler,logger,response}.js
 src/validator/*.validator.js
 scripts/smoke-check.js  # Post-deploy health check (`npm run smoke`)
-tests/  # Vitest + Supertest (42 test files + setup.js)
+tests/  # Vitest + Supertest (44 test files + setup.js)
 ```
 
 ## Appendix B — Frontend page/component inventory (current)

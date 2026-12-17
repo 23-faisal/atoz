@@ -14,6 +14,7 @@ Express/MongoDB API. This repository contains two applications:
 - **Backend:** Node.js, Express, MongoDB, Mongoose, JWT, Zod
 - **Payments:** SSLCommerz (sandbox by default; live-ready)
 - **Images:** Cloudinary (product image uploads)
+- **Email:** Resend transactional email API (verification, password reset, order updates)
 
 ## Prerequisites
 
@@ -30,12 +31,12 @@ atoz/
 │   │   ├── app.js              # Express app (middleware + routes)
 │   │   ├── index.js            # Server entry point
 │   │   ├── server.js           # Connect-then-listen bootstrap
-│   │   ├── config/             # Environment, database, payments, proxy trust
+│   │   ├── config/             # Environment, database, payments, proxy trust, email
 │   │   ├── controllers/        # Request handlers
 │   │   ├── middlewares/        # Auth, roles, rate limits, logging, uploads
 │   │   ├── models/             # Mongoose schemas
 │   │   ├── routes/             # API route definitions
-│   │   ├── services/           # Cart, orders, coupons, reviews, wishlist, payments, uploads
+│   │   ├── services/           # Cart, orders, coupons, reviews, wishlist, payments, uploads, email
 │   │   ├── utils/              # Auth sessions, errors, logging, responses
 │   │   └── validator/          # Zod request schemas
 │   └── tests/                  # Vitest + Supertest tests
@@ -90,14 +91,16 @@ force-closed, MongoDB is still disconnected, and the process exits non-zero.
 | `SSLCZ_CANCEL_URL` | Yes  | Absolute URL the gateway redirects to when payment is cancelled.   |
 | `SSLCZ_IPN_URL` | Yes     | Absolute URL for SSLCommerz instant payment notifications.         |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes | Cloudinary credentials for product image uploads; uploads return `503` until all three are set. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Production | Resend API key and sender address (`no-reply@example.com` or `AtoZ <no-reply@example.com>`) for transactional email. Required together in production; omitting both outside production disables delivery with a secret-free skipped-email warning. |
+| `EMAIL_REPLY_TO` | No | Optional reply-to address for transactional email. |
 | `LOW_STOCK_THRESHOLD` | No | Products at or below this stock level are flagged low stock. Defaults to `5`. |
 | `LOG_REQUESTS` | No | Structured JSON request logs. Defaults to on outside tests. |
 | `API_RATE_LIMIT_*`, `AUTH_RATE_LIMIT_*`, `CART_RATE_LIMIT_*` | No | Optional rate-limit window/max overrides; defaults are documented in `.env.example`. |
 
-Auth, payment, and proxy configuration are validated during server startup,
-so a missing/short production `JWT_SECRET`, a missing/malformed payment value,
-or an invalid/permissive `TRUST_PROXY` value stops the process before it
-accepts requests.
+Auth, payment, proxy, and email configuration are validated during server
+startup, so a missing/short production `JWT_SECRET`, a missing/malformed payment
+value, an invalid/permissive `TRUST_PROXY` value, or missing/malformed
+production email settings stop the process before it accepts requests.
 
 Never commit the real `.env` file. Commit only `.env.example`.
 
@@ -243,13 +246,16 @@ build time** (Vite inlines it).
 | `SSLCZ_SUCCESS_URL`, `SSLCZ_FAIL_URL`, `SSLCZ_CANCEL_URL` | Yes | Public frontend URLs. |
 | `SSLCZ_IPN_URL` | Yes | Public `https://<backend>/api/payments/ipn`. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes | Image uploads return `503` until all three are set. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Yes | Transactional email via Resend; verified sender address. Startup fails in production when missing or when the example placeholder key is used. |
+| `EMAIL_REPLY_TO` | No | Optional reply-to mailbox for transactional email. |
 | `LOW_STOCK_THRESHOLD` | No | Defaults to `5`. |
 | `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. Admin mutations are also written as `level: "audit"` lines with the admin id and outcome, and persisted to the `auditlogs` collection. |
 | `TRUST_PROXY` | No | Leave unset when the API is directly exposed. Behind a reverse proxy set `1` (or trusted proxy IPs/CIDR ranges) so `X-Forwarded-For` is used for rate-limit client IPs without allowing arbitrary spoofing. Invalid or permissive values stop startup. |
 
 The backend refuses to start when `JWT_SECRET` is missing (or weak in
-production), SSLCommerz configuration is incomplete, or `TRUST_PROXY` is
-invalid. CORS only allows the exact origins listed in `CLIENT_URL`.
+production), SSLCommerz configuration is incomplete, production email settings
+are missing/malformed, or `TRUST_PROXY` is invalid. CORS only allows the exact
+origins listed in `CLIENT_URL`.
 
 ### Database indexes
 
@@ -310,8 +316,10 @@ screens with audit logs.
 
 ## Known limitations
 
-- Password reset and email verification are not implemented, and there is no
-  transactional email provider.
+- Resend transactional email delivery (configuration, client, and templates for
+  verification, password reset, order confirmation, and order status) is in
+  place, but the verification/password-reset/order-notification endpoints and
+  frontend screens are not wired yet.
 - Deployment is documented and the health probe exists, but no staging or
   production environment has been provisioned or smoke-tested yet.
 - Request and error logs are single-line JSON with a per-request `x-request-id`;
