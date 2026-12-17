@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { expectAccessible } from "@/test/axe";
 
@@ -116,6 +122,21 @@ describe("AdminOrderManagementPage", () => {
     expect(
       screen.queryByRole("button", { name: "Mark delivered" })
     ).not.toBeInTheDocument();
+
+    const table = screen.getByRole("table", {
+      name: "Orders with customer, status, and available actions",
+    });
+    const headers = within(table).getAllByRole("columnheader");
+    expect(headers.map((header) => header.textContent)).toEqual([
+      "Order ID",
+      "Customer",
+      "Total Price",
+      "Status",
+      "Actions",
+    ]);
+    headers.forEach((header) => {
+      expect(header).toHaveAttribute("scope", "col");
+    });
   });
 
   it("persists a status change and confirms it", async () => {

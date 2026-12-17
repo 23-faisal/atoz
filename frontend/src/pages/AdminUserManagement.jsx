@@ -158,12 +158,23 @@ const AdminUserManagement = () => {
         <>
           <div className="overflow-x-auto shadow-md sm:rounded-lg">
             <table className="min-w-full text-left text-slate-500">
+              <caption className="sr-only">
+                Users with email, role, and actions
+              </caption>
               <thead>
                 <tr className="bg-gray-100 text-xs uppercase text-gray-700">
-                  <th className="px-4 py-3">Name</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3">Actions</th>
+                  <th scope="col" className="px-4 py-3">
+                    Name
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Email
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Role
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody>

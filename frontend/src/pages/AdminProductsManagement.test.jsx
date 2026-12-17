@@ -132,7 +132,23 @@ describe("AdminProductsManagement", () => {
     expect(screen.getByText("$ 5,000")).toBeInTheDocument();
     expect(screen.getByText("SKU-1")).toBeInTheDocument();
     expect(screen.getByText("SKU-2")).toBeInTheDocument();
-    const table = within(screen.getByRole("table"));
+    const table = within(
+      screen.getByRole("table", {
+        name: "Products with price, SKU, stock, publish state, and actions",
+      })
+    );
+    const headers = table.getAllByRole("columnheader");
+    expect(headers.map((header) => header.textContent)).toEqual([
+      "Product",
+      "Price",
+      "SKU",
+      "Stock",
+      "Status",
+      "Actions",
+    ]);
+    headers.forEach((header) => {
+      expect(header).toHaveAttribute("scope", "col");
+    });
     expect(table.getByText("Published")).toBeInTheDocument();
     expect(table.getByText("Low")).toBeInTheDocument();
     expect(table.getByText("Draft")).toBeInTheDocument();

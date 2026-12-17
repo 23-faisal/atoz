@@ -91,13 +91,26 @@ const AdminOrderManagementPage = () => {
       {!isPending && !isError && orders.length > 0 && (
         <div className="overflow-x-auto rounded-md md:rounded-lg">
           <table className="min-w-full text-left text-slate-500">
+            <caption className="sr-only">
+              Orders with customer, status, and available actions
+            </caption>
             <thead className="bg-gray-100 text-xs uppercase text-gray-700">
               <tr>
-                <th className="px-4 py-3">Order ID</th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Total Price</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Actions</th>
+                <th scope="col" className="px-4 py-3">
+                  Order ID
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Customer
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Total Price
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Status
+                </th>
+                <th scope="col" className="px-4 py-3">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>

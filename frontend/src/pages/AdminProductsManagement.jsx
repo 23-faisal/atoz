@@ -136,14 +136,29 @@ const AdminProductsManagement = () => {
         <>
           <div className="overflow-x-auto sm:rounded-lg">
             <table className="min-w-full text-left text-slate-500">
+              <caption className="sr-only">
+                Products with price, SKU, stock, publish state, and actions
+              </caption>
               <thead className="bg-gray-100 text-xs uppercase text-gray-700">
                 <tr>
-                  <th className="px-4 py-3">Product</th>
-                  <th className="px-4 py-3">Price</th>
-                  <th className="px-4 py-3">SKU</th>
-                  <th className="px-4 py-3">Stock</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Actions</th>
+                  <th scope="col" className="px-4 py-3">
+                    Product
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Price
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    SKU
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Stock
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 bg-white">

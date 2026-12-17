@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expectAccessible } from "@/test/axe";
 
@@ -127,6 +133,20 @@ describe("AdminUserManagement", () => {
     );
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+
+    const table = screen.getByRole("table", {
+      name: "Users with email, role, and actions",
+    });
+    const headers = within(table).getAllByRole("columnheader");
+    expect(headers.map((header) => header.textContent)).toEqual([
+      "Name",
+      "Email",
+      "Role",
+      "Actions",
+    ]);
+    headers.forEach((header) => {
+      expect(header).toHaveAttribute("scope", "col");
+    });
   });
 
   it("persists a role change and confirms it", async () => {

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { expectAccessible } from "@/test/axe";
@@ -148,6 +148,18 @@ describe("AdminHomePage", () => {
     expect(screen.getByText("$ 800")).toBeInTheDocument();
     expect(screen.getByText("pending")).toBeInTheDocument();
     expect(screen.getByText("delivered")).toBeInTheDocument();
+
+    const table = screen.getByRole("table", { name: "Recent orders" });
+    const headers = within(table).getAllByRole("columnheader");
+    expect(headers.map((header) => header.textContent)).toEqual([
+      "Order ID",
+      "Customer",
+      "Total Price",
+      "Status",
+    ]);
+    headers.forEach((header) => {
+      expect(header).toHaveAttribute("scope", "col");
+    });
   });
   it("has no serious or critical axe violations", async () => {
     renderPage();
