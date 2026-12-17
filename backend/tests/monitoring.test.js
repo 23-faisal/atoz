@@ -24,6 +24,9 @@ const buildErrorApp = () => {
   testApp.get("/bad", (req, res, next) => {
     next(Object.assign(new Error("Bad input"), { statusCode: 400 }));
   });
+  testApp.get("/status-only", (req, res, next) => {
+    next(Object.assign(new Error("Status only"), { status: 400 }));
+  });
   testApp.use(errorMiddleware);
   return testApp;
 };
@@ -125,6 +128,48 @@ describe("error logging", () => {
 
     expect(response.status).toBe(400);
     expect(response.body.message).toBe("Bad input");
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns a clean 400 envelope for malformed JSON", async () => {
+    errorSpy.mockClear();
+
+    const response = await request(app)
+      .post("/api/users/login")
+      .set("Content-Type", "application/json")
+      .send("{bad json");
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      success: false,
+      message: "Malformed JSON body",
+    });
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns a clean 413 envelope for oversized bodies", async () => {
+    errorSpy.mockClear();
+
+    const response = await request(app)
+      .post("/api/users/login")
+      .set("Content-Type", "application/json")
+      .send(JSON.stringify({ email: "a".repeat(110000) }));
+
+    expect(response.status).toBe(413);
+    expect(response.body).toEqual({
+      success: false,
+      message: "Request body too large",
+    });
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("honours middleware errors that expose .status", async () => {
+    errorSpy.mockClear();
+
+    const response = await request(buildErrorApp()).get("/status-only");
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Status only");
     expect(errorSpy).not.toHaveBeenCalled();
   });
 });
