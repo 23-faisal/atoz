@@ -21,9 +21,9 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 418 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 420 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 381 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 384 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1258,6 +1258,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** an IPN case for a cancelled order asserting the response, the unchanged order/payment state, and the warning line.
 - **Status:** `DONE` — the paid-path `findOneAndUpdate` now also requires `status: { $ne: "cancelled" }`. When the update matches nothing, the handler re-reads the order: a still-uncancelled order keeps the existing "already confirmed" response, while a cancelled one returns `200` with "Payment received for a cancelled order" and logs a `payment_after_cancellation` warning (order id, transaction id, amount) for a manual refund. One IPN test covers the cancelled-order path, the unchanged payment state, and the warning; backend now at 418 tests; commit `27a74a9`.
 
+### PAY-06 — Flag and track refunds for cancelled-order payments
+- **Priority:** P2
+- **Module:** Backend payments / admin orders
+- **Objective:** Make money taken after cancellation visible and track its refund.
+- **Likely files:** `backend/src/models/order.model.js`, `backend/src/services/order.service.js`, `backend/src/routes/order.route.js`, admin order page, their tests.
+- **Dependencies:** PAY-05.
+- **Acceptance criteria:** the order's payment gains `needsRefund` (default `false`) and `refundedAt`; a post-cancellation payment sets `needsRefund`; admin-only `PATCH /api/orders/:id/refund` records the refund and clears the flag; admin orders show a "Refund needed" badge and a "Mark refunded" action.
+- **Testing:** backend tests for flagging and refund success/repeat/non-admin/unflagged/missing; frontend hook and table tests for the badge, success toast, and failure toast.
+- **Status:** `DONE` — added `payment.needsRefund`/`payment.refundedAt`, set the flag in the cancelled-order IPN path, and exposed an admin-only `PATCH /api/orders/:id/refund` (`markOrderRefunded`) that moves the payment to `refunded`, stamps `refundedAt`, and clears the flag with a 409 when nothing is owed. The admin orders table shows a "Refund needed" badge and a "Mark refunded" button wired to a new `useRefundOrder` mutation. Three backend and two frontend tests plus a hook test cover it; backend 420 tests, frontend 384 tests; commit `100015b`.
+
 ### SEC-05 — Audit administrative changes
 - **Priority:** P2
 - **Module:** Backend security / observability
@@ -1282,11 +1292,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PAY-06 — Flag orders that need a manual refund.**
+**ORDER-FE-06 — Show the refund state on customer order views.**
 
-Why: a payment that arrives after cancellation is now refused safely, but only a log line records it; no one browsing the admin orders can see that a refund is owed.
+Why: after a post-cancellation payment, the order is flagged for an admin refund, but the customer's My Orders and confirmation views only show "cancelled" with no hint that a refund is pending.
 
-**Definition of done:** the order model gains a `payment.needsRefund` flag (default `false`), the cancelled-order IPN path sets it, the admin order list and detail expose it, and admins can clear it once refunded through `PATCH /api/orders/:id/status` or a dedicated field; Supertest covers setting and clearing it, and the admin order table shows a "Refund needed" badge.
+**Definition of done:** My Orders and the confirmation page show a "Refund pending" or "Refunded" label from `payment.needsRefund` and `payment.status` for cancelled orders, remain accessible and axe-clean, and component tests cover both refund states and the ordinary cancelled order.
 
 ---
 
@@ -1303,4 +1313,4 @@ Why: a payment that arrives after cancellation is now refused safely, but only a
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** PAY-06 (manual-refund flag).
+- **P2:** ORDER-FE-06 (customer refund state).

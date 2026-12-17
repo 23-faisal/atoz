@@ -119,6 +119,7 @@ Exceeding a limit returns `429` with the standard error envelope.
 | GET | `/api/orders/:id` | Auth |
 | GET | `/api/orders/admin/all` | Admin |
 | PATCH | `/api/orders/:id/cancel` | Auth |
+| PATCH | `/api/orders/:id/refund` | Admin |
 | PATCH | `/api/orders/:id/status` | Admin |
 | POST | `/api/payments/session` | Auth |
 | POST | `/api/payments/ipn` | Public (SSLCommerz) |
@@ -733,14 +734,30 @@ cancelled order without returning the stock again. Another customer's order is
 
 If the hosted SSLCommerz page is still open and the customer pays after
 cancelling, the IPN handler acknowledges the callback so retries stop but never
-marks the cancelled order paid; it writes a `payment_after_cancellation`
-warning for a manual refund.
+marks the cancelled order paid; it sets `payment.needsRefund` and writes a
+`payment_after_cancellation` warning for a manual refund.
 
 ```json
 {
   "success": true,
   "message": "Order cancelled successfully",
   "order": { "status": "cancelled", "stockRestored": true }
+}
+```
+
+### PATCH `/api/orders/:id/refund`
+
+Admin. Records that a refund was issued for an order flagged with
+`payment.needsRefund: true`. Sets `payment.status` to `refunded`,
+`payment.needsRefund` to `false`, and `payment.refundedAt`. An unflagged order
+returns `409` ("This order does not need a refund"); an unknown id returns
+`404`.
+
+```json
+{
+  "success": true,
+  "message": "Order marked as refunded",
+  "order": { "payment": { "status": "refunded", "needsRefund": false } }
 }
 ```
 
