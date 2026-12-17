@@ -10,6 +10,10 @@ import createUser from "../controllers/admin/createUser.controller.js";
 import getDashboardMetrics from "../controllers/admin/getDashboardMetrics.controller.js";
 import uploadProductImage from "../controllers/admin/uploadProductImage.controller.js";
 import listAuditLogs from "../controllers/admin/listAuditLogs.controller.js";
+import listCoupons from "../controllers/admin/listCoupons.controller.js";
+import createCoupon from "../controllers/admin/createCoupon.controller.js";
+import updateCoupon from "../controllers/admin/updateCoupon.controller.js";
+import deleteCoupon from "../controllers/admin/deleteCoupon.controller.js";
 import { uploadSingleImage } from "../middlewares/upload.middleware.js";
 
 const adminRouter = Router();
@@ -53,6 +57,26 @@ adminRouter.get("/metrics", authMiddleware, isAdmin, getDashboardMetrics);
 // @desc list persisted admin audit entries (admin only)
 
 adminRouter.get("/audit-logs", authMiddleware, isAdmin, listAuditLogs);
+
+// @api/admin/coupons
+// @desc list coupons with search and active-state filtering (admin only)
+
+adminRouter.get("/coupons", authMiddleware, isAdmin, listCoupons);
+
+// @api/admin/coupons
+// @desc create a coupon (admin only)
+
+adminRouter.post("/coupons", authMiddleware, isAdmin, createCoupon);
+
+// @api/admin/coupons/:id
+// @desc update a coupon (admin only)
+
+adminRouter.patch("/coupons/:id", authMiddleware, isAdmin, updateCoupon);
+
+// @api/admin/coupons/:id
+// @desc delete a coupon (admin only)
+
+adminRouter.delete("/coupons/:id", authMiddleware, isAdmin, deleteCoupon);
 
 // @api/admin/uploads/image
 // @desc upload one product image to Cloudinary (admin only)
