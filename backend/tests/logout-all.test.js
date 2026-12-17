@@ -110,13 +110,41 @@ describe("POST /api/users/logout-all", () => {
       "+refreshTokens"
     );
     expect(stored.refreshTokens).toHaveLength(0);
+    expect(stored.tokenVersion).toBe(1);
 
-    // Calling again with the still-valid access token is idempotent.
+    // Access tokens issued before logout-all are rejected immediately on both
+    // required and optional authentication routes.
+    for (const token of [
+      account.token,
+      secondDevice.body.token,
+      thirdDevice.body.token,
+    ]) {
+      const profile = await request(app)
+        .get("/api/users/profile")
+        .set("Authorization", `Bearer ${token}`);
+      expect(profile.status).toBe(401);
+      expect(profile.body.message).toBe("Invalid or expired token");
+
+      const cart = await request(app)
+        .get("/api/cart")
+        .set("Authorization", `Bearer ${token}`);
+      expect(cart.status).toBe(401);
+      expect(cart.body.message).toBe("Invalid or expired token");
+    }
+
     const repeated = await logoutAll(account.token);
-    expect(repeated.status).toBe(200);
+    expect(repeated.status).toBe(401);
+
+    // Signing in again issues a token at the new version and works normally.
+    const freshLogin = await login(account.email, account.password);
+    expect(freshLogin.status).toBe(200);
+    const freshProfile = await request(app)
+      .get("/api/users/profile")
+      .set("Authorization", `Bearer ${freshLogin.body.token}`);
+    expect(freshProfile.status).toBe(200);
   });
 
-  it("does not affect another user's sessions", async () => {
+  it("does not affect another user's sessions or access tokens", async () => {
     const account = await registerAccount();
     const otherAccount = await registerAccount();
 
@@ -127,6 +155,11 @@ describe("POST /api/users/logout-all", () => {
       .post("/api/users/refresh")
       .set("Cookie", otherAccount.refreshCookie);
     expect(otherRefresh.status).toBe(200);
+
+    const otherProfile = await request(app)
+      .get("/api/users/profile")
+      .set("Authorization", `Bearer ${otherAccount.token}`);
+    expect(otherProfile.status).toBe(200);
   });
 
   it("requires authentication and leaves sessions untouched", async () => {

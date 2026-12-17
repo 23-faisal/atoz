@@ -309,6 +309,7 @@ const logoutAllSessions = async (req, res, next) => {
     }
 
     user.refreshTokens = [];
+    user.tokenVersion = (user.tokenVersion ?? 0) + 1;
     await user.save();
 
     clearAuthCookies(res);

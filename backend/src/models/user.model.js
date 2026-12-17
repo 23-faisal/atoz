@@ -98,6 +98,12 @@ const userSchema = new mongoose.Schema(
       enum: ["customer", "admin"],
       default: "customer",
     },
+    // Incremented to invalidate every access token issued before a global
+    // sign-out. Embedded in the JWT and checked on each authenticated request.
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
     addresses: {
       type: [addressSchema],
       default: [],

@@ -141,6 +141,22 @@ describe("GET /api/users/profile authentication", () => {
     );
   });
 
+  it("accepts legacy tokens without a tokenVersion as version 0", async () => {
+    const user = await User.findOne({ email: "cookie@example.com" });
+    const legacyToken = jwt.sign(
+      { _id: user._id, name: user.name, email: user.email, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: "1h" }
+    );
+
+    const response = await getProfile().set(
+      "Authorization",
+      `Bearer ${legacyToken}`
+    );
+    expect(response.status).toBe(200);
+    expect(response.body.user.email).toBe("cookie@example.com");
+  });
+
   it("rejects a token signed with a different HMAC algorithm", async () => {
     const user = await User.findOne({ email: "cookie@example.com" });
     const hs384Token = jwt.sign(
