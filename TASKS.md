@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 450 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 404 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 415 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -974,6 +974,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** Supertest coverage for auth/forbidden, pagination and defaults, search escaping, active filters, invalid filters, create normalization/defaults and validation cases, duplicate conflicts, subset updates and merged validation, delete, and 404s.
 - **Status:** `DONE` — added admin-only coupon routes using `sendSuccess`/`paginationMeta`, a query validator (page/pageSize/limit/search/isActive), and a shared coupon schema with uppercase code normalization, total-field checks, and a merged full re-validation on PATCH so type-only changes cannot bypass the percentage cap. Duplicate codes flow through the existing 11000 handler to 409 and invalid ids to 404. 23 new Supertest cases in `admin.coupons.test.js` cover all rules; backend now at 450 tests; commit `c45dc90`.
 
+### COUP-04 — Add admin coupon list page
+- **Priority:** P2
+- **Module:** Frontend admin
+- **Objective:** Give administrators a paginated, filterable view of existing coupon codes and rules.
+- **Likely files:** `frontend/src/api/admin.js`, `frontend/src/hooks/useAdminCoupons.js`, `frontend/src/lib/queryClient.js`, `frontend/src/pages/AdminCouponManagementPage.jsx`, `frontend/src/App.jsx`, `frontend/src/components/Admin/AdminSidebar.jsx`, their tests.
+- **Dependencies:** COUP-03.
+- **Acceptance criteria:** `getAdminCoupons` and `useAdminCoupons` call `/admin/coupons` with `page`/`pageSize`/`search`/`isActive`; a lazy `/admin/coupons` route and "Coupons" sidebar link render a paginated table with code, discount, minimum order, maximum discount, expiry, and active state; search and status filters reset to page 1; loading, error with retry, empty, and pagination states work accessibly.
+- **Testing:** API helper and hook tests, page tests for loading/error/empty/rows/search/status filter/pagination/axe scan, and sidebar link/active-state tests.
+- **Status:** `DONE` — added `getAdminCoupons`, `useAdminCoupons` (normalized `coupons`/pagination metadata with `keepPreviousData`), admin coupon query keys, a lazy `/admin/coupons` route, and a "Coupons" sidebar link with `FaTags`. `AdminCouponManagementPage` renders a captioned table with `scope="col"` headers, formats percentage/fixed discounts, shows "Never"/"None"/"Unknown" for missing expiry/caps/invalid dates, and keeps Previous/Next pagination. Eleven new frontend tests cover the API call, hook filtering/fallback, page states, rows and axe scan, search and status reset-to-page-1, pagination, and sidebar link/active state; frontend now at 415 tests; commit `0bfdb93`.
+
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
 - **Module:** Media
@@ -1362,11 +1372,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**COUP-04 — Add admin coupon list page.**
+**COUP-05 — Add admin coupon create and edit form.**
 
-Why: coupons can now be managed through the admin API, but administrators still have no screen to see which codes exist, how they are configured, or whether they are active.
+Why: administrators can now view coupons, and the backend accepts create/update payloads, but there is still no screen to add or edit a coupon without calling the API by hand.
 
-**Definition of done:** add `getAdminCoupons` and a `useAdminCoupons` TanStack Query hook calling `/admin/coupons` with `page`/`pageSize`/`search`/`isActive`; add a lazy `/admin/coupons` route and sidebar link; render a paginated table with code, type/value, minimum order, maximum discount, expiry, and active state plus search/active filters; cover loader/error/empty/rows/pagination/axe and sidebar tests.
+**Definition of done:** add API helpers and TanStack Query mutations for creating and updating coupons; add lazy routes and a shared form page (create and edit) reachable from the coupons list; the form collects code, discount type, value, minimum order, maximum discount, expiry date, and active state, blocks invalid percentage/min/max values client-side while still surfacing API errors, and navigates back to the list on success; component/hook tests cover create, edit prefill, validation, API error, and axe scan.
 
 ---
 
@@ -1383,4 +1393,4 @@ Why: coupons can now be managed through the admin API, but administrators still 
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** COUP-04 (admin coupon list page).
+- **P2:** COUP-05 (admin coupon create/edit form).
