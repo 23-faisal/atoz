@@ -22,7 +22,7 @@ All core commerce flows are implemented and connected: registration and login wi
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
 | Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin user/product/order/coupon/audit-log management, against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (526 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, logout-all, password changes, saved addresses, cache headers, cart, orders incl. customer cancellation, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB). **Frontend:** Vitest + Testing Library (441 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
+| Automated tests | **Backend:** Vitest + Supertest (526 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, logout-all, password changes, saved addresses, cache headers, cart, orders incl. customer cancellation, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB). **Frontend:** Vitest + Testing Library (444 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts, deployment, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; build/start commands, fail-fast auth/payment/proxy config validation, graceful SIGTERM/SIGINT shutdown, the env checklist, health probe, `npm run smoke` check, and manual smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
@@ -77,7 +77,7 @@ atoz/
 │   │   ├── pages/               # storefront + admin pages
 │   │   ├── store/               # Zustand auth/cart stores and session bootstrap
 │   │   └── test/                # test setup + axe helper
-│   └── ...                      # tests colocated with source (67 test files)
+│   └── ...                      # tests colocated with source (68 test files)
 ├── docs/API.md
 ├── README.md
 ├── TASKS.md
@@ -305,7 +305,7 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
 | F23 | Resolved | `ui/button.jsx` | `buttonVariants` moved to its own module; the frontend now lints with zero warnings. |
 
 ### 7.4 Styling / UX notes
-- Tailwind theme defines a custom `hello-red` color used across components; dark mode (`next-themes`) is installed but not wired.
+- Tailwind theme defines the #EA2E0E brand token (`hello-red`) used for filled buttons/CTAs; white/outline/secondary buttons remain white. Dark mode (`next-themes`) is installed but not wired.
 - shadcn/ui primitives are present and consistent (`button`, `card`, `carousel`, `input`, `label`, `select`, `sheet`, `sonner`, `table`, `textarea`).
 - Responsive layouts are generally implemented (mobile nav drawer, filter drawer, admin sidebar).
 - Admin tables (dashboard, orders, products, users, coupons, audit log) all use screen-reader captions and `scope="col"` headers.
@@ -500,7 +500,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 88% | All screens built and responsive; admin tables/captions scoped; colour contrast manual and dark mode optional |
 | Frontend — data & state | 97% | Auth with silent renewal and password changes, product, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 92% | 967 automated tests (526 backend + 441 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| Testing / CI / docs | 92% | 970 automated tests (526 backend + 444 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
 | **Overall project** | **~92%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker

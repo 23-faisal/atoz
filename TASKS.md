@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 526 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 441 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 444 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -42,7 +42,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 967 automated tests (526 backend + 441 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Tests / CI / docs / deployment config | `DONE` | 970 automated tests (526 backend + 444 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
 | Email / staging / alerting | `WIP` | Resend client, startup config, and verification/reset/order templates are done; verification/reset/order-notification flows, staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1224,6 +1224,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Acceptance criteria:** product, order, user, cart, coupon, review, wishlist, and audit-log models declare indexes matching their hot queries; existing unique indexes remain; redundant standalone order `user` index is removed in favor of its compound prefix; docs note production index-creation considerations.
 - **Testing:** model index assertions in `indexes.test.js` plus updated audit index assertions; full backend coverage/lint.
 - **Status:** `DONE` — added targeted compound/sparse indexes for storefront/admin product listings, order history/global sort/IPN transaction lookup, user admin listing/refresh-token lookup, cart owner lookup, coupon listing, review listing, and audit log `_id` tiebreakers; documented production index rollout in README. Backend now at 506 tests (42 files).
+
+### UI-01 — Standardize colored buttons to brand #EA2E0E and keep white buttons white
+- **Priority:** P2
+- **Module:** Frontend design system
+- **Objective:** Make every filled/colored button and CTA use the #EA2E0E brand color while ensuring outline/secondary/white buttons remain white.
+- **Likely files:** `frontend/tailwind.config.js`, `frontend/src/index.css`, `frontend/src/components/ui/button-variants.js`, `frontend/src/components/Products/{FeaturedCollection,FilterSidebar,ProductDetails}.jsx`, `frontend/src/components/Common/Navbar.jsx`, `frontend/src/components/ui/button-variants.test.js`.
+- **Dependencies:** none.
+- **Acceptance criteria:** default, destructive, and link button variants use the #EA2E0E brand token; outline and secondary variants use white backgrounds; the featured-collection CTA, navbar Admin pill, selected size/color controls, and mobile filter button follow the same rule; tests assert the variant classes.
+- **Testing:** new button-variant tests plus existing product/details/layout/smoke tests; full frontend coverage, lint, and production build.
+- **Status:** `DONE` — aligned the Tailwind brand token and CSS primary/destructive variables to #EA2E0E, updated button variants and raw colored CTA/selection controls, kept white buttons white, and added 3 variant tests. Frontend now at 444 tests (68 files).
 
 ### NOTIFY-01 — Add Resend transactional email service and templates
 - **Priority:** P2
