@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 452 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 430 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons form, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -994,6 +994,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** backend detail endpoint auth/404/response tests; API helper and hook tests for detail/create/update; form tests for loader/error/not-found, create payload, edit prefill/update payload, client validation, API errors, and axe scan.
 - **Status:** `DONE` — added admin `GET /api/admin/coupons/:id` for direct edit loading, `getAdminCoupon`/`createAdminCoupon`/`updateAdminCoupon`, `useAdminCoupon`/`useCreateCoupon`/`useUpdateCoupon` (mutations invalidate the coupon root), and a shared `AdminCouponFormPage` wired to lazy create/edit routes. The form uses React Hook Form + Zod to validate code, value, percentage cap, non-negative minimum/cap, and date, converts expiry to UTC end-of-day (or `null`), shows inline `role="alert"` API errors with a toast, and navigates back to `/admin/coupons`. The coupon list now has an Add Coupon button and per-row Edit links. Two backend tests plus fifteen frontend tests cover the new endpoint, helpers/hooks, form states, validation, API errors, and retained list behavior; backend now at 452 tests and frontend at 430 tests; commit `fe45ec3`.
 
+### COUP-06 — Add admin coupon delete action
+- **Priority:** P2
+- **Module:** Frontend admin
+- **Objective:** Let administrators remove coupons from the Coupons page.
+- **Likely files:** `frontend/src/api/admin.js`, `frontend/src/hooks/useAdminCoupons.js`, `frontend/src/pages/AdminCouponManagementPage.jsx`, their tests.
+- **Dependencies:** COUP-04, COUP-05.
+- **Acceptance criteria:** `deleteAdminCoupon` and `useDeleteCoupon` call/delete `/admin/coupons/:id` and invalidate the coupon root; each row has a Delete button with confirmation and an accessible label; success/error toasts are shown, the button is disabled while pending, and deleting the last row on a later page returns to the previous page.
+- **Testing:** API helper and hook tests plus page tests for confirmation, dismissal, success, failure, pending disabled state, previous-page fallback, and retained axe accessibility.
+- **Status:** `DONE` — added `deleteAdminCoupon` and `useDeleteCoupon` (invalidating `queryKeys.admin.couponsRoot`), wired a destructive Delete button per coupon row with a `Delete <CODE>` accessible name, confirmation prompt, success/error toasts, and pending disabled/label state. Deleting the sole row on a later page steps back one page. One API, one hook, and five page tests cover the flow; frontend now at 437 tests; commit `0452df4`.
+
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
 - **Module:** Media
@@ -1382,11 +1392,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**COUP-06 — Add admin coupon delete action.**
+**PROD-FIX-15 — Escape public product search and validate numeric filters.**
 
-Why: administrators can now list, create, and edit coupons, and the backend supports `DELETE /api/admin/coupons/:id`, but there is still no way to remove a coupon from the admin UI.
+Why: `GET /api/products/all-products` passes the raw `search` query into a MongoDB `$regex`, so regex metacharacters are interpreted (and malformed/expensive patterns can fail or scan heavily), while `minPrice`/`maxPrice` accept non-numeric values and malformed product ids hit Mongoose casts as 500s instead of clean client errors.
 
-**Definition of done:** add a `deleteAdminCoupon` helper and `useDeleteCoupon` mutation invalidating the coupon root; add a Delete button per row with confirmation, accessible label, success/error toasts, and disabled state while pending; deleting the last row on a later page returns to the previous page; hook and page tests cover confirmation, dismissal, success, failure, page fallback, and axe accessibility.
+**Definition of done:** escape `search` before building the regex (matching the admin list endpoints) and add bounded validation or clear 400 handling for invalid `minPrice`/`maxPrice`; malformed ids on public product detail return 404 rather than 500; tests cover literal regex metacharacters, invalid price filters, malformed ids, and confirm drafts and existing filters stay unchanged.
 
 ---
 
@@ -1403,4 +1413,4 @@ Why: administrators can now list, create, and edit coupons, and the backend supp
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** COUP-06 (admin coupon delete action).
+- **P2:** PROD-FIX-15 (public product search/filter hardening).
