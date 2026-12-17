@@ -22,8 +22,12 @@ import couponRouter from "./routes/coupon.route.js";
 import errorHandler from "./utils/errorHandler.js";
 import getHealth from "./controllers/health.controller.js";
 import { sendSuccess } from "./utils/response.js";
+import { trustProxySetting } from "./config/trustProxy.js";
 
 const app = express();
+
+// Only trust X-Forwarded-For when an operator explicitly configures proxies.
+app.set("trust proxy", trustProxySetting());
 
 const defaultAllowedOrigins = ["http://localhost:5173"];
 const configuredOrigins = (process.env.CLIENT_URL || "")
