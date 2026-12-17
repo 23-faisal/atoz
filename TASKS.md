@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 452 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 457 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1004,6 +1004,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** API helper and hook tests plus page tests for confirmation, dismissal, success, failure, pending disabled state, previous-page fallback, and retained axe accessibility.
 - **Status:** `DONE` — added `deleteAdminCoupon` and `useDeleteCoupon` (invalidating `queryKeys.admin.couponsRoot`), wired a destructive Delete button per coupon row with a `Delete <CODE>` accessible name, confirmation prompt, success/error toasts, and pending disabled/label state. Deleting the sole row on a later page steps back one page. One API, one hook, and five page tests cover the flow; frontend now at 437 tests; commit `0452df4`.
 
+### PROD-FIX-15 — Escape public product search and validate numeric filters
+- **Priority:** P2
+- **Module:** Backend products
+- **Objective:** Make public catalogue search/filtering safe against regex injection and malformed numeric input.
+- **Likely files:** `backend/src/controllers/products/getAllProduct.controller.js`, `backend/src/controllers/products/singleProduct.controller.js`, `backend/src/controllers/products/getSimilarProduct.controller.js`, `backend/tests/products.test.js`.
+- **Dependencies:** PROD-FIX-06, PROD-FIX-07, PROD-FIX-08.
+- **Acceptance criteria:** `search` is escaped before building the regex so metacharacters are literal; `minPrice`/`maxPrice` accept non-negative numbers and return `400` for malformed/negative values or `minPrice > maxPrice`; malformed public product detail/similar ids return `404` instead of a Mongoose cast `500`; existing filters, drafts, and pagination stay unchanged.
+- **Testing:** Supertest for literal regex metacharacters, inclusive price ranges, invalid/negative/inverted price filters, malformed detail and similar ids, plus the existing suite.
+- **Status:** `DONE` — escaped `search` with the same regex-escape helper pattern as the admin lists, added non-negative price parsing with clear `400` errors and an inverted-range check, and added `isValidObjectId` guards returning the standard `404 Product not found` envelope on detail/similar routes. Five new backend tests cover literal metacharacters, price range filtering, malformed/negative/inverted price filters, and malformed ids; backend now at 457 tests; commit `8fd60b4`.
+
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
 - **Module:** Media
@@ -1392,11 +1402,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PROD-FIX-15 — Escape public product search and validate numeric filters.**
+**SEC-10 — Add a global API rate limiter.**
 
-Why: `GET /api/products/all-products` passes the raw `search` query into a MongoDB `$regex`, so regex metacharacters are interpreted (and malformed/expensive patterns can fail or scan heavily), while `minPrice`/`maxPrice` accept non-numeric values and malformed product ids hit Mongoose casts as 500s instead of clean client errors.
+Why: only `/api/users` auth endpoints and `/api/cart` are rate-limited; the rest of the public and authenticated API (catalogue search, coupons, orders reads, admin routes) has no general per-IP cap, leaving it open to scraper floods and accidental request loops.
 
-**Definition of done:** escape `search` before building the regex (matching the admin list endpoints) and add bounded validation or clear 400 handling for invalid `minPrice`/`maxPrice`; malformed ids on public product detail return 404 rather than 500; tests cover literal regex metacharacters, invalid price filters, malformed ids, and confirm drafts and existing filters stay unchanged.
+**Definition of done:** add a configurable `apiRateLimiter` (env-overridable window/max, JSON 429 envelope matching the existing limiters) mounted on `/api` after the health route so `/api/health` stays probe-friendly and the stricter auth/cart limiters still apply; tests cover the 429 envelope/headers and confirm health probes and normal requests are unaffected; update `backend/.env.example` and `progress.md` documentation.
 
 ---
 
@@ -1413,4 +1423,4 @@ Why: `GET /api/products/all-products` passes the raw `search` query into a Mongo
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** PROD-FIX-15 (public product search/filter hardening).
+- **P2:** SEC-10 (global API rate limiter).
