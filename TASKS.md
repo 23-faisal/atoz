@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 501 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 506 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 441 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -35,14 +35,14 @@
 | Area | Status | Evidence |
 |---|---|---|
 | Backend auth API | `DONE` | Cookie + Bearer auth, rotating refresh sessions, password change, logout, logout-all with token-version revocation, and saved addresses |
-| Backend product API | `DONE` | CRUD, published-only reads, escaped search, validated price filters, pagination, and malformed-id 404s |
+| Backend product API | `DONE` | CRUD, published-only reads, escaped search, validated price filters, pagination, malformed-id 404s, and targeted schema indexes |
 | Cart API | `DONE` | Guest carts, authenticated carts, and merge on login |
 | Order/payment/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; SSLCommerz sandbox/live-ready with idempotent IPN |
 | Admin API | `DONE` | Users, products, orders, coupons, dashboard metrics, audit logs, and Cloudinary uploads |
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 942 automated tests (501 backend + 441 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Tests / CI / docs / deployment config | `DONE` | 947 automated tests (506 backend + 441 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
 | Email / staging / alerting | `TODO` | Password reset/email verification, transactional email, provisioned staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1215,6 +1215,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** tests for URL building/validation, healthy check, HTTP/JSON/payload/network/timeout failures, and CLI exit/output behavior against a local HTTP server; full backend coverage/lint.
 - **Status:** `DONE` — added the smoke-check module and `npm run smoke` script with clear error messages and exit codes; documented usage in README and `docs/API.md`. Backend now at 480 tests (38 files); commit `b61f7ed`.
 
+### DB-02 — Add targeted MongoDB indexes for common query patterns
+- **Priority:** P2
+- **Module:** Database
+- **Objective:** Align schema indexes with the main list/detail/admin/payment query shapes without duplicating existing indexes.
+- **Likely files:** all Mongoose models under `backend/src/models/`, `backend/tests/indexes.test.js`, `backend/tests/audit.test.js`, `README.md`.
+- **Dependencies:** DB-01.
+- **Acceptance criteria:** product, order, user, cart, coupon, review, wishlist, and audit-log models declare indexes matching their hot queries; existing unique indexes remain; redundant standalone order `user` index is removed in favor of its compound prefix; docs note production index-creation considerations.
+- **Testing:** model index assertions in `indexes.test.js` plus updated audit index assertions; full backend coverage/lint.
+- **Status:** `DONE` — added targeted compound/sparse indexes for storefront/admin product listings, order history/global sort/IPN transaction lookup, user admin listing/refresh-token lookup, cart owner lookup, coupon listing, review listing, and audit log `_id` tiebreakers; documented production index rollout in README. Backend now at 506 tests (42 files).
+
 ### DEPLOY-07 — Bound graceful shutdown with a timeout
 - **Priority:** P2
 - **Module:** Backend deployment / lifecycle
@@ -1579,11 +1589,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DB-02 — Add targeted MongoDB indexes for common query patterns.**
+**DEPLOY-08 — Add a safe index-creation script for deployments.**
 
-Why: several hot paths filter or sort on fields without matching indexes (for example product category/price/createdAt listings and user/product lookups). Review the schemas and controllers for frequent query shapes, add only justified indexes to the relevant Mongoose schemas, and verify they do not conflict with existing indexes.
+Why: the schemas now declare indexes, and the README recommends applying them deliberately in production, but there is no ready command to create missing indexes without dropping existing ones. A small `npm run indexes` script using `Model.createIndexes()` across all models would give deployers a repeatable, non-destructive step.
 
-**Definition of done:** inspect the main list/detail/admin queries, add indexes (declared on schemas or synced with `syncIndexes` guidance) for the highest-value patterns, and add model/schema tests asserting the expected indexes exist; note any operational considerations (index creation in production) in the docs; backend tests and lint pass.
+**Definition of done:** add a backend script that loads dotenv, requires `MONGO_URI`, connects, calls `createIndexes()` on every application model, reports which models succeeded/failed, disconnects cleanly, and exits non-zero on failure; support an injectable/testable runner; add tests using mocked models or an in-memory MongoDB instance; document usage in README and `.env.example` if needed; backend tests and lint pass.
 
 ---
 
@@ -1600,4 +1610,4 @@ Why: several hot paths filter or sort on fields without matching indexes (for ex
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DB-02 (targeted MongoDB indexes).
+- **P2:** DEPLOY-08 (safe index-creation script).

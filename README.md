@@ -251,6 +251,16 @@ The backend refuses to start when `JWT_SECRET` is missing (or weak in
 production), SSLCommerz configuration is incomplete, or `TRUST_PROXY` is
 invalid. CORS only allows the exact origins listed in `CLIENT_URL`.
 
+### Database indexes
+
+Models declare indexes for the main storefront, admin listing, payment lookup,
+cart owner, review, wishlist, and refresh-token query paths. Index definitions
+live beside the schemas. For production deployments, ensure the MongoDB user
+can create indexes and apply them deliberately (for example via
+`Model.createIndexes()`/`syncIndexes()` in a release step) before sending heavy
+traffic; `syncIndexes()` can drop indexes not declared in the schemas, so review
+its diff first and avoid running it against large collections during peak load.
+
 ### Health check
 
 `GET /api/health` is unauthenticated and safe for platform probes:
