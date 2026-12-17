@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | available |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 459 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 461 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -1024,6 +1024,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** Supertest for the 429 envelope and headers after the configured limit, health probes bypassing the limiter, plus existing auth/cart limiter suites.
 - **Status:** `DONE` — added `apiRateLimiter` to the shared rate-limit middleware and mounted it on `/api` after the `/api/health` route so probes stay exempt. Overrides are documented in `.env.example`; two new tests cover the 429 envelope/headers and health exemption while the existing auth/cart suites pass unchanged. Backend now at 459 tests; commit `012103b`.
 
+### PROD-FIX-16 — Return 404 for malformed admin product ids
+- **Priority:** P2
+- **Module:** Backend products
+- **Objective:** Keep malformed product ids on admin edit/delete routes from surfacing as `500` cast errors.
+- **Likely files:** `backend/src/controllers/products/editProduct.controller.js`, `backend/src/controllers/products/deleteProduct.controller.js`, `backend/tests/products.test.js`.
+- **Dependencies:** PROD-FIX-15.
+- **Acceptance criteria:** malformed ids on `PUT /api/products/edit-product/:id` and `DELETE /api/products/delete-product/:id` return the standard `404 Product not found` envelope; auth/role checks, validation, valid ids, and unknown-id behavior remain unchanged.
+- **Testing:** Supertest cases for malformed ids on both routes plus the existing product/admin suites.
+- **Status:** `DONE` — guarded both controllers with `mongoose.isValidObjectId` before any Mongoose query, returning the existing `404 Product not found` payload for malformed ids on edit and delete. Two new tests cover malformed ids on both routes; backend now at 461 tests; commit `0665182`.
+
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
 - **Module:** Media
@@ -1412,11 +1422,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**PROD-FIX-16 — Return 404 for malformed admin product ids.**
+**ERR-01 — Map Mongoose CastError as a client error in `normalizeError`.**
 
-Why: the admin product edit and delete controllers pass `req.params.id` straight to Mongoose; malformed ids raise `CastError`, which `normalizeError` does not recognise and turns into a `500 Internal Server Error` instead of the same `404 Product not found` used by the public product routes.
+Why: controllers now guard the known product and coupon id paths, but any future or overlooked `findById`-style query with a malformed id will still throw a `CastError` that `normalizeError` treats as an unexpected `500`. Handling `CastError` centrally gives a safe default without leaking internals or relying on every controller remembering its own guard.
 
-**Definition of done:** validate `req.params.id` with `mongoose.isValidObjectId` in `editProduct.controller.js` and `deleteProduct.controller.js` and return the existing `404 Product not found` envelope; add Supertest cases for malformed ids on both routes and confirm valid/unknown-id behaviour, auth, and deletion remain unchanged.
+**Definition of done:** `normalizeError` maps `CastError` to a `400` (with no internal details) while preserving existing status codes and the `500` generic fallback; `errorHandler.test.js` covers a concrete Mongoose cast failure and confirms unknown errors still return `500 Internal Server Error`; backend tests and lint pass.
 
 ---
 
@@ -1433,4 +1443,4 @@ Why: the admin product edit and delete controllers pass `req.params.id` straight
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** PROD-FIX-16 (malformed admin product ids).
+- **P2:** ERR-01 (normalize CastError).
