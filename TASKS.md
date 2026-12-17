@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 427 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 398 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 402 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -1278,6 +1278,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component tests for both refund states on each page plus an ordinary cancelled order, and axe scans including the refund-pending state.
 - **Status:** `DONE` — added a shared `RefundBadge` used by the My Orders status cell and the confirmation page's payment-status row. It renders "Refund pending" for cancelled orders flagged by `payment.needsRefund`, "Refunded" for cancelled orders with `payment.status: "refunded"`, and nothing otherwise. Four tests cover both labels on My Orders, both states on the confirmation page, the ordinary cancelled order, and axe scans including the refund-pending badge; frontend now at 388 tests; commit `587eea2`.
 
+### SEC-09 — Add date-range and admin filters to the audit log page
+- **Priority:** P2
+- **Module:** Frontend admin
+- **Objective:** Let administrators narrow the audit trail by admin and date range.
+- **Likely files:** `frontend/src/hooks/useAdminAuditLogs.js`, `frontend/src/pages/AdminAuditLogPage.jsx`, their tests.
+- **Dependencies:** SEC-08.
+- **Acceptance criteria:** the audit log page shows labelled Admin, From, and To controls; the admin selector is populated from the admin user list; applying or clearing filters resets to page 1 and sends `admin`, `from`, and `to` query parameters with ISO day bounds; an invalid date range shows an accessible error and makes no filtered request.
+- **Testing:** hook test for forwarding filters, component tests for applying filters with page reset, invalid-range blocking, clearing filters, and axe accessibility.
+- **Status:** `DONE` — extended `useAdminAuditLogs` with optional `admin`, `from`, and `to` arguments included in the query key and request; added labelled admin/date controls and Apply/Clear buttons to `AdminAuditLogPage`. The admin selector loads active admins through `useAdminUsers`, dates are sent as UTC start/end-of-day ISO bounds, applying or clearing resets to page 1, and an invalid range is blocked with a `role="alert"` message. Four new tests cover filter requests and page reset, invalid ranges, clearing filters, and hook forwarding; frontend now at 402 tests; commit `7765645`.
+
 ### SEC-08 — Add an admin audit log page
 - **Priority:** P2
 - **Module:** Frontend admin
@@ -1332,11 +1342,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**SEC-09 — Add date-range and admin filters to the audit log page.**
+**ORDER-FE-07 — Show the coupon discount on order confirmation.**
 
-Why: `GET /api/admin/audit-logs` already supports `admin`, `from`, and `to`, but the new page only offers pagination, so narrowing a long trail means scanning every page.
+Why: orders store `discountAmount` and `couponCode`, but the confirmation summary lists items, shipping, and tax without the discount, so a discounted order's math appears inconsistent to the customer.
 
-**Definition of done:** the audit log page shows labelled date inputs (`from`/`to`, sent as ISO bounds) and an admin selector populated from the admin user list; applying or clearing filters resets to page 1 and requests the corresponding query parameters; invalid ranges are shown or blocked before the request; tests cover filter requests, reset-to-page-1, clearing filters, and axe accessibility.
+**Definition of done:** the order summary shows a Discount row with the coupon code when `discountAmount > 0` and hides it otherwise; values use the existing price formatting; component tests cover a discounted order, an order without a discount, and the axe scan.
 
 ---
 
@@ -1353,4 +1363,4 @@ Why: `GET /api/admin/audit-logs` already supports `admin`, `from`, and `to`, but
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** SEC-09 (audit log page filters).
+- **P2:** ORDER-FE-07 (confirmation discount row).
