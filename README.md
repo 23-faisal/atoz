@@ -105,6 +105,7 @@ Never commit the real `.env` file. Commit only `.env.example`.
 | `npm run test:watch` | Run tests in watch mode             |
 | `npm run test:coverage` | Run tests with coverage and thresholds |
 | `npm run lint`  | Run ESLint                               |
+| `npm run smoke` | Check a running API's health endpoint (`SMOKE_API_URL`) |
 
 ## Frontend setup
 
@@ -258,6 +259,18 @@ treat any non-`200` as unhealthy. The probe never returns versions, hosts, or
 credentials.
 
 ### Smoke test after deploying
+
+Run the automated health check against the deployed API base URL:
+
+```bash
+cd backend
+SMOKE_API_URL=https://api.example.com/api npm run smoke
+```
+
+`SMOKE_API_URL` defaults to `http://localhost:3000/api`. The script requests
+`GET ${SMOKE_API_URL}/health`, expects HTTP `200` with `status: "ok"` and
+`database: "connected"`, and exits non-zero with a clear message on network,
+timeout, HTTP, or payload failures. It complements the manual flow checks:
 
 1. `GET /api/health` returns `200`.
 2. Register a test customer and confirm the `token` cookie is `Secure`.

@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 472 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 480 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 437 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -42,7 +42,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 909 automated tests (472 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Tests / CI / docs / deployment config | `DONE` | 917 automated tests (480 backend + 437 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
 | Email / staging / alerting | `TODO` | Password reset/email verification, transactional email, provisioned staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1205,6 +1205,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** cross-check against package manifests, env example, route/service directories, and deployment config; review the diff.
 - **Status:** `DONE` — updated tech stack, current repository layout (including services, validators, API helpers, query hooks), backend env table, startup-validation wording, project status summary, and known limitations (email flows, staging, alerting, contrast, dark mode). Documentation-only change.
 
+### DEPLOY-04 — Add a repeatable post-deploy smoke-check script
+- **Priority:** P2
+- **Module:** Backend deployment tooling
+- **Objective:** Give deployers one command to verify the deployed API health probe.
+- **Likely files:** `backend/scripts/smoke-check.js`, `backend/package.json`, `backend/tests/smokeCheck.test.js`, `README.md`, `docs/API.md`.
+- **Dependencies:** DEPLOY-01.
+- **Acceptance criteria:** `npm run smoke` checks `${SMOKE_API_URL}/health` (default `http://localhost:3000/api`), validates HTTP 200 with `status: "ok"` and `database: "connected"`, exits zero on success and non-zero with a clear message on invalid URL/network/timeout/HTTP/JSON/payload failures.
+- **Testing:** tests for URL building/validation, healthy check, HTTP/JSON/payload/network/timeout failures, and CLI exit/output behavior against a local HTTP server; full backend coverage/lint.
+- **Status:** `DONE` — added the smoke-check module and `npm run smoke` script with clear error messages and exit codes; documented usage in README and `docs/API.md`. Backend now at 480 tests (38 files); commit `b61f7ed`.
+
 ### DEPLOY-01 — Deployment configuration
 - **Priority:** P2
 - **Module:** Release
@@ -1499,11 +1509,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**DEPLOY-04 — Add a repeatable post-deploy smoke-check script.**
+**DEPLOY-05 — Handle SIGTERM/SIGINT with graceful server and database shutdown.**
 
-Why: the README lists manual smoke-test steps, but a deployer has no single command to verify the health probe and basic API availability after a deployment. A small script using Node's built-in `fetch` can fail fast with a clear message and non-zero exit code.
+Why: the process entry point starts the HTTP server and MongoDB connection but registers no signal handlers, so container/orchestrator stops terminate requests abruptly and never close the MongoDB connection cleanly. A small graceful-shutdown path keeps deploys and restarts tidy.
 
-**Definition of done:** add a backend `npm run smoke` script that calls `${SMOKE_API_URL}/api/health` (default `http://localhost:3000/api`), validates HTTP 200 plus `status: "ok"` / `database: "connected"`, reports timeout/network/HTTP/JSON failures clearly, and exits non-zero; tests cover healthy and failing cases using a local HTTP server; document usage in README/`docs/API.md`; backend tests and lint pass.
+**Definition of done:** wire SIGTERM/SIGINT handling so the HTTP server stops accepting connections, closes the database connection, and exits zero; handle repeated signals and shutdown errors safely; add unit tests with injected server/connector/signal hooks and document the behavior in README; existing startup tests and lint must pass.
 
 ---
 
@@ -1520,4 +1530,4 @@ Why: the README lists manual smoke-test steps, but a deployer has no single comm
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-04 (smoke-check script).
+- **P2:** DEPLOY-05 (graceful shutdown).

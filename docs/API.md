@@ -188,6 +188,12 @@ Database unavailable (`503`):
 }
 ```
 
+For a post-deploy check, `cd backend && npm run smoke` calls
+`${SMOKE_API_URL}/health` (`SMOKE_API_URL` defaults to
+`http://localhost:3000/api`) and exits non-zero if the endpoint is unreachable,
+times out, returns non-`200`, returns invalid JSON, or does not report
+`status: "ok"` / `database: "connected"`.
+
 ---
 
 ## Users
