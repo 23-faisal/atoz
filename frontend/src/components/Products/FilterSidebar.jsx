@@ -121,7 +121,7 @@ const FilterSidebar = () => {
     <>
       {/* Mobile Filter Button */}
       <div className="lg:hidden flex justify-center my-4">
-        <Button variant="outline" className="flex items-center  mx-2 w-full bg-slate-50 " onClick={() => setOpen(!open)}>
+        <Button variant="outline" className="flex items-center mx-2 w-full" onClick={() => setOpen(!open)}>
           <FaFilter />
           <span>Filters</span>
         </Button>

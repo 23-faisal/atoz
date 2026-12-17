@@ -97,7 +97,7 @@ const Navbar = () => {
           {isAdmin && (
             <Link
               to="/admin"
-              className="block bg-black px-2 rounded text-white"
+              className="block rounded bg-hello-red px-2 text-white hover:bg-hello-red/90"
             >
               Admin
             </Link>

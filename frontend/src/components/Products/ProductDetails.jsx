@@ -206,7 +206,7 @@ const ProductDetails = () => {
                   aria-pressed={selectedColor === color}
                   className={`h-8 w-8 rounded-full border ${
                     selectedColor === color
-                      ? "border-4 border-[#33d9b2]"
+                      ? "border-4 border-hello-red"
                       : "border-gray-300"
                   }`}
                   style={{
@@ -229,7 +229,7 @@ const ProductDetails = () => {
                   aria-label={`Select size ${size}`}
                   aria-pressed={selectedSize === size}
                   className={`h-8 w-8 rounded border ${
-                    selectedSize === size ? "bg-slate-700 text-white" : ""
+                    selectedSize === size ? "border-hello-red bg-hello-red text-white" : ""
                   }`}
                 >
                   {size}
