@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 498 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 499 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 441 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -34,7 +34,7 @@
 
 | Area | Status | Evidence |
 |---|---|---|
-| Backend auth API | `DONE` | Cookie + Bearer auth, rotating refresh sessions, password change, logout, and saved addresses |
+| Backend auth API | `DONE` | Cookie + Bearer auth, rotating refresh sessions, password change, logout, logout-all with token-version revocation, and saved addresses |
 | Backend product API | `DONE` | CRUD, published-only reads, escaped search, validated price filters, pagination, and malformed-id 404s |
 | Cart API | `DONE` | Guest carts, authenticated carts, and merge on login |
 | Order/payment/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; SSLCommerz sandbox/live-ready with idempotent IPN |
@@ -42,7 +42,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 939 automated tests (498 backend + 441 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Tests / CI / docs / deployment config | `DONE` | 940 automated tests (499 backend + 441 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
 | Email / staging / alerting | `TODO` | Password reset/email verification, transactional email, provisioned staging smoke test, and log aggregation/alerting remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1215,6 +1215,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** tests for URL building/validation, healthy check, HTTP/JSON/payload/network/timeout failures, and CLI exit/output behavior against a local HTTP server; full backend coverage/lint.
 - **Status:** `DONE` — added the smoke-check module and `npm run smoke` script with clear error messages and exit codes; documented usage in README and `docs/API.md`. Backend now at 480 tests (38 files); commit `b61f7ed`.
 
+### AUTH-11 — Revoke other devices' access tokens on password change
+- **Priority:** P2
+- **Module:** Authentication
+- **Objective:** Make password changes invalidate pre-change access tokens in addition to other refresh sessions.
+- **Likely files:** `backend/src/controllers/user.controller.js`, `backend/tests/change-password.test.js`, `docs/API.md`.
+- **Dependencies:** AUTH-10.
+- **Acceptance criteria:** `changePassword` increments `tokenVersion` before signing the caller's replacement token; old caller and other-device access tokens are rejected immediately; the replacement token works; refresh-session behavior is unchanged.
+- **Testing:** new test proving old caller/other-device tokens fail on profile and cart after the change while the returned token works; existing refresh-rotation tests still pass; full backend coverage/lint.
+- **Status:** `DONE` — bumped `tokenVersion` after clearing refresh tokens and before issuing the replacement session/token; documented in `docs/API.md`. Backend now at 499 tests (41 files); commit `75e726c`.
+
 ### AUTH-10 — Invalidate existing access tokens when all sessions are logged out
 - **Priority:** P2
 - **Module:** Authentication
@@ -1559,11 +1569,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**AUTH-11 — Revoke other devices' access tokens on password change.**
+**DEPLOY-07 — Bound graceful shutdown with a timeout.**
 
-Why: `POST /api/users/password` clears every other refresh session and says other devices are signed out, but access tokens already issued to those devices remain valid until expiry now that `tokenVersion` exists. Incrementing `tokenVersion` during the password change and signing the caller's replacement token after the increment would make the sign-out immediate.
+Why: on `SIGTERM`/`SIGINT`, shutdown closes idle keep-alive connections and then waits indefinitely for `server.close`. A stuck or long-running request can prevent the process from exiting until the orchestrator force-kills it, skipping the MongoDB disconnect.
 
-**Definition of done:** bump `tokenVersion` in `changePassword` before issuing the replacement access token/refresh session; add tests proving the caller's new token works while old caller and other-device access tokens are rejected; keep refresh-session rotation behavior intact; update `docs/API.md`, `TASKS.md`, `progress.md`; backend tests and lint pass.
+**Definition of done:** add a configurable shutdown timeout (default 10 seconds) to `createShutdownHandler`; if the server has not closed in time, force-close remaining connections (`closeAllConnections`) and continue to disconnect MongoDB; keep normal, repeated-signal, and error paths working; add tests with injected/fake timers for timeout force-close and success paths; document the timeout in README; backend tests and lint pass.
 
 ---
 
@@ -1580,4 +1590,4 @@ Why: `POST /api/users/password` clears every other refresh session and says othe
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** AUTH-11 (revoke access tokens on password change).
+- **P2:** DEPLOY-07 (bounded graceful shutdown).

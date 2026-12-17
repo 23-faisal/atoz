@@ -295,8 +295,10 @@ Auth. Changes the signed-in user's password. Body:
 `200` returns the public user and a fresh access token, and replaces the
 `refreshToken` cookie. The password must be at least 6 characters and must
 differ from the current one. Every other device is signed out: only the new
-refresh session is kept. `401` means the current password is wrong; `400`
-means the payload is invalid.
+refresh session is kept, and `tokenVersion` is incremented so access tokens
+issued before the change are rejected immediately; the returned token works at
+the new version. `401` means the current password is wrong; `400` means the
+payload is invalid.
 
 ### POST `/api/users/logout`
 
