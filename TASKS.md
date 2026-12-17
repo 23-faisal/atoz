@@ -1044,6 +1044,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** Unit test with a real `mongoose.Error.CastError` plus the existing `errorHandler` suite.
 - **Status:** `DONE` — added a `CastError` branch returning `400 Invalid request value` without echoing the rejected input or internal path. One new unit test covers a real Mongoose cast error; backend now at 462 tests; commit `31a2eb4`.
 
+### A11Y-05 — Add captions and header scopes to older admin tables
+- **Priority:** P2
+- **Module:** Frontend admin accessibility
+- **Objective:** Give every admin table a programmatic name and column header scopes.
+- **Likely files:** `frontend/src/pages/AdminHomePage.jsx`, `AdminOrderManagementPage.jsx`, `AdminProductsManagement.jsx`, `AdminUserManagement.jsx`, their tests.
+- **Dependencies:** A11Y-01, A11Y-02.
+- **Acceptance criteria:** the Dashboard recent-orders, admin Orders, Products, and Users tables each have an `sr-only` caption and `scope="col"` on every header cell; visual layout and behavior are unchanged; axe scans keep passing.
+- **Testing:** extend the four existing page tests to assert the caption-accessible table names and header scopes; run frontend tests, lint, and production build.
+- **Status:** `DONE` — added `sr-only` captions and `scope="col"` to all headers on the Dashboard recent-orders table and the admin Orders, Products, and Users tables, and extended each page test to assert the table name and headers. Frontend remains at 437 tests; commit `04c9010`.
+
 ### IMG-01 — Add Cloudinary upload backend
 - **Priority:** P2
 - **Module:** Media
@@ -1432,11 +1442,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 
 # Recommended first task
 
-**A11Y-05 — Add captions and header scopes to older admin tables.**
+**ERR-03 — Respect middleware HTTP statuses for malformed and oversized request bodies.**
 
-Why: the newer Coupons, Audit Log, and refresh/responsive tables use screen-reader captions and `<th scope="col">`, but the admin dashboard, orders, products, and users tables still have bare `<th>` cells, making column navigation less reliable for screen-reader users.
+Why: `errorMiddleware` only reads `err.statusCode`, but Express body-parser errors (malformed JSON, payload too large) carry `err.status`, so a bad client request currently returns a logged `500` and may expose the parser message instead of a clean `400`/`413` envelope.
 
-**Definition of done:** add an `sr-only` caption and `scope="col"` to every header cell on the Dashboard recent-orders table and the admin Orders, Products, and Users tables; extend the existing page tests to assert the caption/header semantics while keeping the axe scans passing; frontend tests, lint, and build must pass.
+**Definition of done:** map body-parser `entity.parse.failed` to `400` with a generic message and `entity.too.large` to `413` in the error pipeline (without logging them as server errors or leaking stack/internal details in production); Supertest cases cover malformed JSON and oversized bodies, and existing error/logging tests still pass.
 
 ---
 
@@ -1453,4 +1463,4 @@ Why: the newer Coupons, Audit Log, and refresh/responsive tables use screen-read
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** A11Y-05 (admin table semantics).
+- **P2:** ERR-03 (body-parser error statuses).

@@ -297,6 +297,7 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
 - Tailwind theme defines a custom `hello-red` color used across components; dark mode (`next-themes`) is installed but not wired.
 - shadcn/ui primitives are present and consistent (`button`, `card`, `carousel`, `input`, `label`, `select`, `sheet`, `sonner`, `table`, `textarea`).
 - Responsive layouts are generally implemented (mobile nav drawer, filter drawer, admin sidebar).
+- Admin tables (dashboard, orders, products, users, coupons, audit log) all use screen-reader captions and `scope="col"` headers.
 
 ---
 
