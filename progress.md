@@ -11,7 +11,7 @@
 
 AtoZ is a full-stack e-commerce application split into a **Node/Express + MongoDB REST API** (`backend/`) and a **React 19 + Vite storefront and admin UI** (`frontend/`).
 
-All core commerce flows are implemented and connected: registration and login with `httpOnly` cookie or Bearer tokens plus rotating refresh sessions, password changes, saved addresses, a published-only catalogue with search, filters, sorting, and pagination, a server-priced cart with guest merge, coupons, orders with stock reservation/cancellation/refunds, SSLCommerz payment sessions with idempotent IPN confirmation, reviews, a wishlist, Cloudinary image uploads, and an admin area for users, products, orders, coupons, dashboard metrics, and audit logs.
+All core commerce flows are implemented and connected: registration and login with `httpOnly` cookie or Bearer tokens plus rotating refresh sessions, logout-all, password changes, saved addresses, a published-only catalogue with search, filters, sorting, and pagination, a server-priced cart with guest merge, coupons, orders with stock reservation/cancellation/refunds, SSLCommerz payment sessions with idempotent IPN confirmation, reviews, a wishlist, Cloudinary image uploads, and an admin area for users, products, orders, coupons, dashboard metrics, and audit logs.
 
 **Bottom line:** the application is feature-complete and CI-verified for staging. Remaining work is release/operations focused: password reset and email verification/transactional email, a provisioned staging environment with the post-deploy smoke test, log aggregation/alerting, and a manual colour-contrast review.
 
@@ -22,7 +22,7 @@ All core commerce flows are implemented and connected: registration and login wi
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
 | Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin user/product/order/coupon/audit-log management, against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (494 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, password changes, saved addresses, cache headers, cart, orders incl. customer cancellation, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, MongoDB). **Frontend:** Vitest + Testing Library (437 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
+| Automated tests | **Backend:** Vitest + Supertest (497 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, logout-all, password changes, saved addresses, cache headers, cart, orders incl. customer cancellation, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, MongoDB). **Frontend:** Vitest + Testing Library (441 tests: API clients, query client/provider, stores, bootstrap, route guards, auth/profile, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts, deployment, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; build/start commands, fail-fast auth/payment/proxy config validation, graceful SIGTERM/SIGINT shutdown, the env checklist, health probe, `npm run smoke` check, and manual smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
@@ -64,7 +64,7 @@ atoz/
 │   │   ├── services/            # cart, order, coupon, review, wishlist, address, audit, Cloudinary, SSLCommerz
 │   │   ├── utils/               # auth session/token, error handling, logging, response helpers
 │   │   └── validator/           # Zod schemas for each domain
-│   └── tests/                   # Vitest + Supertest (40 test files + setup.js)
+│   └── tests/                   # Vitest + Supertest (41 test files + setup.js)
 ├── frontend/
 │   ├── package.json
 │   ├── .env.example
@@ -489,13 +489,13 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 | Layer | Estimate | Basis |
 |---|---|---|
-| Backend — auth & users | 96% | Cookie + bearer auth, rotating refresh sessions, password changes with other-device sign-out, logout, saved addresses, validation, admin user list/roles/delete done; no password reset/verification |
+| Backend — auth & users | 96% | Cookie + bearer auth, rotating refresh sessions, logout-all, password changes with other-device sign-out, logout, saved addresses, validation, admin user list/roles/delete done; no password reset/verification |
 | Backend — products | 95% | CRUD + published-only reads + escaped search/price-filter validation + pagination + 409 conflicts; optional legacy response-shape cleanup remains |
 | Backend — cart/orders/payments | 93% | Cart + order lifecycle with customer cancellation + payment sessions + IPN confirmation incl. post-cancellation refund flag + admin coupon CRUD and audit logging; payment flow verified against sandbox/test doubles only |
 | Frontend — UI/UX | 88% | All screens built and responsive; admin tables/captions scoped; colour contrast manual and dark mode optional |
 | Frontend — data & state | 97% | Auth with silent renewal and password changes, product, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 92% | 931 automated tests (494 backend + 437 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| Testing / CI / docs | 92% | 938 automated tests (497 backend + 441 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
 | **Overall project** | **~92%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -550,7 +550,7 @@ src/services/{address,auditLog,cart,cloudinary,coupon,order,review,sslcommerz,wi
 src/utils/{auditLog,authSession,authToken,errorHandler,logger,response}.js
 src/validator/*.validator.js
 scripts/smoke-check.js  # Post-deploy health check (`npm run smoke`)
-tests/  # Vitest + Supertest (40 test files + setup.js)
+tests/  # Vitest + Supertest (41 test files + setup.js)
 ```
 
 ## Appendix B — Frontend page/component inventory (current)

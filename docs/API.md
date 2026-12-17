@@ -23,7 +23,8 @@ another algorithm are rejected as invalid. Register/login also set a rotating
 `refreshToken` cookie (also `httpOnly`, `sameSite: "strict"`, scoped to
 `/api/users`, 30 days by default). `POST /api/users/refresh` exchanges it for a
 fresh access token and rotates the refresh token; the old value is rejected
-immediately. Logout revokes the presented refresh session.
+immediately. Logout revokes the presented refresh session; `logout-all` revokes
+every refresh session for the signed-in user.
 
 Missing credentials are `401`; insufficient role is `403`. Auth and private
 data responses are sent with `Cache-Control: no-store` and `Pragma: no-cache`.
@@ -100,6 +101,7 @@ ignored. Invalid or permissive values such as `true` or `*` stop server startup 
 | POST | `/api/users/refresh` | Public (refresh cookie) |
 | POST | `/api/users/password` | Auth |
 | GET | `/api/users/profile` | Auth |
+| POST | `/api/users/logout-all` | Auth |
 | GET | `/api/users/addresses` | Auth |
 | POST | `/api/users/addresses` | Auth |
 | PATCH | `/api/users/addresses/:addressId` | Auth |
@@ -303,6 +305,22 @@ Public. Revokes the presented refresh session and clears the `token` and
 ```json
 { "success": true, "message": "User logged out successfully" }
 ```
+
+### POST `/api/users/logout-all`
+
+Auth. Revokes every refresh session stored for the signed-in user (all devices)
+and clears the caller's `token` and `refreshToken` cookies. Other users'
+sessions are untouched. `200`:
+
+```json
+{
+  "success": true,
+  "message": "User logged out of all sessions successfully"
+}
+```
+
+The response is sent with `Cache-Control: no-store`. Existing access tokens
+remain valid until they expire; refresh is rejected for every revoked session.
 
 ### Saved addresses
 
