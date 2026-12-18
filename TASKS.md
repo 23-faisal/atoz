@@ -3,7 +3,7 @@
 > **Repository:** `23-faisal/atoz` · branch `main`
 > **Last refreshed:** 2026-12-18
 > **Source of truth:** verified against `backend/src`, `frontend/src`, and both test suites.
-> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, and deployment configuration are done; email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, and the safe index-creation script are complete; staging provisioning, log aggregation/alerting, and manual colour-contrast review remain.
+> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, and the manual colour-contrast review are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; log aggregation/alerting remains.
 
 ## Status legend
 
@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 574 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 478 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 484 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans, and colour-contrast regression guards) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -42,8 +42,8 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1052 automated tests (574 backend + 478 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs |
-| Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), and the safe `db:indexes` release script are done; staging deployment/smoke test and log aggregation/alerting remain |
+| Tests / CI / docs / deployment config | `DONE` | 1058 automated tests (574 backend + 484 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, and colour-contrast regression guards |
+| Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, and the manual colour-contrast review (A11Y-06) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and log aggregation/alerting remains |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
 
@@ -1051,6 +1051,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** extend the four existing page tests to assert the caption-accessible table names and header scopes; run frontend tests, lint, and production build.
 - **Status:** `DONE` — added `sr-only` captions and `scope="col"` to all headers on the Dashboard recent-orders table and the admin Orders, Products, and Users tables, and extended each page test to assert the table name and headers. Frontend remains at 437 tests; commit `04c9010`.
 
+### A11Y-06 — Complete the manual colour-contrast review
+- **Priority:** P2
+- **Module:** Frontend accessibility / design tokens
+- **Objective:** Audit actual UI colour pairings and fix verified WCAG AA contrast failures without breaking the brand token.
+- **Likely files:** `frontend/tailwind.config.js`, `frontend/src/index.css`, `frontend/src/components/ui/button-variants.js`, `frontend/src/components/{Common,Layout,Products,Reviews,Profile,Cart,Admin}/`, `frontend/src/pages/`, `frontend/src/test/contrast.test.js`.
+- **Dependencies:** A11Y-01, A11Y-02, A11Y-05.
+- **Acceptance criteria:** text, links, status/rating indicators, form errors/placeholders, hover states, admin table text, CSS foreground/muted tokens, and image overlays meet WCAG AA against their actual backgrounds; the `#EA2E0E` brand token is preserved with an accessible foreground or justified shade; regression tests cover palette ratios and forbid known failing utility classes; frontend tests, coverage, lint, and build pass.
+- **Testing:** Vitest contrast/palette regression tests plus component class assertions and existing accessibility scans; `npm test`, `npm run test:coverage`, `npm run lint`, `npm run build`.
+- **Status:** `DONE` — kept `#EA2E0E` and switched filled/selected brand controls to `text-slate-950` (4.70:1; 5.18:1 on the 90% hover), added `hello-red-700` (`#C2260E`, 5.87:1 on white) for brand links/icons, darkened `--primary-foreground`/`--destructive-foreground` to match and `--muted-foreground` to slate-600 (passes on white, slate-100, and slate-200), moved error text to red-700, rating stars to amber-700 with slate-500 empty stars, admin links to blue-700, admin table/email text to slate-600, the disabled checkout email to slate-700, footer/top-bar hovers to readable colours, the invalid search placeholder utility to `placeholder:text-slate-700`, and Hero/Slider overlays to 60%/70% black scrims. Added `frontend/src/test/contrast.test.js` (WCAG ratio checks for brand/CSS tokens plus a source guard against failing classes) and component assertions for buttons, search placeholder, hero scrim, footer hovers, and admin links/emails. Frontend now at 484 tests (72 files); `npm test`, `npm run test:coverage` (88.75% statements / 89.23% lines), `npm run lint` (0 warnings), and `npm run build` all pass; commit `3ec0159`.
+
 ### ERR-03 — Respect middleware HTTP statuses for malformed and oversized request bodies
 - **Priority:** P2
 - **Module:** Backend error handling
@@ -1605,6 +1615,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** log-capture tests.
 - **Status:** `DONE` — every request now gets a server-generated UUID (`x-request-id` response header, inbound values ignored) used by a structured JSON request log and by a centralized error middleware that logs unexpected 5xx failures once with request id, method, path, status, name, message, and stack. Logs omit query strings, headers, cookies, and bodies so passwords/tokens never leak, and client errors stay unlogged; 5 log-capture tests cover id uniqueness, spoofing, request-log shape, error-log shape, and the 4xx path; backend now at 369 tests; commit `29bde91`.
 
+### MON-02 — Document a log aggregation and alerting baseline
+- **Priority:** P2
+- **Module:** Observability / deployment
+- **Objective:** Give deployers a credential-free baseline for shipping structured logs to an aggregator and alerting on failures.
+- **Likely files:** `README.md`, `backend/.env.example` (only if optional variables are added), `progress.md`, `TASKS.md`.
+- **Dependencies:** MON-01, DEPLOY-01.
+- **Acceptance criteria:** README documents forwarding the existing single-line JSON stdout logs, correlating entries with `x-request-id`, and alerting on 5xx/error spikes, health-check failures, and rate-limit anomalies without hardcoding a provider or committing secrets; any optional environment variables are documented in `.env.example`; existing log shape and tests remain unchanged.
+- **Testing:** documentation review plus existing backend logging tests and lint.
+- **Status:** `TODO`
+
 ---
 
 ## Phase 9 — Email notification backlog
@@ -1669,17 +1689,17 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Dependencies:** DEPLOY-01, DEPLOY-04, DEPLOY-08, AUTH-14, NOTIFY-02.
 - **Acceptance criteria:** staging backend and frontend deploy using the documented production env checklist; the release runs `npm run db:indexes`; `npm run smoke` passes against the deployed API; manual smoke checks cover registration/verification/password reset, catalogue/cart/checkout, COD order confirmation/status emails (if the provider is configured), admin dashboard, image upload, and SSLCommerz sandbox; results are recorded and no credentials are committed.
 - **Testing:** deployed smoke command, manual flow checks, and documentation review; no production credentials in the repo.
-- **Status:** `TODO`
+- **Status:** `BLOCKED` — this environment has no staging host/target, staging provider credentials, or deployment tooling (no `.env` staging configuration, Docker/Podman, or provider CLI), and secrets must not be committed. Provision a target and supply staging configuration outside the repo, then deploy both apps, run `npm run db:indexes` during release, run `npm run smoke`, complete the manual flow checks, and record the results.
 
 ---
 
 # Recommended next task
 
-**DEPLOY-09 — Provision staging and run the post-deploy smoke test.**
+**MON-02 — Document a log aggregation and alerting baseline.**
 
-Why: The database index release step is now safe and scripted; the next release blocker is proving the documented deployment, health probe, index step, and key user/admin flows against a real staging environment.
+Why: the remaining release blockers are staging provisioning and observability. Staging (`DEPLOY-09`) is **BLOCKED** pending an external target and credentials, so the smallest unblocked next step is documenting how deployers ship the existing structured JSON logs and alert on failures without committing secrets.
 
-**Definition of done:** deploy staging using the production environment checklist, run `npm run db:indexes` during the release, run `npm run smoke` against the deployed API, complete the documented manual flow checks, and record the results in `progress.md`/`TASKS.md` without committing any secrets.
+**Definition of done:** README documents log forwarding, `x-request-id` correlation, alert signals, and any optional env vars; existing logging tests and lint pass; no credentials are committed. Then run `DEPLOY-09` once a staging target is available.
 
 ---
 
@@ -1696,4 +1716,4 @@ Why: The database index release step is now safe and scripted; the next release 
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (staging provisioning and post-deploy smoke test), followed by log aggregation/alerting.
+- **P2:** DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials), MON-02 (document a log aggregation and alerting baseline); then optional dark mode and facet counts.

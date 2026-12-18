@@ -342,5 +342,6 @@ with audit logs.
   there is no log aggregation or alerting yet.
 - Automated axe scans cover the shared shell, auth and auth-email screens,
   catalog, product details, checkout, orders, wishlist, and admin pages; colour
-  contrast is checked manually because jsdom cannot evaluate it.
+  contrast is covered by a manual WCAG AA review plus an automated contrast
+  regression test because jsdom cannot evaluate rendered colours.
 - Dark mode is not wired even though `next-themes` is installed.
