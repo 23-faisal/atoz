@@ -80,7 +80,7 @@ const CouponForm = ({ appliedCoupon, onApplied, onRemove }) => {
         </Button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-500">
+        <p role="alert" className="mt-2 text-sm text-red-700">
           {error}
         </p>
       )}

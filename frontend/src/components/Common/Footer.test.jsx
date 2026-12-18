@@ -28,4 +28,15 @@ describe("Footer", () => {
       screen.getByRole("button", { name: "Subscribe" })
     ).toBeInTheDocument();
   });
+
+  it("keeps social links readable on hover", () => {
+    renderFooter();
+
+    for (const name of ["Meta", "X (Twitter)", "Instagram"]) {
+      const link = screen.getByRole("link", { name });
+
+      expect(link.className).toContain("hover:text-slate-500");
+      expect(link.className).not.toContain("hover:text-gray-300");
+    }
+  });
 });

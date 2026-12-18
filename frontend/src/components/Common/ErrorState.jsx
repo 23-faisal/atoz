@@ -6,7 +6,7 @@ const ErrorState = ({
   retryLabel = "Try again",
 }) => (
   <div role="alert" className="text-center my-10">
-    <p className="mb-4 text-red-500">{message}</p>
+    <p className="mb-4 text-red-700">{message}</p>
     {onRetry && (
       <Button variant="outline" onClick={() => onRetry()}>
         {retryLabel}

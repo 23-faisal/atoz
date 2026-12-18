@@ -11,6 +11,8 @@ export default {
   		},
   		colors: {
 				"hello-red": "#EA2E0E",
+				// Darker accessible shade for brand-coloured text/links on light surfaces.
+				"hello-red-700": "#C2260E",
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

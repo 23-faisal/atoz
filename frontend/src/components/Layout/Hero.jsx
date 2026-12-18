@@ -9,7 +9,7 @@ const Hero = () => {
         alt="hero image"
         className="w-full h-[400px] md:h-[600px] lg:h-[750px]  object-cover  "
       />
-      <div className=" inset-0 absolute bg-black bg-opacity-5 flex items-center justify-center ">
+      <div className=" inset-0 absolute bg-black/60 flex items-center justify-center ">
         <div className="text-center text-white p-6 ">
           <h1 className="text-4xl md:text-9xl font-bold tracking-tighter uppercase mb-4  ">
             Vacation <br /> Ready

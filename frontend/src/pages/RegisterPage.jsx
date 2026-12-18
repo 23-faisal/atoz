@@ -82,7 +82,7 @@ const RegisterPage = () => {
           </p>
 
           {serverError && (
-            <p role="alert" className="mb-4 text-sm text-red-500">
+            <p role="alert" className="mb-4 text-sm text-red-700">
               {serverError}
             </p>
           )}
@@ -99,7 +99,7 @@ const RegisterPage = () => {
               {...register("name")}
             />
             {errors.name && (
-              <p className="my-1 text-sm text-red-500 ">
+              <p className="my-1 text-sm text-red-700 ">
                 {errors.name.message}
               </p>
             )}
@@ -115,7 +115,7 @@ const RegisterPage = () => {
               {...register("email")}
             />
             {errors.email && (
-              <p className="my-1 text-sm text-red-500 ">
+              <p className="my-1 text-sm text-red-700 ">
                 {errors.email.message}
               </p>
             )}
@@ -146,7 +146,7 @@ const RegisterPage = () => {
               </button>
             </div>
             {errors.password && (
-              <p className="my-1 text-sm text-red-500 ">
+              <p className="my-1 text-sm text-red-700 ">
                 {errors.password.message}
               </p>
             )}

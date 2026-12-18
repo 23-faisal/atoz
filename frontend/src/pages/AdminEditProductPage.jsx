@@ -292,7 +292,7 @@ const AdminEditProductPage = () => {
               {...register("name")}
             />
             {errors.name && (
-              <p className="text-sm text-red-500">{errors.name.message}</p>
+              <p className="text-sm text-red-700">{errors.name.message}</p>
             )}
           </div>
 
@@ -305,7 +305,7 @@ const AdminEditProductPage = () => {
               {...register("description")}
             />
             {errors.description && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-red-700">
                 {errors.description.message}
               </p>
             )}
@@ -322,7 +322,7 @@ const AdminEditProductPage = () => {
                 {...register("price", { valueAsNumber: true })}
               />
               {errors.price && (
-                <p className="text-sm text-red-500">{errors.price.message}</p>
+                <p className="text-sm text-red-700">{errors.price.message}</p>
               )}
             </div>
 
@@ -336,7 +336,7 @@ const AdminEditProductPage = () => {
                 {...register("discountPrice", { valueAsNumber: true })}
               />
               {errors.discountPrice && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-red-700">
                   {errors.discountPrice.message}
                 </p>
               )}
@@ -352,7 +352,7 @@ const AdminEditProductPage = () => {
                 {...register("countInStock", { valueAsNumber: true })}
               />
               {errors.countInStock && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-red-700">
                   {errors.countInStock.message}
                 </p>
               )}
@@ -367,7 +367,7 @@ const AdminEditProductPage = () => {
                 {...register("sku")}
               />
               {errors.sku && (
-                <p className="text-sm text-red-500">{errors.sku.message}</p>
+                <p className="text-sm text-red-700">{errors.sku.message}</p>
               )}
             </div>
 
@@ -380,7 +380,7 @@ const AdminEditProductPage = () => {
                 {...register("category")}
               />
               {errors.category && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-red-700">
                   {errors.category.message}
                 </p>
               )}
@@ -395,7 +395,7 @@ const AdminEditProductPage = () => {
                 {...register("brand")}
               />
               {errors.brand && (
-                <p className="text-sm text-red-500">{errors.brand.message}</p>
+                <p className="text-sm text-red-700">{errors.brand.message}</p>
               )}
             </div>
 
@@ -408,7 +408,7 @@ const AdminEditProductPage = () => {
                 {...register("collections")}
               />
               {errors.collections && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-red-700">
                   {errors.collections.message}
                 </p>
               )}
@@ -423,7 +423,7 @@ const AdminEditProductPage = () => {
                 {...register("material")}
               />
               {errors.material && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-red-700">
                   {errors.material.message}
                 </p>
               )}
@@ -442,7 +442,7 @@ const AdminEditProductPage = () => {
                 <option value="Unisex">Unisex</option>
               </select>
               {errors.gender && (
-                <p className="text-sm text-red-500">{errors.gender.message}</p>
+                <p className="text-sm text-red-700">{errors.gender.message}</p>
               )}
             </div>
           </div>
@@ -456,7 +456,7 @@ const AdminEditProductPage = () => {
               {...register("sizes")}
             />
             {errors.sizes && (
-              <p className="text-sm text-red-500">{errors.sizes.message}</p>
+              <p className="text-sm text-red-700">{errors.sizes.message}</p>
             )}
           </div>
 
@@ -469,7 +469,7 @@ const AdminEditProductPage = () => {
               {...register("colors")}
             />
             {errors.colors && (
-              <p className="text-sm text-red-500">{errors.colors.message}</p>
+              <p className="text-sm text-red-700">{errors.colors.message}</p>
             )}
           </div>
 
@@ -484,7 +484,7 @@ const AdminEditProductPage = () => {
               {...register("images")}
             />
             {errors.images && (
-              <p className="text-sm text-red-500">{errors.images.message}</p>
+              <p className="text-sm text-red-700">{errors.images.message}</p>
             )}
 
             <ProductImageUploader

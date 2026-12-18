@@ -91,7 +91,7 @@ const LoginPage = () => {
           )}
 
           {serverError && (
-            <p role="alert" className="mb-4 text-sm text-red-500">
+            <p role="alert" className="mb-4 text-sm text-red-700">
               {serverError}
             </p>
           )}
@@ -108,7 +108,7 @@ const LoginPage = () => {
               {...register("email")}
             />
             {errors.email && (
-              <p className="my-1 text-sm text-red-500 ">
+              <p className="my-1 text-sm text-red-700 ">
                 {errors.email.message}
               </p>
             )}
@@ -139,7 +139,7 @@ const LoginPage = () => {
               </button>
             </div>
             {errors.password && (
-              <p className="my-1 text-sm text-red-500 ">
+              <p className="my-1 text-sm text-red-700 ">
                 {errors.password.message}
               </p>
             )}

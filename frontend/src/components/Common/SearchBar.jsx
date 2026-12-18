@@ -46,7 +46,7 @@ const SearchBar = () => {
                 placeholder="Search..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="bg-gray-100 py-2 pl-2 pr-10 rounded-lg focus:outline-none placeholder-text-slate-700 w-full"
+                className="bg-gray-100 py-2 pl-2 pr-10 rounded-lg text-slate-900 focus:outline-none placeholder:text-slate-700 w-full"
               />
               <button
                 type="submit"
@@ -63,7 +63,7 @@ const SearchBar = () => {
               aria-label="Close search"
               onClick={handleSearchToggle}
             >
-              <RxCross2 className="w-6 h-6 text-hello-red" />
+              <RxCross2 className="w-6 h-6 text-hello-red-700" />
             </button>
           </form>
         </>

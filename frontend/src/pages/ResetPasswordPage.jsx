@@ -67,7 +67,7 @@ const ResetPasswordPage = () => {
 
           {!token ? (
             <div className="text-center">
-              <p role="alert" className="mb-4 text-sm text-red-500">
+              <p role="alert" className="mb-4 text-sm text-red-700">
                 This password reset link is missing a token. Request a new link
                 to continue.
               </p>
@@ -97,7 +97,7 @@ const ResetPasswordPage = () => {
               </p>
 
               {status.type === "error" && (
-                <p role="alert" className="mb-4 text-sm text-red-500">
+                <p role="alert" className="mb-4 text-sm text-red-700">
                   {status.message}
                 </p>
               )}
@@ -115,7 +115,7 @@ const ResetPasswordPage = () => {
                   {...register("newPassword")}
                 />
                 {errors.newPassword && (
-                  <p className="my-1 text-sm text-red-500 ">
+                  <p className="my-1 text-sm text-red-700 ">
                     {errors.newPassword.message}
                   </p>
                 )}
@@ -134,7 +134,7 @@ const ResetPasswordPage = () => {
                   {...register("confirmPassword")}
                 />
                 {errors.confirmPassword && (
-                  <p className="my-1 text-sm text-red-500 ">
+                  <p className="my-1 text-sm text-red-700 ">
                     {errors.confirmPassword.message}
                   </p>
                 )}

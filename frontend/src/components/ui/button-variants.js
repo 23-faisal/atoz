@@ -6,15 +6,15 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-hello-red text-white shadow hover:bg-hello-red/90",
+          "bg-hello-red text-slate-950 shadow hover:bg-hello-red/90",
         destructive:
-          "bg-hello-red text-white shadow-sm hover:bg-hello-red/90",
+          "bg-hello-red text-slate-950 shadow-sm hover:bg-hello-red/90",
         outline:
           "border border-input bg-white text-foreground shadow-sm hover:bg-slate-50 hover:text-foreground",
         secondary:
           "border border-input bg-white text-foreground shadow-sm hover:bg-slate-50",
         ghost: "bg-transparent hover:bg-accent hover:text-accent-foreground",
-        link: "text-hello-red underline-offset-4 hover:underline",
+        link: "text-hello-red-700 underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2",

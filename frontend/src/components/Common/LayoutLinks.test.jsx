@@ -6,7 +6,7 @@ import Footer from "@/components/Common/Footer";
 
 describe("Hero", () => {
   it("sends shoppers to the catalog", () => {
-    render(
+    const { container } = render(
       <MemoryRouter>
         <Hero />
       </MemoryRouter>
@@ -16,6 +16,7 @@ describe("Hero", () => {
       "href",
       "/collections/all"
     );
+    expect(container.querySelector(".bg-black\\/60")).toBeInTheDocument();
   });
 });
 

@@ -234,7 +234,7 @@ const CheckOut = ({
           </p>
 
           {paymentError && (
-            <p className="mb-4 text-sm text-red-500">{paymentError}</p>
+            <p className="mb-4 text-sm text-red-700">{paymentError}</p>
           )}
 
           {pendingOrderId && (
@@ -292,7 +292,7 @@ const CheckOut = ({
           {orderNeedsPayment && (
             <div className="mb-6">
               {paymentError && (
-                <p role="alert" className="mb-3 text-sm text-red-500">
+                <p role="alert" className="mb-3 text-sm text-red-700">
                   {paymentError}
                 </p>
               )}
@@ -343,7 +343,7 @@ const CheckOut = ({
                 disabled
                 value={user?.email ?? ""}
                 type="email"
-                className="mb-1 w-full rounded-lg bg-slate-100 p-2 text-slate-500"
+                className="mb-1 w-full rounded-lg bg-slate-100 p-2 text-slate-700"
                 placeholder="Email"
               />
             </div>
@@ -397,7 +397,7 @@ const CheckOut = ({
                   placeholder="First Name"
                 />
                 {errors.firstName && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-red-700">
                     {errors.firstName.message}
                   </p>
                 )}
@@ -413,7 +413,7 @@ const CheckOut = ({
                   placeholder="Last Name"
                 />
                 {errors.lastName && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-red-700">
                     {errors.lastName.message}
                   </p>
                 )}
@@ -428,7 +428,7 @@ const CheckOut = ({
                 placeholder="Address"
               />
               {errors.address && (
-                <p className="text-sm text-red-500">{errors.address.message}</p>
+                <p className="text-sm text-red-700">{errors.address.message}</p>
               )}
             </div>
 
@@ -441,7 +441,7 @@ const CheckOut = ({
                   placeholder="City"
                 />
                 {errors.city && (
-                  <p className="text-sm text-red-500">{errors.city.message}</p>
+                  <p className="text-sm text-red-700">{errors.city.message}</p>
                 )}
               </div>
 
@@ -455,7 +455,7 @@ const CheckOut = ({
                   placeholder="Postal Code"
                 />
                 {errors.postalCode && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-red-700">
                     {errors.postalCode.message}
                   </p>
                 )}
@@ -470,7 +470,7 @@ const CheckOut = ({
                 placeholder="Country"
               />
               {errors.country && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-red-700">
                   {errors.country.message}
                 </p>
               )}
@@ -484,7 +484,7 @@ const CheckOut = ({
                 placeholder="Phone"
               />
               {errors.phone && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-red-700">
                   {errors.phone.message}
                 </p>
               )}
@@ -515,7 +515,7 @@ const CheckOut = ({
             </fieldset>
 
             {submitError && (
-              <p role="alert" className="mb-4 text-sm text-red-500">
+              <p role="alert" className="mb-4 text-sm text-red-700">
                 {submitError}
               </p>
             )}

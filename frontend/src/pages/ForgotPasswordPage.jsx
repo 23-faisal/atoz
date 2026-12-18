@@ -75,7 +75,7 @@ const ForgotPasswordPage = () => {
           )}
 
           {status.type === "error" && (
-            <p role="alert" className="mb-4 text-sm text-red-500">
+            <p role="alert" className="mb-4 text-sm text-red-700">
               {status.message}
             </p>
           )}
@@ -92,7 +92,7 @@ const ForgotPasswordPage = () => {
               {...register("email")}
             />
             {errors.email && (
-              <p className="my-1 text-sm text-red-500 ">
+              <p className="my-1 text-sm text-red-700 ">
                 {errors.email.message}
               </p>
             )}

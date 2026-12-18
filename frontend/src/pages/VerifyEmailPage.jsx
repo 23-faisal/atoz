@@ -66,7 +66,7 @@ const VerifyEmailPage = () => {
 
           {status === "error" && (
             <div className="text-center">
-              <p role="alert" className="mb-4 text-sm text-red-500">
+              <p role="alert" className="mb-4 text-sm text-red-700">
                 {message}
               </p>
               <Link to="/login" className="text-blue-600 cursor-pointer ">

@@ -56,7 +56,7 @@ const ChangePassword = () => {
       </h2>
 
       {serverError && (
-        <p role="alert" className="mb-4 text-sm text-red-500">
+        <p role="alert" className="mb-4 text-sm text-red-700">
           {serverError}
         </p>
       )}
@@ -74,7 +74,7 @@ const ChangePassword = () => {
               })}
             />
             {errors.currentPassword && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-red-700">
                 {errors.currentPassword.message}
               </p>
             )}
@@ -98,7 +98,7 @@ const ChangePassword = () => {
               })}
             />
             {errors.newPassword && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-red-700">
                 {errors.newPassword.message}
               </p>
             )}
@@ -118,7 +118,7 @@ const ChangePassword = () => {
               })}
             />
             {errors.confirmPassword && (
-              <p className="text-sm text-red-500">
+              <p className="text-sm text-red-700">
                 {errors.confirmPassword.message}
               </p>
             )}

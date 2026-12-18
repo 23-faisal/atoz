@@ -90,7 +90,7 @@ const AdminOrderManagementPage = () => {
 
       {!isPending && !isError && orders.length > 0 && (
         <div className="overflow-x-auto rounded-md md:rounded-lg">
-          <table className="min-w-full text-left text-slate-500">
+          <table className="min-w-full text-left text-slate-600">
             <caption className="sr-only">
               Orders with customer, status, and available actions
             </caption>
@@ -129,7 +129,7 @@ const AdminOrderManagementPage = () => {
                         {order.user?.name ?? "Unknown customer"}
                       </p>
                       {order.user?.email && (
-                        <p className="text-sm text-slate-400">
+                        <p className="text-sm text-slate-600">
                           {order.user.email}
                         </p>
                       )}
@@ -153,7 +153,7 @@ const AdminOrderManagementPage = () => {
                     </td>
                     <td className="px-4 py-2">
                       {nextStatuses.length === 0 && !needsRefund ? (
-                        <span className="text-slate-400">No actions</span>
+                        <span className="text-slate-600">No actions</span>
                       ) : (
                         <div className="flex flex-wrap gap-2">
                           {needsRefund && (

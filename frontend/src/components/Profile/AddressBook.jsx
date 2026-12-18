@@ -228,7 +228,7 @@ const AddressBook = () => {
                 placeholder="Full name"
               />
               {errors.fullName && (
-                <p className="text-sm text-red-500">{errors.fullName.message}</p>
+                <p className="text-sm text-red-700">{errors.fullName.message}</p>
               )}
             </div>
 
@@ -243,7 +243,7 @@ const AddressBook = () => {
                 placeholder="Phone"
               />
               {errors.phone && (
-                <p className="text-sm text-red-500">{errors.phone.message}</p>
+                <p className="text-sm text-red-700">{errors.phone.message}</p>
               )}
             </div>
 
@@ -258,7 +258,7 @@ const AddressBook = () => {
                 placeholder="Country"
               />
               {errors.country && (
-                <p className="text-sm text-red-500">{errors.country.message}</p>
+                <p className="text-sm text-red-700">{errors.country.message}</p>
               )}
             </div>
 
@@ -273,7 +273,7 @@ const AddressBook = () => {
                 placeholder="Street address"
               />
               {errors.address && (
-                <p className="text-sm text-red-500">{errors.address.message}</p>
+                <p className="text-sm text-red-700">{errors.address.message}</p>
               )}
             </div>
 
@@ -286,7 +286,7 @@ const AddressBook = () => {
                 placeholder="City"
               />
               {errors.city && (
-                <p className="text-sm text-red-500">{errors.city.message}</p>
+                <p className="text-sm text-red-700">{errors.city.message}</p>
               )}
             </div>
 

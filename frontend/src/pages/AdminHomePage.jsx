@@ -56,7 +56,7 @@ const AdminHomePage = () => {
               <p className="text-2xl text-teal-600">{metrics.orderCount}</p>
               <Link
                 to="/admin/orders"
-                className="text-blue-500 transition-all duration-300 hover:underline"
+                className="text-blue-700 transition-all duration-300 hover:underline"
               >
                 Manage Orders
               </Link>
@@ -67,7 +67,7 @@ const AdminHomePage = () => {
               <p className="text-2xl text-teal-600">{metrics.productCount}</p>
               <Link
                 to="/admin/products"
-                className="text-blue-500 transition-all duration-300 hover:underline"
+                className="text-blue-700 transition-all duration-300 hover:underline"
               >
                 Manage Products
               </Link>
@@ -78,7 +78,7 @@ const AdminHomePage = () => {
               <p className="text-2xl text-teal-600">{metrics.userCount}</p>
               <Link
                 to="/admin/users"
-                className="text-blue-500 transition-all duration-300 hover:underline"
+                className="text-blue-700 transition-all duration-300 hover:underline"
               >
                 Manage Users
               </Link>
@@ -92,7 +92,7 @@ const AdminHomePage = () => {
               <EmptyState message="No recent orders yet." />
             ) : (
               <div className="overflow-x-auto rounded-md md:rounded-lg">
-                <table className="min-w-full text-left text-slate-500">
+                <table className="min-w-full text-left text-slate-600">
                   <caption className="sr-only">Recent orders</caption>
                   <thead className="bg-gray-100 text-xs uppercase text-gray-700">
                     <tr>
@@ -122,7 +122,7 @@ const AdminHomePage = () => {
                               {order.user?.name ?? "Unknown customer"}
                             </p>
                             {order.user?.email && (
-                              <p className="text-sm text-slate-400">
+                              <p className="text-sm text-slate-600">
                                 {order.user.email}
                               </p>
                             )}

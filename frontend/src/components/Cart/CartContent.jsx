@@ -49,7 +49,7 @@ const CartContent = () => {
   return (
     <div>
       {error && (
-        <p role="alert" className="mb-4 text-sm text-red-500">
+        <p role="alert" className="mb-4 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -111,7 +111,7 @@ const CartContent = () => {
               aria-label={`Remove ${product.name}`}
               onClick={() => handleRemove(product._id)}
             >
-              <FiTrash className="h-6 w-6 mt-2 text-red-500" />
+              <FiTrash className="h-6 w-6 mt-2 text-red-700" />
             </button>
           </div>
         </div>

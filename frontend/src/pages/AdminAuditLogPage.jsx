@@ -177,7 +177,7 @@ const AdminAuditLogPage = () => {
       {!isPending && !isError && auditLogs.length > 0 && (
         <>
           <div className="overflow-x-auto shadow-md sm:rounded-lg">
-            <table className="min-w-full text-left text-slate-500">
+            <table className="min-w-full text-left text-slate-600">
               <caption className="sr-only">
                 Administrative changes recorded by the server
               </caption>
@@ -216,7 +216,7 @@ const AdminAuditLogPage = () => {
                         {entry.admin?.name ?? "Unknown admin"}
                       </span>
                       {entry.admin?.email && (
-                        <span className="block text-sm text-slate-500">
+                        <span className="block text-sm text-slate-600">
                           {entry.admin.email}
                         </span>
                       )}

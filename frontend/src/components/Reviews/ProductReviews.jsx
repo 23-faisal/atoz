@@ -19,7 +19,7 @@ const StarRating = ({ value }) => {
 
   return (
     <span
-      className="text-amber-500"
+      className="text-amber-700"
       aria-label={`${filled} out of 5 stars`}
     >
       <span aria-hidden="true">
@@ -207,8 +207,8 @@ const ProductReviews = ({ productId, rating = 0, numReviews = 0 }) => {
                       aria-hidden="true"
                       className={
                         value <= selectedRating
-                          ? "text-amber-500"
-                          : "text-slate-300"
+                          ? "text-amber-700"
+                          : "text-slate-500"
                       }
                     >
                       ★
@@ -237,7 +237,7 @@ const ProductReviews = ({ productId, rating = 0, numReviews = 0 }) => {
             </div>
 
             {formError && (
-              <p role="alert" className="mb-3 text-sm text-red-500">
+              <p role="alert" className="mb-3 text-sm text-red-700">
                 {formError}
               </p>
             )}

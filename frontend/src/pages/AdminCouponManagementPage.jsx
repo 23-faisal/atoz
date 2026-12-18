@@ -150,7 +150,7 @@ const AdminCouponManagementPage = () => {
       {!isPending && !isError && coupons.length > 0 && (
         <>
           <div className="overflow-x-auto shadow-md sm:rounded-lg">
-            <table className="min-w-full text-left text-slate-500">
+            <table className="min-w-full text-left text-slate-600">
               <caption className="sr-only">
                 Coupon codes and discount rules
               </caption>

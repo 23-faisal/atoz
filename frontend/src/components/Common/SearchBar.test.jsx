@@ -47,6 +47,16 @@ describe("SearchBar", () => {
     expect(screen.getByPlaceholderText("Search...")).toBeInTheDocument();
   });
 
+  it("uses an accessible placeholder utility", () => {
+    renderSearchBar();
+    openSearch();
+
+    const input = screen.getByPlaceholderText("Search...");
+
+    expect(input.className).toContain("placeholder:text-slate-700");
+    expect(input.className).not.toContain("placeholder-text-");
+  });
+
   it("navigates to the catalog with a trimmed search term", () => {
     renderSearchBar();
     openSearch();

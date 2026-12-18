@@ -106,7 +106,7 @@ const ProfilePage = () => {
               )}
 
               {verificationError && (
-                <p role="alert" className="mt-2 text-sm text-red-500">
+                <p role="alert" className="mt-2 text-sm text-red-700">
                   {verificationError}
                 </p>
               )}
@@ -127,7 +127,7 @@ const ProfilePage = () => {
             </div>
 
             {error && (
-              <p role="alert" className="mb-4 text-sm text-red-500">
+              <p role="alert" className="mb-4 text-sm text-red-700">
                 {error}
               </p>
             )}

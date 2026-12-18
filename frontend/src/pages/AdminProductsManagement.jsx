@@ -135,7 +135,7 @@ const AdminProductsManagement = () => {
       {!isPending && !isError && products.length > 0 && (
         <>
           <div className="overflow-x-auto sm:rounded-lg">
-            <table className="min-w-full text-left text-slate-500">
+            <table className="min-w-full text-left text-slate-600">
               <caption className="sr-only">
                 Products with price, SKU, stock, publish state, and actions
               </caption>

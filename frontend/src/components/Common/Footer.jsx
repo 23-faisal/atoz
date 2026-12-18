@@ -111,7 +111,7 @@ const Footer = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Meta"
-              className="hover:text-gray-300 transition ease-in-out duration-150 "
+              className="hover:text-slate-500 transition ease-in-out duration-150 "
             >
               <FaMeta className="h-5 w-5 " />
             </a>
@@ -120,7 +120,7 @@ const Footer = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="X (Twitter)"
-              className="hover:text-gray-300 transition ease-in-out duration-150 "
+              className="hover:text-slate-500 transition ease-in-out duration-150 "
             >
               <FaXTwitter className="h-5 w-5 " />
             </a>
@@ -129,7 +129,7 @@ const Footer = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
-              className="hover:text-gray-300 transition ease-in-out duration-150 "
+              className="hover:text-slate-500 transition ease-in-out duration-150 "
             >
               <FaInstagram className="h-5 w-5 " />
             </a>

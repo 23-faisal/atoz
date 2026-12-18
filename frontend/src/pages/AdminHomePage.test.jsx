@@ -101,6 +101,9 @@ describe("AdminHomePage", () => {
       "/admin/orders"
     );
     expect(
+      screen.getByRole("link", { name: "Manage Orders" }).className
+    ).toContain("text-blue-700");
+    expect(
       screen.getByRole("link", { name: "Manage Products" })
     ).toHaveAttribute("href", "/admin/products");
     expect(screen.getByRole("link", { name: "Manage Users" })).toHaveAttribute(
@@ -143,6 +146,9 @@ describe("AdminHomePage", () => {
     expect(screen.getByText("#order-2")).toBeInTheDocument();
     expect(screen.getByText("Dashboard Buyer")).toBeInTheDocument();
     expect(screen.getByText("buyer@example.com")).toBeInTheDocument();
+    expect(screen.getByText("buyer@example.com").className).toContain(
+      "text-slate-600"
+    );
     expect(screen.getByText("Second Buyer")).toBeInTheDocument();
     expect(screen.getByText("$ 2,500")).toBeInTheDocument();
     expect(screen.getByText("$ 800")).toBeInTheDocument();

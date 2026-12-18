@@ -32,7 +32,7 @@ const CartDrawer = ({ toggleCartDrawer, drawerOpen }) => {
       {/* close button */}
       <div className="flex justify-end p-4 ">
         <button onClick={toggleCartDrawer} aria-label="Close cart">
-          <CgClose className="h-6 w-6 text-red-500 " />
+          <CgClose className="h-6 w-6 text-red-700 " />
         </button>
       </div>
 

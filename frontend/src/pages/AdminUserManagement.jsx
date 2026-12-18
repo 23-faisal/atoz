@@ -157,7 +157,7 @@ const AdminUserManagement = () => {
       {!isPending && !isError && users.length > 0 && (
         <>
           <div className="overflow-x-auto shadow-md sm:rounded-lg">
-            <table className="min-w-full text-left text-slate-500">
+            <table className="min-w-full text-left text-slate-600">
               <caption className="sr-only">
                 Users with email, role, and actions
               </caption>
