@@ -4,6 +4,7 @@ import {
   validateSslCommerzPayment,
 } from "../../services/sslcommerz.service.js";
 import { releaseStock } from "../../services/order.service.js";
+import { sendOrderStatusUpdate } from "../../services/orderNotification.service.js";
 import errorHandler, { normalizeError } from "../../utils/errorHandler.js";
 import { logPaymentConflict } from "../../utils/logger.js";
 import sslcommerzIpnSchema from "../../validator/sslcommerzIpn.validator.js";
@@ -148,6 +149,10 @@ const sslcommerzIpn = async (req, res, next) => {
       }
 
       await order.save();
+
+      if (cancellable) {
+        await sendOrderStatusUpdate(order, "cancelled");
+      }
 
       return res.status(200).json({
         success: true,

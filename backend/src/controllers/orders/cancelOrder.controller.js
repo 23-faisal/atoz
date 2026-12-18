@@ -1,4 +1,5 @@
-import { cancelOwnOrder } from "../../services/order.service.js";
+import { cancelOwnOrderWithResult } from "../../services/order.service.js";
+import { sendOrderStatusUpdate } from "../../services/orderNotification.service.js";
 import { normalizeError } from "../../utils/errorHandler.js";
 
 /**
@@ -10,10 +11,14 @@ import { normalizeError } from "../../utils/errorHandler.js";
  */
 const cancelOrderController = async (req, res, next) => {
   try {
-    const order = await cancelOwnOrder({
+    const { order, changed } = await cancelOwnOrderWithResult({
       orderId: req.params.id,
       userId: req.user._id,
     });
+
+    if (changed) {
+      await sendOrderStatusUpdate(order, "cancelled", { user: req.user });
+    }
 
     res.status(200).json({
       success: true,

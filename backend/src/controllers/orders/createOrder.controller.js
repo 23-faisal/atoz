@@ -1,4 +1,5 @@
 import { createOrderFromCart } from "../../services/order.service.js";
+import { sendOrderConfirmation } from "../../services/orderNotification.service.js";
 import { normalizeError } from "../../utils/errorHandler.js";
 import createOrderSchema from "../../validator/orderSchema.validator.js";
 
@@ -20,6 +21,9 @@ const createOrder = async (req, res, next) => {
       paymentMethod: payment?.method,
       couponCode,
     });
+
+    // Delivery is best-effort; a provider failure must never fail the order.
+    await sendOrderConfirmation(order, { user: req.user });
 
     res.status(201).json({
       success: true,

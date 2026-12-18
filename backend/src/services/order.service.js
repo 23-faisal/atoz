@@ -150,11 +150,12 @@ export const createOrderFromCart = async ({
 };
 
 /**
- * Move an order through its allowed status transitions.
+ * Move an order through its allowed status transitions and report whether the
+ * status actually changed, so notifications are not sent for idempotent no-ops.
  *
  * Setting the current status again is a no-op so retries are safe.
  */
-export const updateOrderStatus = async ({ orderId, status }) => {
+export const updateOrderStatusWithResult = async ({ orderId, status }) => {
   if (!mongoose.isValidObjectId(orderId)) {
     throw errorHandler(404, "Order not found");
   }
@@ -166,7 +167,7 @@ export const updateOrderStatus = async ({ orderId, status }) => {
   }
 
   if (order.status === status) {
-    return order;
+    return { order, changed: false };
   }
 
   const allowed = ALLOWED_STATUS_TRANSITIONS[order.status] ?? [];
@@ -186,8 +187,11 @@ export const updateOrderStatus = async ({ orderId, status }) => {
   order.status = status;
   await order.save();
 
-  return order;
+  return { order, changed: true };
 };
+
+export const updateOrderStatus = async (input) =>
+  (await updateOrderStatusWithResult(input)).order;
 
 /**
  * Cancel one of the caller's own orders before it is paid or processed.
@@ -196,7 +200,7 @@ export const updateOrderStatus = async ({ orderId, status }) => {
  * the reserved stock twice. A second cancel is an idempotent success, and the
  * caller can never see whether another customer's order exists.
  */
-export const cancelOwnOrder = async ({ orderId, userId }) => {
+export const cancelOwnOrderWithResult = async ({ orderId, userId }) => {
   if (!mongoose.isValidObjectId(orderId)) {
     throw errorHandler(404, "Order not found");
   }
@@ -220,7 +224,7 @@ export const cancelOwnOrder = async ({ orderId, userId }) => {
     }
 
     if (existing.status === "cancelled") {
-      return existing;
+      return { order: existing, changed: false };
     }
 
     if (existing.payment?.status === "paid") {
@@ -236,8 +240,11 @@ export const cancelOwnOrder = async ({ orderId, userId }) => {
     await order.save();
   }
 
-  return order;
+  return { order, changed: true };
 };
+
+export const cancelOwnOrder = async (input) =>
+  (await cancelOwnOrderWithResult(input)).order;
 
 /**
  * Mark a flagged order as refunded after an administrator has sent the money
