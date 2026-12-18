@@ -112,6 +112,14 @@ describe("LoginPage", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
+  it("links to the forgot-password page", () => {
+    renderLogin();
+
+    expect(
+      screen.getByRole("link", { name: "Forgot password?" })
+    ).toHaveAttribute("href", "/forgot-password");
+  });
+
   it("labels the credential fields and the password toggle", () => {
     renderLogin();
 

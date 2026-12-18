@@ -145,6 +145,15 @@ const LoginPage = () => {
             )}
           </div>
 
+          <div className="mb-4 text-right">
+            <Link
+              to="/forgot-password"
+              className="text-sm text-blue-600 cursor-pointer "
+            >
+              Forgot password?
+            </Link>
+          </div>
+
           <Button className="w-full " disabled={isSubmitting}>
             {isSubmitting ? "Logging in..." : "Log in"}
           </Button>

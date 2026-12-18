@@ -20,4 +20,18 @@ describe("App routes", () => {
       await screen.findByRole("heading", { name: "Page not found" })
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["/forgot-password", /forgot your password/i],
+    ["/reset-password", /reset password/i],
+    ["/verify-email", /email verification/i],
+  ])("renders the auth email route %s", async (route, heading) => {
+    window.history.pushState({}, "", route);
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: heading })
+    ).toBeInTheDocument();
+  });
 });

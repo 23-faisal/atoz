@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { resendVerificationEmail } from "@/api/users";
 import MyOrders from "./MyOrders";
 import AddressBook from "@/components/Profile/AddressBook";
 import ChangePassword from "@/components/Profile/ChangePassword";
@@ -15,6 +16,31 @@ const ProfilePage = () => {
   const [loggingOut, setLoggingOut] = useState(false);
   const [loggingOutAll, setLoggingOutAll] = useState(false);
   const [error, setError] = useState(null);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [verificationError, setVerificationError] = useState(null);
+  const [verificationMessage, setVerificationMessage] = useState(null);
+  const emailVerified = Boolean(user?.emailVerified);
+
+  const handleResendVerification = async () => {
+    setResendingVerification(true);
+    setVerificationError(null);
+    setVerificationMessage(null);
+
+    try {
+      const payload = await resendVerificationEmail();
+      setVerificationMessage(
+        payload?.message ||
+          "If your email needs verification, a verification email has been sent"
+      );
+    } catch (err) {
+      setVerificationError(
+        err?.message ||
+          "Unable to resend the verification email. Please try again."
+      );
+    } finally {
+      setResendingVerification(false);
+    }
+  };
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -58,6 +84,47 @@ const ProfilePage = () => {
               {user?.name ?? "Account"}
             </h1>
             <p className="text-lg text-slate-600 mb-4">{user?.email ?? ""}</p>
+
+            <div className="mb-4">
+              <p className="text-sm text-slate-600">
+                Email status:{" "}
+                <span
+                  className={
+                    emailVerified
+                      ? "font-medium text-green-700"
+                      : "font-medium text-amber-700"
+                  }
+                >
+                  {emailVerified ? "Verified" : "Not verified"}
+                </span>
+              </p>
+
+              {verificationMessage && (
+                <p role="status" className="mt-2 text-sm text-green-700">
+                  {verificationMessage}
+                </p>
+              )}
+
+              {verificationError && (
+                <p role="alert" className="mt-2 text-sm text-red-500">
+                  {verificationError}
+                </p>
+              )}
+
+              {!emailVerified && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2 w-full"
+                  onClick={handleResendVerification}
+                  disabled={resendingVerification}
+                >
+                  {resendingVerification
+                    ? "Sending verification email..."
+                    : "Resend verification email"}
+                </Button>
+              )}
+            </div>
 
             {error && (
               <p role="alert" className="mb-4 text-sm text-red-500">

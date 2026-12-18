@@ -4,6 +4,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import ProfilePage from "@/pages/ProfilePage";
 import useAuthStore from "@/store/authStore";
 
+const { resendVerificationEmailMock } = vi.hoisted(() => ({
+  resendVerificationEmailMock: vi.fn(),
+}));
+
+vi.mock("@/api/users", () => ({
+  resendVerificationEmail: resendVerificationEmailMock,
+}));
+
 vi.mock("@/pages/MyOrders", () => ({
   default: () => <div>My orders</div>,
 }));
@@ -37,6 +45,12 @@ const renderProfile = () =>
 
 beforeEach(() => {
   useAuthStore.setState(initialState, true);
+  resendVerificationEmailMock.mockReset();
+  resendVerificationEmailMock.mockResolvedValue({
+    success: true,
+    message:
+      "If your email needs verification, a verification email has been sent",
+  });
   useAuthStore.setState({
     user: customer,
     initialized: true,
@@ -53,9 +67,103 @@ describe("ProfilePage", () => {
       screen.getByRole("heading", { name: "Test Customer" })
     ).toBeInTheDocument();
     expect(screen.getByText("customer@example.com")).toBeInTheDocument();
+    expect(screen.getByText("Not verified")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Resend verification email" })
+    ).toBeInTheDocument();
     expect(screen.getByText("My orders")).toBeInTheDocument();
     expect(screen.getByText("Saved addresses")).toBeInTheDocument();
     expect(screen.getByText("Change password")).toBeInTheDocument();
+  });
+
+  it("shows verified status and hides the resend action for a verified user", () => {
+    useAuthStore.setState({
+      user: { ...customer, emailVerified: true },
+    });
+
+    renderProfile();
+
+    expect(screen.getByText("Verified")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Resend verification email" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("resends the verification email and shows loading and success states", async () => {
+    let resolveRequest;
+    resendVerificationEmailMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        })
+    );
+
+    renderProfile();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resend verification email" })
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Sending verification email..." })
+    ).toBeDisabled();
+    expect(resendVerificationEmailMock).toHaveBeenCalledTimes(1);
+
+    resolveRequest({
+      success: true,
+      message:
+        "If your email needs verification, a verification email has been sent",
+    });
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "If your email needs verification, a verification email has been sent"
+    );
+    expect(
+      screen.getByRole("button", { name: "Resend verification email" })
+    ).toBeEnabled();
+  });
+
+  it("shows the default success message when resend returns none", async () => {
+    resendVerificationEmailMock.mockResolvedValueOnce({});
+
+    renderProfile();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resend verification email" })
+    );
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "If your email needs verification, a verification email has been sent"
+    );
+  });
+
+  it("shows an error when resending the verification email fails", async () => {
+    resendVerificationEmailMock.mockRejectedValueOnce(
+      new Error("Too many requests")
+    );
+
+    renderProfile();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resend verification email" })
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many requests"
+    );
+    expect(
+      screen.getByRole("button", { name: "Resend verification email" })
+    ).toBeEnabled();
+  });
+
+  it("falls back to a default resend error message", async () => {
+    resendVerificationEmailMock.mockRejectedValueOnce({});
+
+    renderProfile();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resend verification email" })
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unable to resend the verification email. Please try again."
+    );
   });
 
   it("logs out and redirects to the login page", async () => {

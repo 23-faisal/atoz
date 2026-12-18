@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, it, vi } from "vitest";
@@ -8,8 +9,11 @@ import Navbar from "@/components/Common/Navbar";
 import SkipLink from "@/components/Common/SkipLink";
 import FilterSidebar from "@/components/Products/FilterSidebar";
 import ProductGrid from "@/components/Products/ProductGrid";
+import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
+import ResetPasswordPage from "@/pages/ResetPasswordPage";
+import VerifyEmailPage from "@/pages/VerifyEmailPage";
 import { expectAccessible } from "@/test/axe";
 import useAuthStore from "@/store/authStore";
 import useCartStore from "@/store/cartStore";
@@ -50,6 +54,26 @@ describe("accessibility", () => {
 
     await expectAccessible(container);
   });
+
+  it.each([
+    ["/forgot-password", ForgotPasswordPage],
+    ["/reset-password?token=reset-token", ResetPasswordPage],
+    ["/verify-email", VerifyEmailPage],
+  ])(
+    "auth email page %s has no serious or critical axe violations",
+    async (entry, Page) => {
+      const path = entry.split("?")[0];
+      const { container } = render(
+        <MemoryRouter initialEntries={[entry]}>
+          <Routes>
+            <Route path={path} element={createElement(Page)} />
+          </Routes>
+        </MemoryRouter>
+      );
+
+      await expectAccessible(container);
+    }
+  );
 
   it("navigation and cart drawer have no serious or critical violations", async () => {
     const { container } = render(
