@@ -11,9 +11,9 @@
 
 AtoZ is a full-stack e-commerce application split into a **Node/Express + MongoDB REST API** (`backend/`) and a **React 19 + Vite storefront and admin UI** (`frontend/`).
 
-All core commerce flows are implemented and connected: registration and login with `httpOnly` cookie or Bearer tokens plus rotating refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, a published-only catalogue with search, filters, sorting, and pagination, a server-priced cart with guest merge, coupons, orders with stock reservation/cancellation/refunds and confirmation/status emails, SSLCommerz payment sessions with idempotent IPN confirmation, reviews, a wishlist, Cloudinary image uploads, and an admin area for users, products, orders, coupons, dashboard metrics, and audit logs.
+All core commerce flows are implemented and connected: registration and login with `httpOnly` cookie or Bearer tokens plus rotating refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, a published-only catalogue with search, filters, sorting, pagination, and disjunctive filter facet counts, a server-priced cart with guest merge, coupons, orders with stock reservation/cancellation/refunds and confirmation/status emails, SSLCommerz payment sessions with idempotent IPN confirmation, reviews, a wishlist, Cloudinary image uploads, and an admin area for users, products, orders, coupons, dashboard metrics, and audit logs.
 
-**Bottom line:** the application is feature-complete and CI-verified for staging. Resend transactional email configuration, delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `npm run db:indexes` release script, the manual WCAG AA colour-contrast review with regression coverage, and a provider-neutral log aggregation/alerting baseline are now in place. Remaining work is provisioning a staging environment with the post-deploy smoke test (`DEPLOY-09`, blocked pending a staging target/credentials), provisioning a log drain and alert rules in that environment, and optional dark mode.
+**Bottom line:** the application is feature-complete and CI-verified for staging. Resend transactional email configuration, delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `npm run db:indexes` release script, the manual WCAG AA colour-contrast review with regression coverage, catalogue filter facet counts, and a provider-neutral log aggregation/alerting baseline are now in place. Remaining work is provisioning a staging environment with the post-deploy smoke test (`DEPLOY-09`, blocked pending a staging target/credentials), provisioning a log drain and alert rules in that environment, and optional dark mode.
 
 ### Snapshot
 
@@ -22,12 +22,12 @@ All core commerce flows are implemented and connected: registration and login wi
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
 | Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin user/product/order/coupon/audit-log management, against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (574 tests across 51 files: smoke, CORS, bootstrap, products, auth, refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart, orders incl. customer cancellation and notification emails, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB, and safe index creation). **Frontend:** Vitest + Testing Library (484 tests across 72 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and colour-contrast regression guards). |
+| Automated tests | **Backend:** Vitest + Supertest (581 tests across 51 files: smoke, CORS, bootstrap, products incl. facet counts, auth, refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart, orders incl. customer cancellation and notification emails, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB, and safe index creation). **Frontend:** Vitest + Testing Library (498 tests across 72 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail with filter facet counts, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and colour-contrast regression guards). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts, deployment, index-creation script, log aggregation/alerting baseline, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; build/start commands, fail-fast auth/payment/proxy config validation, graceful SIGTERM/SIGINT shutdown, the env checklist, health probe, `npm run smoke` check, and manual smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
 
-**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Resend email delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `db:indexes` release script, the manual colour-contrast review, and the README log aggregation/alerting baseline are implemented; remaining work is deployment/staging verification (`DEPLOY-09`, blocked pending a staging target/credentials), provisioning log aggregation/alerts in a hosting environment, and optional dark mode.
+**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including catalogue filter facet counts, the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Resend email delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `db:indexes` release script, the manual colour-contrast review, and the README log aggregation/alerting baseline are implemented; remaining work is deployment/staging verification (`DEPLOY-09`, blocked pending a staging target/credentials), provisioning log aggregation/alerts in a hosting environment, and optional dark mode.
 
 ---
 
@@ -434,14 +434,14 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 - [x] Offer online payment at checkout and handle gateway return states.
 - [x] Handle payments that arrive after order cancellation with refund flagging.
 
-### Phase 6 — Catalog depth — complete except optional facet counts
+### Phase 6 — Catalog depth — complete
 - [x] Reviews (model, routes, aggregate rating, UI).
 - [x] Wishlist.
 - [x] Coupons/discount codes (customer validation + admin CRUD UI).
 - [x] Pagination on product lists.
 - [x] Image upload via Cloudinary replacing URL-only fields.
 - [x] Inventory decrement + low-stock handling.
-- [ ] Facet counts (optional enhancement).
+- [x] Facet counts on catalogue filters (`GET /api/products/facets` + sidebar counts).
 
 ### Phase 7 — Admin & polish — complete except optional dark mode
 - [x] Admin user management API + UI.
@@ -485,7 +485,6 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 2. Apply the documented log aggregation and alerting baseline in the chosen hosting environment (requires a log platform and credentials).
 
 **Optional polish:**
-- Facet counts on catalogue filters.
 - Dark mode.
 
 ---
@@ -519,10 +518,10 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Backend — auth & users | 98% | Cookie + bearer auth, rotating refresh sessions, logout-all, password changes with other-device sign-out, email verification/resend, password reset with session revocation, logout, saved addresses, validation, admin user list/roles/delete done |
 | Backend — products | 95% | CRUD + published-only reads + escaped search/price-filter validation + pagination + 409 conflicts; optional legacy response-shape cleanup remains |
 | Backend — cart/orders/payments | 94% | Cart + order lifecycle with customer cancellation, order confirmation/status emails, payment sessions + IPN confirmation incl. post-cancellation refund flag + admin coupon CRUD and audit logging; payment flow verified against sandbox/test doubles only |
-| Frontend — UI/UX | 92% | All screens built and responsive, including the login-styled auth-email flows; admin tables/captions scoped; manual colour-contrast review complete with regression tests and dark mode optional |
-| Frontend — data & state | 98% | Auth with silent renewal, password changes, verification/resend, password reset, product, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
+| Frontend — UI/UX | 93% | All screens built and responsive, including the login-styled auth-email flows and catalogue filter facet counts; admin tables/captions scoped; manual colour-contrast review complete with regression tests and dark mode optional |
+| Frontend — data & state | 98% | Auth with silent renewal, password changes, verification/resend, password reset, product/facet queries, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 93% | 1058 automated tests (574 backend + 484 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; README log aggregation/alerting baseline |
+| Testing / CI / docs | 94% | 1079 automated tests (581 backend + 498 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; README log aggregation/alerting baseline |
 | **Overall project** | **~93%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -548,7 +547,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 1. **Provision a staging environment** and run the documented smoke test against it (`DEPLOY-09`; blocked pending a staging target/credentials).
 2. **Apply the README log aggregation and alerting baseline** in the chosen hosting environment (log drain, retention, and 5xx/health/rate-limit alerts).
-3. **Optional polish:** dark mode and catalogue facet counts.
+3. **Optional polish:** dark mode.
 
 ---
 
@@ -566,13 +565,13 @@ src/controllers/
   coupons/validateCoupon.controller.js
   orders/{create,cancel,getAll,getMy,getById,refund,updateStatus}*.controller.js
   payments/{createPaymentSession,sslcommerzIpn}.controller.js
-  products/{createNew,delete,edit,getAll,getBestSeller,getSimilar,newArrivals,single}*.controller.js
+  products/{createNew,delete,edit,getAll,getBestSeller,getProductFacets,getSimilar,newArrivals,single}*.controller.js
   reviews/{delete,getProduct,upsert}*.controller.js
   wishlist/{add,get,remove}*.controller.js
 src/middlewares/{adminAudit,auth,error,isAdmin,noStore,optionalAuth,rateLimit,requestId,requestLogger,upload}.middleware.js
 src/models/{auditLog,cart,coupon,order,product,review,user,wishlist}.model.js
 src/routes/{admin,cart,coupon,order,payment,product,user,wishlist}.route.js
-src/services/{address,auditLog,cart,cloudinary,coupon,email,emailTemplates,emailVerification,passwordReset,order,orderNotification,review,sslcommerz,wishlist}.js
+src/services/{address,auditLog,cart,cloudinary,coupon,email,emailTemplates,emailVerification,passwordReset,order,orderNotification,productQuery,review,sslcommerz,wishlist}.js
 src/utils/{auditLog,authSession,authToken,errorHandler,logger,response}.js
 src/validator/*.validator.js
 scripts/smoke-check.js  # Post-deploy health check (`npm run smoke`)

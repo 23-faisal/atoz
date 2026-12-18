@@ -3,7 +3,7 @@
 > **Repository:** `23-faisal/atoz` · branch `main`
 > **Last refreshed:** 2026-12-18
 > **Source of truth:** verified against `backend/src`, `frontend/src`, and both test suites.
-> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, and the log aggregation/alerting baseline are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains.
+> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth including catalogue filter facet counts). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, and the log aggregation/alerting baseline are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains.
 
 ## Status legend
 
@@ -21,9 +21,9 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 574 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 581 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 484 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans, and colour-contrast regression guards) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 498 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans, and colour-contrast regression guards) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -35,17 +35,17 @@
 | Area | Status | Evidence |
 |---|---|---|
 | Backend auth API | `DONE` | Cookie + Bearer auth, rotating refresh sessions, password change, email verification/resend, password reset with session revocation, logout, logout-all with token-version revocation, and saved addresses |
-| Backend product API | `DONE` | CRUD, published-only reads, escaped search, validated price filters, pagination, malformed-id 404s, and targeted schema indexes |
+| Backend product API | `DONE` | CRUD, published-only reads, escaped search, validated price filters, pagination, disjunctive filter facet counts, malformed-id 404s, and targeted schema indexes |
 | Cart API | `DONE` | Guest carts, authenticated carts, and merge on login |
 | Order/payment/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; SSLCommerz sandbox/live-ready with idempotent IPN |
 | Admin API | `DONE` | Users, products, orders, coupons, dashboard metrics, audit logs, and Cloudinary uploads |
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1058 automated tests (574 backend + 484 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, and colour-contrast regression guards |
+| Tests / CI / docs / deployment config | `DONE` | 1079 automated tests (581 backend + 498 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, and colour-contrast regression guards |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), and the README log aggregation/alerting baseline (MON-02) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
-**Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
+**Overall completion: ~93%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
 
 ---
 
@@ -1625,6 +1625,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** documentation review plus existing backend logging tests and lint.
 - **Status:** `DONE` — documented a provider-neutral aggregation and alerting baseline in `README.md`: forward both stdout/stderr JSON lines, preserve collector ingest timestamps, keep raw lifecycle lines, use the existing `LOG_REQUESTS` toggle (no new env vars), correlate request/error/audit lines with `x-request-id` (and deduplicate error vs completed-request counts), alert on 5xx/error spikes, health-check failures, rate-limit anomalies, and operational events, and store collector credentials outside the repo. Existing log shape/tests are unchanged; backend 574 tests (51 files) and lint pass; commit `f6fcbb5`.
 
+### CAT-01 — Add facet counts to catalogue filters
+- **Priority:** P2
+- **Module:** Catalog depth / frontend filter sidebar
+- **Objective:** Show how many published products match each catalogue filter option without breaking the active filter selections.
+- **Likely files:** `backend/src/services/productQuery.service.js`, `backend/src/controllers/products/getProductFacets.controller.js`, `backend/src/routes/product.route.js`, `backend/tests/products.test.js`, `frontend/src/api/products.js`, `frontend/src/hooks/useProducts.js`, `frontend/src/lib/productQuery.js`, `frontend/src/lib/queryClient.js`, `frontend/src/pages/CollectionPage.jsx`, `frontend/src/components/Products/FilterSidebar.jsx`, tests, `docs/API.md`, `README.md`.
+- **Dependencies:** PROD-FIX-01, DOC-04.
+- **Acceptance criteria:** `GET /api/products/facets` is public and returns deterministic `{ categories, genders, colors, sizes, brands }` option/count arrays for published products using the same filter/search/price parameters as `all-products`; each facet ignores its own filter while applying the others; malformed price bounds reuse the catalogue `400` errors; the collection page fetches facets without paging/sorting and passes them to the sidebar; counts are visible and exposed in accessible labels; selected URL filters stay visible with count `0` when omitted by the response; the sidebar still falls back to its default options if facets fail.
+- **Testing:** backend Supertest coverage for published-only counts, disjunctive exclusions, empty matches, collection/search/price filters, validation, and safe 500 handling; frontend API/query/hook/format/component/page tests plus axe; full backend and frontend coverage, lint, and production build.
+- **Status:** `DONE` — extracted the shared published-product filter into `productQuery.service.js`, added public `GET /api/products/facets` using a single MongoDB aggregation with per-facet pipelines, and wired `useProductFacets`/`buildFacetQuery` into `CollectionPage` and `FilterSidebar`. Counts render next to options and in accessible labels (singular/plural), selected URL filters remain visible with count `0`, and the sidebar falls back to defaults if facets are unavailable. Backend now at 581 tests (51 files), frontend at 498 tests (72 files); both lint, coverage thresholds, and the production build pass; commit `b1aa809`.
+
 ---
 
 ## Phase 9 — Email notification backlog
@@ -1699,7 +1709,7 @@ These tasks complete the Resend integration started by NOTIFY-01.
 
 Why: all unblocked implementation and documentation tasks in the roadmap are now complete, including the `MON-02` logging/alerting baseline. The remaining release blocker is proving the documented stack against a real staging environment; `DEPLOY-09` is **BLOCKED** until a staging host/target and credentials are supplied outside the repo.
 
-**Definition of done:** deploy both apps using the production checklist, run `npm run db:indexes`, run `npm run smoke` against the deployed API, complete the manual flow checks, and record the results without committing secrets. No other unblocked roadmap task remains; optional dark mode and catalogue facet counts are follow-up polish.
+**Definition of done:** deploy both apps using the production checklist, run `npm run db:indexes`, run `npm run smoke` against the deployed API, complete the manual flow checks, and record the results without committing secrets. No other unblocked roadmap task remains; optional dark mode is follow-up polish.
 
 ---
 
@@ -1716,4 +1726,4 @@ Why: all unblocked implementation and documentation tasks in the roadmap are now
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02 complete (README logging/alerting baseline); optional dark mode and facet counts remain.
+- **P2:** DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02 and CAT-01 complete; optional dark mode remains.
