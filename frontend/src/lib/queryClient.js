@@ -64,6 +64,7 @@ export const queryKeys = {
   products: {
     listsRoot: ["products", "list"],
     all: (filters = {}) => ["products", "list", filters],
+    facets: (filters = {}) => ["products", "facets", filters],
     detail: (productId) => ["products", "detail", productId],
     similar: (productId) => ["products", "similar", productId],
     reviews: (productId) => ["products", "reviews", productId],

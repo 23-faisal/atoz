@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   getBestSellers,
   getNewArrivals,
+  getProductFacets,
   getProducts,
   getSimilarProducts,
   getSingleProduct,
@@ -20,6 +21,18 @@ export const useProducts = (filters = {}) =>
     queryKey: queryKeys.products.all(filters),
     queryFn: () => getProducts(filters),
     select: (data) => toArray(data?.products),
+  });
+
+/**
+ * Fetch facet counts for the same catalogue filters without paging/sorting.
+ *
+ * @param {Record<string, unknown>} [filters]
+ */
+export const useProductFacets = (filters = {}) =>
+  useQuery({
+    queryKey: queryKeys.products.facets(filters),
+    queryFn: () => getProductFacets(filters),
+    select: (data) => data?.facets ?? null,
   });
 
 export const useNewArrivals = () =>

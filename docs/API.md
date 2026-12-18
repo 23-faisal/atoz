@@ -117,6 +117,7 @@ ignored. Invalid or permissive values such as `true` or `*` stop server startup 
 | DELETE | `/api/users/addresses/:addressId` | Auth |
 | POST | `/api/users/logout` | Public |
 | GET | `/api/products/all-products` | Public |
+| GET | `/api/products/facets` | Public |
 | GET | `/api/products/best-seller` | Public |
 | GET | `/api/products/new-arrivals` | Public |
 | GET | `/api/products/similar-product/:id` | Public |
@@ -513,6 +514,40 @@ treated as "no filter" for the list filters):
   "products": []
 }
 ```
+
+### GET `/api/products/facets`
+
+Public; only published products contribute. Returns deterministic option/count
+pairs for the catalogue sidebar facets (`categories`, `genders`, `colors`,
+`sizes`, `brands`) using the same filter parameters as
+`GET /api/products/all-products` (`collection`, `category`, `gender`,
+`material`, `brand`, `size`, `color`, `minPrice`, `maxPrice`, `search`);
+pagination and sorting parameters are ignored. Each facet ignores its own
+filter so every option in that dimension remains selectable while the other
+filters, collection, search, and price range still apply. Values are sorted
+alphabetically and counts are numbers of matching published products (each
+array value such as a size or color counts once per product). Malformed price
+bounds return the same `400` errors as the list endpoint.
+
+`200`:
+
+```json
+{
+  "success": true,
+  "message": "Product facets fetched successfully",
+  "facets": {
+    "categories": [{ "value": "Shirts", "count": 2 }],
+    "genders": [{ "value": "Men", "count": 2 }],
+    "colors": [{ "value": "Red", "count": 2 }],
+    "sizes": [{ "value": "M", "count": 2 }],
+    "brands": [{ "value": "AtoZ", "count": 2 }]
+  }
+}
+```
+
+An array is empty when no published product matches the other active filters
+for that dimension. Selected URL filter values absent from the returned arrays
+remain visible with a count of `0` in the storefront sidebar.
 
 ### GET `/api/products/best-seller`
 

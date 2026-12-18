@@ -7,6 +7,9 @@ import { api } from "@/lib/api.js";
 export const getProducts = (filters = {}) =>
   api.get("/products/all-products", { query: filters });
 
+export const getProductFacets = (filters = {}) =>
+  api.get("/products/facets", { query: filters });
+
 export const getNewArrivals = () => api.get("/products/new-arrivals");
 
 export const getBestSellers = () => api.get("/products/best-seller");

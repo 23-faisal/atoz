@@ -1,11 +1,74 @@
-import React, { useEffect, useState, useMemo, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { FaFilter } from "react-icons/fa";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { MAX_PRICE } from "@/lib/productQuery";
 
-const FilterSidebar = () => {
+const DEFAULT_CATEGORIES = ["Top Wear", "Bottom Wear"];
+const DEFAULT_COLORS = [
+  "Red",
+  "Blue",
+  "Black",
+  "Green",
+  "Yellow",
+  "Gray",
+  "White",
+  "Pink",
+  "Beige",
+  "Navy",
+];
+const DEFAULT_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+const DEFAULT_GENDERS = ["Men", "Women"];
+const DEFAULT_BRANDS = [
+  "Urban Threads",
+  "Modern Fit",
+  "Street Style",
+  "Beach Breeze",
+  "Fashionista",
+  "ChickStyle",
+];
+
+const resolveOptions = (facets, key, fallback, selected = []) => {
+  const options = facets?.[key];
+
+  if (!Array.isArray(options)) {
+    return fallback;
+  }
+
+  const values = options.map((option) => option.value);
+
+  selected.forEach((value) => {
+    if (value && !values.includes(value)) {
+      values.push(value);
+    }
+  });
+
+  return values;
+};
+
+const getFacetCount = (facets, key, value) => {
+  const options = facets?.[key];
+
+  if (!Array.isArray(options)) {
+    return null;
+  }
+
+  return options.find((option) => option.value === value)?.count ?? 0;
+};
+
+const productCountLabel = (count) =>
+  `${count} ${count === 1 ? "product" : "products"}`;
+
+const optionLabel = (facets, key, value) => {
+  const count = getFacetCount(facets, key, value);
+
+  return count === null
+    ? undefined
+    : `${value}, ${productCountLabel(count)}`;
+};
+
+const FilterSidebar = ({ facets } = {}) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [open, setOpen] = useState(false);
   const sidebarRef = useRef(null);
@@ -22,11 +85,35 @@ const FilterSidebar = () => {
     maxPrice: MAX_PRICE,
   });
 
-  const categories = useMemo(() => ["Top Wear", "Bottom Wear"], []);
-  const colors = useMemo(() => ["Red", "Blue", "Black", "Green", "Yellow", "Gray", "White", "Pink", "Beige", "Navy"], []);
-  const sizes = useMemo(() => ["XS", "S", "M", "L", "XL", "XXL"], []);
-  const genders = useMemo(() => ["Men", "Women"], []);
-  const brands = useMemo(() => ["Urban Threads", "Modern Fit", "Street Style", "Beach Breeze", "Fashionista", "ChickStyle"], []);
+  const categories = resolveOptions(
+    facets,
+    "categories",
+    DEFAULT_CATEGORIES,
+    [filters.category]
+  );
+  const colors = resolveOptions(facets, "colors", DEFAULT_COLORS, [
+    filters.color,
+  ]);
+  const sizes = resolveOptions(facets, "sizes", DEFAULT_SIZES, filters.size);
+  const genders = resolveOptions(facets, "genders", DEFAULT_GENDERS, [
+    filters.gender,
+  ]);
+  const brands = resolveOptions(facets, "brands", DEFAULT_BRANDS, filters.brand);
+
+  const renderCount = (key, value) => {
+    const count = getFacetCount(facets, key, value);
+
+    if (count === null) {
+      return null;
+    }
+
+    return (
+      <span className="ml-auto text-sm text-slate-600">
+        {count}
+        <span className="sr-only">{count === 1 ? " product" : " products"}</span>
+      </span>
+    );
+  };
 
   // Close the sidebar when clicking outside of it or on the backdrop
   useEffect(() => {
@@ -155,11 +242,13 @@ const FilterSidebar = () => {
                   type="radio"
                   name="category"
                   value={category}
+                  aria-label={optionLabel(facets, "categories", category)}
                   onChange={handleFilterChange}
                   checked={filters.category === category}
                   className="mr-2"
                 />
                 <span className="text-gray-700">{category}</span>
+                {renderCount("categories", category)}
               </label>
             ))}
           </div>
@@ -173,11 +262,13 @@ const FilterSidebar = () => {
                   type="radio"
                   name="gender"
                   value={gender}
+                  aria-label={optionLabel(facets, "genders", gender)}
                   onChange={handleFilterChange}
                   checked={filters.gender === gender}
                   className="mr-2"
                 />
                 <span className="text-gray-700">{gender}</span>
+                {renderCount("genders", gender)}
               </label>
             ))}
           </div>
@@ -186,25 +277,40 @@ const FilterSidebar = () => {
           <div>
             <Label className="mb-2 text-xl">Colors</Label>
             <div className="flex flex-wrap gap-2">
-              {colors.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  name="color"
-                  value={color}
-                  aria-label={color}
-                  aria-pressed={filters.color === color}
-                  onClick={() =>
-                    handleFilterChange({ target: { name: "color", value: color } })
-                  }
-                  className={`w-8 h-8 mt-2 rounded-full border ${
-                    filters.color === color
-                      ? "border-blue-500 border-4"
-                      : "border-gray-300"
-                  } cursor-pointer transition hover:scale-105`}
-                  style={{ backgroundColor: color.toLowerCase() }}
-                ></button>
-              ))}
+              {colors.map((color) => {
+                const colorLabel =
+                  optionLabel(facets, "colors", color) ?? color;
+
+                return (
+                  <div key={color} className="flex flex-col items-center gap-1">
+                    <button
+                      type="button"
+                      name="color"
+                      value={color}
+                      aria-label={colorLabel}
+                      title={colorLabel}
+                      aria-pressed={filters.color === color}
+                      onClick={() =>
+                        handleFilterChange({ target: { name: "color", value: color } })
+                      }
+                      className={`w-8 h-8 mt-2 rounded-full border ${
+                        filters.color === color
+                          ? "border-blue-500 border-4"
+                          : "border-gray-300"
+                      } cursor-pointer transition hover:scale-105`}
+                      style={{ backgroundColor: color.toLowerCase() }}
+                    ></button>
+                    {getFacetCount(facets, "colors", color) !== null && (
+                      <span
+                        className="text-sm text-slate-600"
+                        aria-hidden="true"
+                      >
+                        {getFacetCount(facets, "colors", color)}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -217,11 +323,13 @@ const FilterSidebar = () => {
                   type="checkbox"
                   name="size"
                   value={size}
+                  aria-label={optionLabel(facets, "sizes", size)}
                   onChange={handleFilterChange}
                   checked={filters.size.includes(size)}
                   className="mr-2"
                 />
                 <span>{size}</span>
+                {renderCount("sizes", size)}
               </label>
             ))}
           </div>
@@ -235,11 +343,13 @@ const FilterSidebar = () => {
                   type="checkbox"
                   name="brand"
                   value={brand}
+                  aria-label={optionLabel(facets, "brands", brand)}
                   onChange={handleFilterChange}
                   checked={filters.brand.includes(brand)}
                   className="mr-2"
                 />
                 <span>{brand}</span>
+                {renderCount("brands", brand)}
               </label>
             ))}
           </div>

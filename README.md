@@ -178,6 +178,7 @@ The browser client aborts a request after `VITE_API_TIMEOUT_MS` (default 15 s).
 | DELETE | `/api/users/addresses/:addressId` | Auth | Delete a saved address        |
 | POST   | `/api/users/logout`            | Public | Clear the auth cookie          |
 | GET    | `/api/products/all-products`   | Public | List products                  |
+| GET    | `/api/products/facets`         | Public | Catalogue filter facet counts  |
 | GET    | `/api/products/best-seller`    | Public | Best-selling products          |
 | GET    | `/api/products/new-arrivals`   | Public | New arrivals                   |
 | GET    | `/api/products/similar-product/:id` | Public | Similar products         |
@@ -407,7 +408,8 @@ See `progress.md` for the current project status and `TASKS.md` for the
 prioritized roadmap. Development rules are documented in `AGENTS.md`.
 
 Core commerce flows are implemented and API-driven: cookie/Bearer auth with
-rotating refresh sessions, catalogue search/filter/sort/pagination, cart and
+rotating refresh sessions, catalogue search/filter/sort/pagination with
+disjunctive filter facet counts, cart and
 guest merge, coupons, checkout, SSLCommerz payments and order lifecycle,
 reviews, wishlist, Cloudinary uploads, Resend email verification and password
 reset with matching verification, forgot-password, and reset-password screens,

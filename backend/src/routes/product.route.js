@@ -5,6 +5,7 @@ import isAdmin from "../middlewares/isAdmin.middleware.js";
 import editProduct from "../controllers/products/editProduct.controller.js";
 import deleteProduct from "../controllers/products/deleteProduct.controller.js";
 import getAllProducts from "../controllers/products/getAllProduct.controller.js";
+import getProductFacets from "../controllers/products/getProductFacets.controller.js";
 import getSingleProductById from "../controllers/products/singleProduct.controller.js";
 import getSimilarProduct from "../controllers/products/getSimilarProduct.controller.js";
 import getBestSellerProduct from "../controllers/products/getBestSellerProduct.controller.js";
@@ -19,6 +20,11 @@ const productsRouter = Router();
 // @desc get all products
 
 productsRouter.get("/all-products/", getAllProducts);
+
+// route @api/products/facets
+// @desc get published product facet counts for active filters
+
+productsRouter.get("/facets", getProductFacets);
 
 // get best seller product
 

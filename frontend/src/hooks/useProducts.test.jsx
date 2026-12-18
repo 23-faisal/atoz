@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/products", () => ({
   getProducts: vi.fn(),
+  getProductFacets: vi.fn(),
   getNewArrivals: vi.fn(),
   getBestSellers: vi.fn(),
 }));
@@ -11,11 +12,13 @@ vi.mock("@/api/products", () => ({
 import {
   getBestSellers,
   getNewArrivals,
+  getProductFacets,
   getProducts,
 } from "@/api/products";
 import {
   useBestSellers,
   useNewArrivals,
+  useProductFacets,
   useProducts,
 } from "@/hooks/useProducts";
 
@@ -58,6 +61,35 @@ describe("useProducts", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toEqual([]);
+  });
+});
+
+describe("useProductFacets", () => {
+  it("returns the facets object for the applied filters", async () => {
+    const facets = { categories: [{ value: "Shirts", count: 2 }] };
+    getProductFacets.mockResolvedValue({ facets });
+
+    const { result } = renderHook(
+      () => useProductFacets({ gender: "Men" }),
+      { wrapper: createWrapper() }
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toEqual(facets);
+    expect(getProductFacets).toHaveBeenCalledWith({ gender: "Men" });
+  });
+
+  it("returns null when the response is missing facets", async () => {
+    getProductFacets.mockResolvedValue({});
+
+    const { result } = renderHook(() => useProductFacets(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toBeNull();
   });
 });
 

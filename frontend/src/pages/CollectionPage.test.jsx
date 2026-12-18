@@ -2,16 +2,24 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/hooks/useProducts", () => ({ useProducts: vi.fn() }));
+const sidebarProps = vi.fn();
+
+vi.mock("@/hooks/useProducts", () => ({
+  useProducts: vi.fn(),
+  useProductFacets: vi.fn(),
+}));
 vi.mock("@/components/Products/FilterSidebar", () => ({
-  default: () => <div>Filter sidebar</div>,
+  default: (props) => {
+    sidebarProps(props);
+    return <div>Filter sidebar</div>;
+  },
 }));
 vi.mock("@/components/Products/SortOptions", () => ({
   default: () => <div>Sort options</div>,
 }));
 
 import CollectionPage from "@/pages/CollectionPage";
-import { useProducts } from "@/hooks/useProducts";
+import { useProductFacets, useProducts } from "@/hooks/useProducts";
 
 const state = (overrides = {}) => ({
   data: [],
@@ -37,9 +45,15 @@ const product = {
   images: [],
 };
 
+const facetsState = (overrides = {}) => ({
+  data: null,
+  ...overrides,
+});
+
 beforeEach(() => {
   vi.clearAllMocks();
   useProducts.mockReturnValue(state());
+  useProductFacets.mockReturnValue(facetsState());
 });
 
 describe("CollectionPage", () => {
@@ -52,6 +66,38 @@ describe("CollectionPage", () => {
       sortBy: "priceAsc",
       pageSize: 12,
     });
+  });
+
+  it("passes facets for the same filters without paging or sorting", () => {
+    const facets = {
+      categories: [{ value: "Shirts", count: 2 }],
+      genders: [],
+      colors: [],
+      sizes: [],
+      brands: [],
+    };
+    useProductFacets.mockReturnValue(facetsState({ data: facets }));
+
+    renderCollection(
+      "/collections/Summer?gender=women&color=Red&sort=priceAsc&page=2"
+    );
+
+    expect(useProductFacets).toHaveBeenCalledWith({
+      collection: "Summer",
+      gender: "Women",
+      color: "Red",
+    });
+    expect(sidebarProps).toHaveBeenLastCalledWith({ facets });
+  });
+
+  it("still renders when facets fail to load", () => {
+    useProducts.mockReturnValue(state({ data: [product] }));
+    useProductFacets.mockReturnValue(facetsState({ data: null }));
+
+    renderCollection();
+
+    expect(sidebarProps).toHaveBeenLastCalledWith({ facets: null });
+    expect(screen.getByText("Summer Linen Shirt")).toBeInTheDocument();
   });
 
   it("renders fetched products in the grid", () => {

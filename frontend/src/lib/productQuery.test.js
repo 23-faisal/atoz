@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildFacetQuery,
   buildProductQuery,
   DEFAULT_PAGE_SIZE,
 } from "@/lib/productQuery";
@@ -95,5 +96,39 @@ describe("buildProductQuery", () => {
     expect(buildProductQuery("all", params("page=abc"))).not.toHaveProperty(
       "page"
     );
+  });
+});
+
+describe("buildFacetQuery", () => {
+  it("drops list-only options while keeping catalogue filters", () => {
+    const query = buildProductQuery(
+      "Summer",
+      params("gender=women&color=Red&sort=priceAsc&page=2")
+    );
+
+    expect(buildFacetQuery(query)).toEqual({
+      collection: "Summer",
+      gender: "Women",
+      color: "Red",
+    });
+  });
+
+  it("keeps query defaults without paging or sorting", () => {
+    expect(buildFacetQuery({ page: 2, pageSize: 12, sortBy: "priceDesc" })).toEqual(
+      {}
+    );
+    expect(buildFacetQuery()).toEqual({});
+  });
+
+  it("does not mutate the source query", () => {
+    const query = { collection: "Summer", page: 2, sortBy: "priceAsc" };
+
+    buildFacetQuery(query);
+
+    expect(query).toEqual({
+      collection: "Summer",
+      page: 2,
+      sortBy: "priceAsc",
+    });
   });
 });

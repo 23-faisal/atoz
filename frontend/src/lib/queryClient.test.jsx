@@ -52,6 +52,12 @@ describe("queryKeys", () => {
       { category: "Men" },
     ]);
     expect(queryKeys.products.all()).toEqual(["products", "list", {}]);
+    expect(queryKeys.products.facets({ gender: "Men" })).toEqual([
+      "products",
+      "facets",
+      { gender: "Men" },
+    ]);
+    expect(queryKeys.products.facets()).toEqual(["products", "facets", {}]);
   });
 
   it("includes resource ids in detail keys", () => {

@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import {
   getBestSellers,
   getNewArrivals,
+  getProductFacets,
   getProducts,
   getSimilarProducts,
   getSingleProduct,
@@ -30,6 +31,24 @@ describe("product API", () => {
     getProducts();
 
     expect(api.get).toHaveBeenCalledWith("/products/all-products", {
+      query: {},
+    });
+  });
+
+  it("requests facet counts with query filters", () => {
+    const filters = { gender: "Women", color: "Red" };
+
+    getProductFacets(filters);
+
+    expect(api.get).toHaveBeenCalledWith("/products/facets", {
+      query: filters,
+    });
+  });
+
+  it("defaults the facet query to an empty object", () => {
+    getProductFacets();
+
+    expect(api.get).toHaveBeenCalledWith("/products/facets", {
       query: {},
     });
   });

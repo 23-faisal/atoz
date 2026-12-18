@@ -6,8 +6,8 @@ import FilterSidebar from "@/components/Products/FilterSidebar";
 import ErrorState from "@/components/Common/ErrorState";
 import EmptyState from "@/components/Common/EmptyState";
 import Loader from "@/components/Common/Loader";
-import { useProducts } from "@/hooks/useProducts";
-import { buildProductQuery } from "@/lib/productQuery";
+import { useProducts, useProductFacets } from "@/hooks/useProducts";
+import { buildFacetQuery, buildProductQuery } from "@/lib/productQuery";
 
 const CollectionPage = () => {
   const { collection } = useParams();
@@ -18,12 +18,16 @@ const CollectionPage = () => {
     [collection, searchParams]
   );
 
+  const facetQuery = useMemo(() => buildFacetQuery(query), [query]);
+
   const {
     data: products = [],
     isPending,
     isError,
     refetch,
   } = useProducts(query);
+
+  const { data: facets } = useProductFacets(facetQuery);
 
   const isAllCollections = !collection || collection.toLowerCase() === "all";
 
@@ -32,7 +36,7 @@ const CollectionPage = () => {
       {/* filter sidebar  */}
 
       <div>
-        <FilterSidebar />
+        <FilterSidebar facets={facets} />
       </div>
 
       {/* all collection */}

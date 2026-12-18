@@ -116,6 +116,9 @@ beforeEach(async () => {
 const getProducts = (query = "") =>
   request(app).get(`/api/products/all-products${query}`);
 
+const getFacets = (query = "") =>
+  request(app).get(`/api/products/facets${query}`);
+
 describe("GET /api/products/all-products filters", () => {
   it("filters by collection using the plural model field", async () => {
     const response = await getProducts("?collection=Summer");
@@ -230,6 +233,145 @@ describe("GET /api/products/all-products filters", () => {
       expect(response.status).toBe(400);
       expect(response.body.success).toBe(false);
       expect(response.body.message).toBe(message);
+    }
+  });
+});
+
+describe("GET /api/products/facets", () => {
+  it("returns published option counts for every sidebar facet", async () => {
+    const response = await getFacets();
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      success: true,
+      message: "Product facets fetched successfully",
+      facets: {
+        categories: [
+          { value: "Outerwear", count: 1 },
+          { value: "Shirts", count: 1 },
+          { value: "T-Shirts", count: 1 },
+        ],
+        genders: [
+          { value: "Men", count: 1 },
+          { value: "Unisex", count: 1 },
+          { value: "Women", count: 1 },
+        ],
+        colors: [
+          { value: "Black", count: 1 },
+          { value: "Blue", count: 1 },
+          { value: "Red", count: 2 },
+          { value: "White", count: 1 },
+        ],
+        sizes: [
+          { value: "L", count: 2 },
+          { value: "M", count: 2 },
+          { value: "S", count: 1 },
+          { value: "XL", count: 1 },
+        ],
+        brands: [{ value: "AtoZ", count: 3 }],
+      },
+    });
+  });
+
+  it("ignores a facet's own filter while applying the others", async () => {
+    const response = await getFacets("?gender=Men");
+
+    expect(response.status).toBe(200);
+    expect(response.body.facets.categories).toEqual([
+      { value: "Shirts", count: 1 },
+    ]);
+    expect(response.body.facets.genders).toEqual([
+      { value: "Men", count: 1 },
+      { value: "Unisex", count: 1 },
+      { value: "Women", count: 1 },
+    ]);
+    expect(response.body.facets.colors).toEqual([
+      { value: "Red", count: 1 },
+      { value: "White", count: 1 },
+    ]);
+    expect(response.body.facets.sizes).toEqual([
+      { value: "M", count: 1 },
+      { value: "S", count: 1 },
+    ]);
+    expect(response.body.facets.brands).toEqual([
+      { value: "AtoZ", count: 1 },
+    ]);
+  });
+
+  it("returns empty facets when the other filters match no products", async () => {
+    const response = await getFacets("?category=Shirts&gender=Women");
+
+    expect(response.status).toBe(200);
+    expect(response.body.facets.categories).toEqual([
+      { value: "Outerwear", count: 1 },
+    ]);
+    expect(response.body.facets.genders).toEqual([
+      { value: "Men", count: 1 },
+    ]);
+    expect(response.body.facets.colors).toEqual([]);
+    expect(response.body.facets.sizes).toEqual([]);
+    expect(response.body.facets.brands).toEqual([]);
+  });
+
+  it("honours collection, search, and price filters", async () => {
+    const collection = await getFacets("?collection=Summer");
+    const searched = await getFacets("?search=Cotton");
+    const priced = await getFacets("?maxPrice=1000");
+
+    expect(collection.body.facets).toMatchObject({
+      categories: [{ value: "Shirts", count: 1 }],
+      genders: [{ value: "Men", count: 1 }],
+      colors: [
+        { value: "Red", count: 1 },
+        { value: "White", count: 1 },
+      ],
+    });
+    expect(searched.body.facets).toMatchObject({
+      categories: [{ value: "T-Shirts", count: 1 }],
+      genders: [{ value: "Unisex", count: 1 }],
+    });
+    expect(priced.body.facets).toMatchObject({
+      categories: [{ value: "T-Shirts", count: 1 }],
+      genders: [{ value: "Unisex", count: 1 }],
+      colors: [
+        { value: "Blue", count: 1 },
+        { value: "Red", count: 1 },
+      ],
+      sizes: [
+        { value: "L", count: 1 },
+        { value: "M", count: 1 },
+      ],
+      brands: [{ value: "AtoZ", count: 1 }],
+    });
+  });
+
+  it("rejects malformed price bounds with the catalogue validation error", async () => {
+    const negative = await getFacets("?minPrice=-1");
+    const inverted = await getFacets("?minPrice=2000&maxPrice=1000");
+
+    expect(negative.status).toBe(400);
+    expect(negative.body.message).toBe(
+      "minPrice must be a non-negative number"
+    );
+    expect(inverted.status).toBe(400);
+    expect(inverted.body.message).toBe(
+      "minPrice cannot be greater than maxPrice"
+    );
+  });
+
+  it("returns a safe 500 when aggregation fails", async () => {
+    const aggregateSpy = vi
+      .spyOn(Product, "aggregate")
+      .mockRejectedValue(new Error("database exploded"));
+
+    try {
+      const response = await getFacets();
+
+      expect(response.status).toBe(500);
+      expect(response.body.success).toBe(false);
+      expect(response.body.message).toBe("Internal Server Error");
+    } finally {
+      aggregateSpy.mockRestore();
     }
   });
 });
@@ -495,6 +637,45 @@ describe("public reads hide unpublished products", () => {
 
     expect(response.status).toBe(404);
     expect(response.body.message).toBe("Product not found");
+  });
+
+  it("omits drafts from public facet counts", async () => {
+    await Product.create({
+      name: "Draft Facet Shirt",
+      description: "Should not appear in facets.",
+      price: 100,
+      countInStock: 1,
+      sku: "TEST-FACET-DRAFT",
+      category: "DraftCategory",
+      brand: "DraftBrand",
+      sizes: ["XXXL"],
+      colors: ["Magenta"],
+      collections: "Summer",
+      material: "Linen",
+      gender: "Men",
+      isPublished: false,
+      user: ownerId,
+    });
+
+    const response = await getFacets();
+
+    expect(response.status).toBe(200);
+    expect(
+      response.body.facets.categories.map(({ value }) => value)
+    ).not.toContain("DraftCategory");
+    expect(response.body.facets.genders).toContainEqual({
+      value: "Men",
+      count: 1,
+    });
+    expect(
+      response.body.facets.colors.map(({ value }) => value)
+    ).not.toContain("Magenta");
+    expect(
+      response.body.facets.sizes.map(({ value }) => value)
+    ).not.toContain("XXXL");
+    expect(response.body.facets.brands).toEqual([
+      { value: "AtoZ", count: 3 },
+    ]);
   });
 
   it("omits drafts from new arrivals and best sellers", async () => {

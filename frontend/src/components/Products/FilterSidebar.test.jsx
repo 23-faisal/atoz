@@ -106,4 +106,155 @@ describe("FilterSidebar", () => {
       fireEvent.mouseDown(document.body)
     ).not.toThrow();
   });
+
+  it("renders option counts from facets beside each filter", () => {
+    render(
+      <MemoryRouter initialEntries={["/collections/all"]}>
+        <Routes>
+          <Route
+            path="/collections/:collection"
+            element={
+              <FilterSidebar
+                facets={{
+                  categories: [{ value: "Shirts", count: 2 }],
+                  genders: [{ value: "Men", count: 2 }],
+                  colors: [{ value: "Red", count: 2 }],
+                  sizes: [{ value: "M", count: 2 }],
+                  brands: [{ value: "AtoZ", count: 2 }],
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole("checkbox", { name: "M, 2 products" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Shirts, 2 products" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Men, 2 products" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Red, 2 products" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "AtoZ, 2 products" })
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("2").length).toBeGreaterThan(0);
+  });
+
+  it("shows a zero count for options without matches and singular labels", () => {
+    render(
+      <MemoryRouter initialEntries={["/collections/all"]}>
+        <Routes>
+          <Route
+            path="/collections/:collection"
+            element={
+              <FilterSidebar
+                facets={{
+                  categories: [
+                    { value: "Shirts", count: 1 },
+                    { value: "Outerwear", count: 0 },
+                  ],
+                  genders: [],
+                  colors: [{ value: "Blue", count: 1 }],
+                  sizes: [{ value: "S", count: 1 }],
+                  brands: [{ value: "AtoZ", count: 1 }],
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Blue, 1 product" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Outerwear, 0 products" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("0")).toBeInTheDocument();
+  });
+
+  it("renders the full fallback options when no facets are available", () => {
+    renderSidebar();
+
+    expect(screen.getByRole("radio", { name: "Top Wear" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Red" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "XS" })).toBeInTheDocument();
+  });
+
+  it("keeps the loaded option list instead of placeholders", () => {
+    render(
+      <MemoryRouter initialEntries={["/collections/all"]}>
+        <Routes>
+          <Route
+            path="/collections/:collection"
+            element={
+              <FilterSidebar
+                facets={{
+                  categories: [{ value: "Shirts", count: 2 }],
+                  genders: [],
+                  colors: [],
+                  sizes: [],
+                  brands: [],
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole("radio", { name: "Shirts, 2 products" })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("radio", { name: "Top Wear" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps a selected filter visible with zero count when facets omit it", () => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          "/collections/all?category=Coats&size=XL&brand=MissingBrand",
+        ]}
+      >
+        <Routes>
+          <Route
+            path="/collections/:collection"
+            element={
+              <FilterSidebar
+                facets={{
+                  categories: [{ value: "Shirts", count: 2 }],
+                  genders: [],
+                  colors: [],
+                  sizes: [{ value: "S", count: 1 }],
+                  brands: [{ value: "AtoZ", count: 1 }],
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const selectedCategory = screen.getByRole("radio", {
+      name: "Coats, 0 products",
+    });
+    expect(selectedCategory).toBeChecked();
+    const selectedSize = screen.getByRole("checkbox", {
+      name: "XL, 0 products",
+    });
+    expect(selectedSize).toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: "MissingBrand, 0 products" })
+    ).toBeChecked();
+  });
 });

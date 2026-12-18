@@ -85,3 +85,19 @@ export const buildProductQuery = (collection, searchParams) => {
 
   return query;
 };
+
+/**
+ * Strip list-only options before requesting catalogue facet counts.
+ *
+ * @param {Record<string, unknown>} [query]
+ */
+export const buildFacetQuery = (query = {}) => {
+  const filters = { ...query };
+
+  delete filters.page;
+  delete filters.pageSize;
+  delete filters.limit;
+  delete filters.sortBy;
+
+  return filters;
+};
