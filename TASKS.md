@@ -3,7 +3,7 @@
 > **Repository:** `23-faisal/atoz` · branch `main`
 > **Last refreshed:** 2026-12-18
 > **Source of truth:** verified against `backend/src`, `frontend/src`, and both test suites.
-> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, and deployment configuration are done; email verification/resend, password reset request/confirmation, and order confirmation/status notifications are complete; frontend auth-email screens, staging provisioning, log aggregation/alerting, and manual colour-contrast review remain.
+> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, and deployment configuration are done; email verification/resend, password reset request/confirmation, order confirmation/status notifications, and the frontend auth-email screens are complete; staging provisioning, log aggregation/alerting, safe index creation, and manual colour-contrast review remain.
 
 ## Status legend
 
@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 560 tests passing (incl. in-memory MongoDB); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 444 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 478 tests passing (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -42,8 +42,8 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1004 automated tests (560 backend + 444 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
-| Email / staging / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, and order confirmation/status emails are done; frontend auth-email screens, staging smoke test, and log aggregation/alerting remain |
+| Tests / CI / docs / deployment config | `DONE` | 1038 automated tests (560 backend + 478 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check docs |
+| Email / staging / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, and frontend auth-email screens (including forgot-password matching login styling) are done; staging smoke test, log aggregation/alerting, and safe index creation remain |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
 
@@ -1649,16 +1649,27 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Dependencies:** AUTH-12, AUTH-13.
 - **Acceptance criteria:** login exposes a "Forgot password?" link; register/reset/verification pages show loading, success, and error states with accessible labels and axe-clean markup; the forgot-password page reuses the login page layout, spacing, and visual style; reset-password reads the token from the URL and posts it with the new password; verify-email reads the token and confirms; profile shows verification status and a resend action when unverified.
 - **Testing:** component/store/API tests for each screen and flow, including success, validation, server error, and axe scans; full frontend coverage, lint, and production build.
+- **Status:** `DONE` — added API helpers for verify/resend/forgot/reset, a login-page "Forgot password?" link, a forgot-password page matching the login page layout, reset-password and verify-email pages reading tokens from the URL, and profile verification status with a resend action. 34 new frontend tests cover API calls, validation, loading, success, server-error, missing-token, strict-mode no-duplicate verification, resend states, route wiring, and axe scans; frontend now at 478 tests (71 files), lint clean, coverage thresholds passed, production build succeeds.
+
+### DEPLOY-08 — Add a safe index-creation script
+- **Priority:** P2
+- **Module:** Backend deployment / database
+- **Objective:** Give deployers a repeatable release command that creates declared MongoDB indexes without dropping existing ones.
+- **Likely files:** `backend/scripts/create-indexes.js`, `backend/package.json`, `backend/tests/createIndexes.test.js`, `README.md`, `docs/API.md`.
+- **Dependencies:** DB-02, DEPLOY-01.
+- **Acceptance criteria:** `npm run db:indexes` connects using `MONGO_URI`, calls `createIndexes()` for every model (never `syncIndexes()`), prints a secret-free per-model summary, exits non-zero with a clear error on connection/index failure, and disconnects cleanly; README documents it as the safe release step and warns `syncIndexes()` drops undeclared indexes.
+- **Testing:** unit tests with injected models/connection for success, empty model lists, and failure/disconnect paths, plus a script-level check where practical; full backend coverage/lint.
+- **Status:** `TODO`
 
 ---
 
 # Recommended first task
 
-**AUTH-14 — Frontend verification and password-reset screens.**
+**DEPLOY-08 — Add a safe index-creation script.**
 
-Why: The backend now supports verification/resend and password reset, but customers still have no UI to use them; order confirmation/status emails are already wired.
+Why: Models declare targeted indexes and the README tells deployers to apply them deliberately, but there is no repeatable command that creates declared indexes without dropping existing ones.
 
-**Definition of done:** add API client methods and accessible screens for email verification, resend verification, forgot password, and reset password; make the forgot-password page match the login page layout and visual style; read tokens from the URL and post them with the new password; expose "Forgot password?" on login and verification status/resend on the profile; cover loading, success, validation, server-error, and axe-clean states; update `docs/API.md` if client behavior needs clarification, plus `README.md`, `TASKS.md`, and `progress.md`; frontend tests, lint, coverage, and production build pass.
+**Definition of done:** add a `db:indexes` script that connects using `MONGO_URI`, runs `createIndexes()` on every model, reports per-model results without secrets, exits non-zero on failure, and always disconnects; add injectable unit tests for success and failure paths; document the safe release step and the `syncIndexes()` warning in `README.md`, `TASKS.md`, and `progress.md`; backend tests, coverage, and lint pass.
 
 ---
 
@@ -1675,4 +1686,4 @@ Why: The backend now supports verification/resend and password reset, but custom
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** AUTH-14 (frontend auth email screens + verification UI; forgot-password page styled like login), followed by DEPLOY-08 (safe index-creation script).
+- **P2:** DEPLOY-08 (safe index-creation script), followed by staging provisioning and log aggregation/alerting.

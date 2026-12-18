@@ -244,6 +244,11 @@ single-use verification token stored only as a SHA-256 hash and emails a link to
 delivery is best-effort: a provider failure is logged without the token and
 does not fail registration. The raw token is never returned in the API response.
 
+The frontend handles verification at `/verify-email?token=<raw-token>`,
+forgot-password requests at `/forgot-password` (linked from login), and password
+resets at `/reset-password?token=<raw-reset-token>`. The profile page shows the
+email verification status and exposes a resend action when unverified.
+
 ### POST `/api/users/verify-email`
 
 Public. Body `{ "token": "<raw verification token>" }`. Consumes an unexpired
@@ -294,7 +299,9 @@ registered, so the endpoint cannot be used to enumerate accounts:
 ```
 
 A missing or malformed email returns `400` `"Validation failed"` with an
-`email` detail.
+`email` detail. The frontend forgot-password screen reuses the login page layout
+and shows the same generic response without revealing whether the account
+exists.
 
 ### POST `/api/users/reset-password`
 
