@@ -321,6 +321,86 @@ timeout, HTTP, or payload failures. It complements the manual flow checks:
 6. Upload one image in the admin product editor.
 7. Start an SSLCommerz sandbox payment before switching to live credentials.
 
+### Log aggregation and alerting baseline
+
+The API writes newline-delimited JSON to stdout/stderr; it does not embed a
+logging provider or credentials. Forward both streams to your hosting
+platform's log drain or an agent/sidecar that preserves each line's original
+JSON payload and the collector's ingestion timestamp (the application does not
+add timestamps to log entries). Startup, shutdown, and fatal bootstrap lines
+are sometimes plain text, so keep raw output and do not silently discard
+non-JSON lines. Configure any collector credentials in the deployment
+platform's secret store, never in this repository or `.env.example`. No extra
+application environment variables are required for this baseline;
+`LOG_REQUESTS` is the only logging toggle.
+
+`LOG_REQUESTS` (documented in `backend/.env.example`) controls only the
+per-request `level: "info"` lines and defaults to on outside tests. Error,
+warning, and audit lines still use structured JSON when request logging is
+disabled, so leave it enabled in deployed environments.
+
+Structured lines to route and retain:
+
+- **Requests** (`level: "info"`, stdout): `requestId`, `method`, `path`,
+  `status`, and `durationMs`. `path` has the query string stripped.
+- **Unexpected server failures** (`level: "error"`, stderr): `requestId`,
+  `method`, `path`, `status`, `name`, `message`, and server-side `stack`.
+  Only failures with status `>= 500` are logged; expected client errors are
+  not.
+- **Admin audit** (`level: "audit"`, stdout): `requestId`, `adminId`, `method`,
+  `path`, and `status` for state-changing admin requests. The same entries are
+  also persisted and viewable through the admin audit log.
+- **Warnings** (`level: "warn"`, stderr): operational events such as
+  `email_skipped`, `email_delivery_failed`, and
+  `payment_after_cancellation`. A payment-after-cancellation warning includes
+  the order, transaction, and amount so the refund can be handled manually.
+
+Request bodies, headers, cookies, query strings, and credentials are
+deliberately omitted from application logs. Keep those exclusions when adding
+collector processors or alert annotations.
+
+**Correlating an incident.** Every response, including errors and `429`s,
+carries a server-generated UUID in `x-request-id`; inbound client values are
+ignored. Quote that header when reporting a failure and filter request,
+server-error, and admin-audit lines by the same `requestId` to join the
+response to its request metadata, stack trace, and audit record. A failed
+request normally produces both an error line and a completed-request line
+with the same id, so count only one level or deduplicate by `requestId` when
+calculating error rates.
+
+**Suggested alert signals.** Tune thresholds to normal traffic volume and
+route alerts through the hosting/observability platform of your choice:
+
+- **5xx and error spikes:** alert on a sustained rise in `level: "error"`
+  lines (for example, above baseline over five minutes) and on request lines
+  with `status >= 500`, grouped by `path` and `status`. Exclude
+  `/api/health` from the application error-rate alert so health probes are
+  handled by the dedicated check below. Use `requestId` to open the matching
+  stack trace.
+- **Health-check failures:** configure the platform or an external uptime
+  probe to call `GET /api/health` and alert on any non-`200` response or
+  missing successful checks (for example, two consecutive failures). A `503`
+  means the process is reachable but MongoDB is disconnected; it also appears
+  as a request line with `path: "/api/health"` and `status: 503`.
+- **Rate-limit anomalies:** alert on sudden or sustained increases in request
+  lines with `status: 429`, grouped by `path`. Auth-route spikes may indicate
+  credential stuffing; cart or general API spikes may indicate scraping or a
+  stuck client. Response `RateLimit-*` and `Retry-After` headers are visible
+  at the edge/client but are not part of the JSON request log. Application
+  logs intentionally omit client IPs, so use proxy/platform metrics if
+  per-IP investigation is needed, and verify `TRUST_PROXY` is configured when
+  the API sits behind a proxy.
+- **Other actionable events:** route `payment_after_cancellation` warnings to
+  the operations queue for refund follow-up, and alert on
+  `email_delivery_failed` or `audit_persist_failed` if notification delivery
+  or the durable audit trail is business-critical.
+
+Keep enough retention to investigate incidents and audit investigations.
+After deploying a new environment, verify that both stdout and stderr reach the
+collector, that JSON lines parse, that `x-request-id` is searchable, and that
+each alert rule can be triggered in staging without committing collector
+credentials.
+
 ## Project status
 
 See `progress.md` for the current project status and `TASKS.md` for the
@@ -338,8 +418,10 @@ with audit logs.
 
 - Deployment is documented and the health probe exists, but no staging or
   production environment has been provisioned or smoke-tested yet.
-- Request and error logs are single-line JSON with a per-request `x-request-id`;
-  there is no log aggregation or alerting yet.
+- Request, error, audit, and warning logs are single-line JSON with a
+  per-request `x-request-id`; the README documents a provider-neutral
+  aggregation and alerting baseline, but no production log drain or alert
+  rules have been provisioned yet.
 - Automated axe scans cover the shared shell, auth and auth-email screens,
   catalog, product details, checkout, orders, wishlist, and admin pages; colour
   contrast is covered by a manual WCAG AA review plus an automated contrast
