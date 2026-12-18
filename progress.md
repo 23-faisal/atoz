@@ -13,7 +13,7 @@ AtoZ is a full-stack e-commerce application split into a **Node/Express + MongoD
 
 All core commerce flows are implemented and connected: registration and login with `httpOnly` cookie or Bearer tokens plus rotating refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, a published-only catalogue with search, filters, sorting, and pagination, a server-priced cart with guest merge, coupons, orders with stock reservation/cancellation/refunds and confirmation/status emails, SSLCommerz payment sessions with idempotent IPN confirmation, reviews, a wishlist, Cloudinary image uploads, and an admin area for users, products, orders, coupons, dashboard metrics, and audit logs.
 
-**Bottom line:** the application is feature-complete and CI-verified for staging. Resend transactional email configuration, delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, and the frontend auth-email screens are now in place. Remaining work is provisioning a staging environment with the post-deploy smoke test, safe index creation, log aggregation/alerting, and a manual colour-contrast review.
+**Bottom line:** the application is feature-complete and CI-verified for staging. Resend transactional email configuration, delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, and the safe `npm run db:indexes` release script are now in place. Remaining work is provisioning a staging environment with the post-deploy smoke test, log aggregation/alerting, and a manual colour-contrast review.
 
 ### Snapshot
 
@@ -22,12 +22,12 @@ All core commerce flows are implemented and connected: registration and login wi
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
 | Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin user/product/order/coupon/audit-log management, against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (560 tests: smoke, CORS, bootstrap, products, auth, refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart, orders incl. customer cancellation and notification emails, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB). **Frontend:** Vitest + Testing Library (478 tests: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
+| Automated tests | **Backend:** Vitest + Supertest (574 tests across 51 files: smoke, CORS, bootstrap, products, auth, refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart, orders incl. customer cancellation and notification emails, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB, and safe index creation). **Frontend:** Vitest + Testing Library (478 tests: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
-| Documentation | Root `README.md` (setup, env, scripts, deployment, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
+| Documentation | Root `README.md` (setup, env, scripts, deployment, index-creation script, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; build/start commands, fail-fast auth/payment/proxy config validation, graceful SIGTERM/SIGINT shutdown, the env checklist, health probe, `npm run smoke` check, and manual smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
 
-**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Resend email delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, and the frontend auth-email screens are implemented; remaining work is deployment/staging verification, safe index creation, monitoring/alerting, and final accessibility review.
+**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Resend email delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, and the safe `db:indexes` release script are implemented; remaining work is deployment/staging verification, monitoring/alerting, and final accessibility review.
 
 ---
 
@@ -64,7 +64,8 @@ atoz/
 │   │   ├── services/            # cart, order, coupon, review, wishlist, address, audit, Cloudinary, SSLCommerz, email/verification/reset
 │   │   ├── utils/               # auth session/token, error handling, logging, response helpers
 │   │   └── validator/           # Zod schemas for each domain
-│   └── tests/                   # Vitest + Supertest (50 test files + setup.js)
+│   ├── scripts/                 # Smoke check and safe index creation
+│   └── tests/                   # Vitest + Supertest (51 test files + setup.js)
 ├── frontend/
 │   ├── package.json
 │   ├── .env.example
@@ -261,9 +262,9 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
   checks, server-authoritative pricing/stock, no-store headers, Zod validation,
   centralized safe error mapping (Zod, Mongoose, `CastError`, body-parser),
   durable admin audit trail, and secret-free logging.
-- **Open:** log aggregation/alerting, safe index creation, and a provisioned
-  staging environment (email delivery, verification, password reset, order
-  notifications, and the frontend auth-email screens are in place).
+- **Open:** log aggregation/alerting and a provisioned staging environment
+  (email delivery, verification, password reset, order notifications, frontend
+  auth-email screens, and the safe `db:indexes` release script are in place).
 
 ---
 
@@ -366,12 +367,11 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 ## 9. Incomplete Work
 
-1. **Safe index creation** has no repeatable release script yet (`DEPLOY-08`); models declare targeted indexes and `README.md` documents the rollout considerations.
-2. **Log aggregation/alerting is not configured**; structured request/audit logs are emitted and the audit trail is stored in MongoDB and filterable in the admin Audit Log page.
-3. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes. A few legacy endpoint response shapes remain as documented there.
-4. **No environment has been provisioned yet**; the deployment procedure and health probe are documented (`DEPLOY-01`), but the post-deploy smoke test still has to run somewhere real.
-5. **Accessibility scans** cover the shell, auth and auth-email screens, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); admin tables have captions and `scope="col"` headers (`A11Y-05`). Colour contrast is still reviewed manually, and both shells have a skip-to-content link and focusable `<main>` landmark (`A11Y-04`).
-6. **Dark mode** is not wired even though `next-themes` is installed.
+1. **Log aggregation/alerting is not configured**; structured request/audit logs are emitted and the audit trail is stored in MongoDB and filterable in the admin Audit Log page.
+2. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes. A few legacy endpoint response shapes remain as documented there.
+3. **No environment has been provisioned yet**; the deployment procedure, health probe, safe `db:indexes` script, and post-deploy smoke check are documented/implemented (`DEPLOY-01`, `DEPLOY-04`, `DEPLOY-08`), but staging deployment and the smoke test still have to run somewhere real.
+4. **Accessibility scans** cover the shell, auth and auth-email screens, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); admin tables have captions and `scope="col"` headers (`A11Y-05`). Colour contrast is still reviewed manually, and both shells have a skip-to-content link and focusable `<main>` landmark (`A11Y-04`).
+5. **Dark mode** is not wired even though `next-themes` is installed.
 
 ### Required environment variables
 
@@ -467,7 +467,7 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 - [x] Email verification and resend endpoints with hashed single-use tokens and best-effort delivery (AUTH-12).
 - [x] Password reset request/confirmation with generic responses, hashed single-use tokens, session revocation, and resend-on-repeat (AUTH-13).
 - [x] Order confirmation/status emails with best-effort delivery and no-op/retry suppression (NOTIFY-02).
-- [ ] Safe index-creation script for declared MongoDB indexes (DEPLOY-08).
+- [x] Safe index-creation script for declared MongoDB indexes (DEPLOY-08).
 - [x] Frontend verification, forgot-password, and reset-password screens (forgot-password matches login styling).
 - [ ] Log aggregation/alerting.
 - [ ] Manual colour-contrast review (and optional dark mode).
@@ -477,10 +477,9 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 ## 11. Residual Priorities
 
 **Release blockers / operational:**
-1. Add the safe index-creation script (`DEPLOY-08`).
-2. Provision staging and run the post-deploy smoke test.
-3. Configure log aggregation and alerting.
-4. Complete the manual colour-contrast accessibility review.
+1. Provision staging and run the post-deploy smoke test (`DEPLOY-09`).
+2. Configure log aggregation and alerting.
+3. Complete the manual colour-contrast accessibility review.
 
 **Optional polish:**
 - Facet counts on catalogue filters.
@@ -520,7 +519,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 90% | All screens built and responsive, including the login-styled auth-email flows; admin tables/captions scoped; colour contrast manual and dark mode optional |
 | Frontend — data & state | 98% | Auth with silent renewal, password changes, verification/resend, password reset, product, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 93% | 1038 automated tests (560 backend + 478 frontend); CI runs lint, coverage thresholds for both apps, tests, and build |
+| Testing / CI / docs | 93% | 1052 automated tests (574 backend + 478 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script |
 | **Overall project** | **~93%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -544,10 +543,9 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Add a safe index-creation script** (`DEPLOY-08`) for declared MongoDB indexes.
-2. **Provision a staging environment** and run the documented smoke test against it.
-3. **Configure log aggregation/alerting**.
-4. **Complete the manual colour-contrast review** (and optional dark mode).
+1. **Provision a staging environment** and run the documented smoke test against it (`DEPLOY-09`).
+2. **Configure log aggregation/alerting**.
+3. **Complete the manual colour-contrast review** (and optional dark mode).
 
 ---
 
@@ -575,7 +573,8 @@ src/services/{address,auditLog,cart,cloudinary,coupon,email,emailTemplates,email
 src/utils/{auditLog,authSession,authToken,errorHandler,logger,response}.js
 src/validator/*.validator.js
 scripts/smoke-check.js  # Post-deploy health check (`npm run smoke`)
-tests/  # Vitest + Supertest (50 test files + setup.js)
+scripts/create-indexes.js  # Safe declared-index creation (`npm run db:indexes`)
+tests/  # Vitest + Supertest (51 test files + setup.js)
 ```
 
 ## Appendix B — Frontend page/component inventory (current)

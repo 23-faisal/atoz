@@ -39,6 +39,7 @@ atoz/
 │   │   ├── services/           # Cart, orders, coupons, reviews, wishlist, payments, uploads, email
 │   │   ├── utils/              # Auth sessions, errors, logging, responses
 │   │   └── validator/          # Zod request schemas
+│   ├── scripts/                # Smoke check and safe index creation
 │   └── tests/                  # Vitest + Supertest tests
 ├── frontend/
 │   └── src/
@@ -115,6 +116,7 @@ Never commit the real `.env` file. Commit only `.env.example`.
 | `npm run test:coverage` | Run tests with coverage and thresholds |
 | `npm run lint`  | Run ESLint                               |
 | `npm run smoke` | Check a running API's health endpoint (`SMOKE_API_URL`) |
+| `npm run db:indexes` | Safely create declared MongoDB indexes (`MONGO_URI`) |
 
 ## Frontend setup
 
@@ -267,11 +269,21 @@ origins listed in `CLIENT_URL`.
 
 Models declare indexes for the main storefront, admin listing, payment lookup,
 cart owner, review, wishlist, and refresh-token query paths. Index definitions
-live beside the schemas. For production deployments, ensure the MongoDB user
-can create indexes and apply them deliberately (for example via
-`Model.createIndexes()`/`syncIndexes()` in a release step) before sending heavy
-traffic; `syncIndexes()` can drop indexes not declared in the schemas, so review
-its diff first and avoid running it against large collections during peak load.
+live beside the schemas. Apply them with the safe release step before sending
+traffic (and after deploying schema/index changes):
+
+```bash
+cd backend
+npm run db:indexes
+```
+
+The script connects with `MONGO_URI`, calls `Model.createIndexes()` for every
+model, prints a secret-free per-model/index summary, exits non-zero on
+connection/index/disconnect failures, and always disconnects. Ensure the
+MongoDB user can create indexes and run this before peak traffic. The script
+never calls `syncIndexes()`: `syncIndexes()` can drop indexes not declared in
+the schemas, so avoid substituting it blindly or running it against large
+collections during peak load.
 
 ### Health check
 
