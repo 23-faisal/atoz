@@ -807,6 +807,14 @@ Order objects contain `items` (product snapshot: `productId`, `name`, `image`,
 `discountAmount`, `couponCode`, `shippingPrice`, `taxPrice`, `totalPrice`, and
 timestamps.
 
+Order emails are best-effort and never change the order result: creating an
+order sends a confirmation email; a real admin status transition, a customer
+cancellation, or a failed payment that cancels the order sends the matching
+status email. No email is sent for an idempotent no-op or duplicate callback,
+and a delivery failure is logged without failing or rolling back the order.
+Payment confirmation changes only the payment status, so it does not send a
+status email.
+
 ### POST `/api/orders`
 
 Auth. Builds the order from the user's cart, re-validates stock and any coupon,
@@ -829,6 +837,8 @@ reserves stock, and clears the cart.
 
 `payment.method` defaults to `cod`; `couponCode` is optional and re-validated
 server-side. `400` for an empty cart, insufficient stock, or an invalid coupon.
+A successful order sends a confirmation email to the customer through Resend;
+delivery failure is logged and does not fail or roll back the order.
 
 `201`:
 
@@ -865,7 +875,8 @@ Admin. Every order, newest first, with customer name/email populated.
 Auth. Cancels the caller's own order while it is `pending` and unpaid, and
 restores the reserved stock once. Repeating the request returns the already
 cancelled order without returning the stock again. Another customer's order is
-`404`; a paid or already-processing order is `409`.
+`404`; a paid or already-processing order is `409`. Only the first real
+cancellation sends the cancellation email; a retry does not send another one.
 
 If the hosted SSLCommerz page is still open and the customer pays after
 cancelling, the IPN handler acknowledges the callback so retries stop but never
@@ -899,7 +910,9 @@ returns `409` ("This order does not need a refund"); an unknown id returns
 ### PATCH `/api/orders/:id/status`
 
 Admin. Moves an order between allowed statuses; illegal transitions are `400`.
-Cancelling restores reserved stock exactly once.
+Cancelling restores reserved stock exactly once. Each real transition sends one
+status email to the order's customer; setting the current status again is a
+no-op and sends nothing.
 
 ```json
 { "status": "shipped" }
@@ -951,10 +964,13 @@ provider is unreachable or not configured.
 Public webhook called by SSLCommerz (`application/x-www-form-urlencoded`).
 Accepts `tran_id`, `status`, `val_id`, `store_id`, `amount`, `currency`.
 
-- Successful, validated payments mark the order `paid` and move it to
-  `processing`.
-- Failed/cancelled notifications mark the payment `failed`.
-- Replays are idempotent and return `{ "success": true, "message": "Payment already confirmed" }`.
+- Successful, validated payments mark the payment `paid`; the order status is
+  unchanged and no extra status email is sent.
+- Failed/cancelled notifications mark the payment `failed`; a pending or
+  processing order is cancelled, its reserved stock is restored once, and one
+  cancellation email is sent.
+- Replays are idempotent, return `{ "success": true, "message": "Payment already confirmed" }`
+  for successful duplicates, and do not send duplicate emails.
 - Invalid signatures/amounts return `400`; unknown transactions return `404`.
 
 Orders are never marked paid from a browser redirect — only this verified

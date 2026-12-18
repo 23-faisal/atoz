@@ -317,14 +317,15 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 Core commerce flows are implemented and API-driven: cookie/Bearer auth with
 rotating refresh sessions, catalogue search/filter/sort/pagination, cart and
 guest merge, coupons, checkout, SSLCommerz payments and order lifecycle,
-reviews, wishlist, Cloudinary uploads, Resend email verification and password
-reset, and the admin dashboard/management screens with audit logs.
+reviews, wishlist, Cloudinary uploads, Resend email verification, password
+reset, order confirmation/status emails, and the admin dashboard/management
+screens with audit logs.
 
 ## Known limitations
 
-- Resend transactional email delivery, email verification/resend, and password
-  reset request/confirmation are implemented, but order-notification endpoints
-  and all frontend auth-email screens are not wired yet.
+- Backend transactional email is complete (verification/resend, password reset,
+  and order confirmation/status), but the frontend verification, forgot-password,
+  and reset-password screens are not wired yet.
 - Deployment is documented and the health probe exists, but no staging or
   production environment has been provisioned or smoke-tested yet.
 - Request and error logs are single-line JSON with a per-request `x-request-id`;
