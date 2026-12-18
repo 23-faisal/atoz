@@ -3,7 +3,7 @@
 > **Repository:** `23-faisal/atoz` · branch `main`
 > **Last refreshed:** 2026-12-18
 > **Source of truth:** verified against `backend/src`, `frontend/src`, and both test suites.
-> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, and the manual colour-contrast review are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; log aggregation/alerting remains.
+> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, and the log aggregation/alerting baseline are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains.
 
 ## Status legend
 
@@ -42,8 +42,8 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1058 automated tests (574 backend + 484 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, and colour-contrast regression guards |
-| Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, and the manual colour-contrast review (A11Y-06) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and log aggregation/alerting remains |
+| Tests / CI / docs / deployment config | `DONE` | 1058 automated tests (574 backend + 484 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, and colour-contrast regression guards |
+| Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), and the README log aggregation/alerting baseline (MON-02) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
 **Overall completion: ~92%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
 
@@ -1623,7 +1623,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** MON-01, DEPLOY-01.
 - **Acceptance criteria:** README documents forwarding the existing single-line JSON stdout logs, correlating entries with `x-request-id`, and alerting on 5xx/error spikes, health-check failures, and rate-limit anomalies without hardcoding a provider or committing secrets; any optional environment variables are documented in `.env.example`; existing log shape and tests remain unchanged.
 - **Testing:** documentation review plus existing backend logging tests and lint.
-- **Status:** `TODO`
+- **Status:** `DONE` — documented a provider-neutral aggregation and alerting baseline in `README.md`: forward both stdout/stderr JSON lines, preserve collector ingest timestamps, keep raw lifecycle lines, use the existing `LOG_REQUESTS` toggle (no new env vars), correlate request/error/audit lines with `x-request-id` (and deduplicate error vs completed-request counts), alert on 5xx/error spikes, health-check failures, rate-limit anomalies, and operational events, and store collector credentials outside the repo. Existing log shape/tests are unchanged; backend 574 tests (51 files) and lint pass; commit `f6fcbb5`.
 
 ---
 
@@ -1695,11 +1695,11 @@ These tasks complete the Resend integration started by NOTIFY-01.
 
 # Recommended next task
 
-**MON-02 — Document a log aggregation and alerting baseline.**
+**DEPLOY-09 — Provision staging and run the post-deploy smoke test.**
 
-Why: the remaining release blockers are staging provisioning and observability. Staging (`DEPLOY-09`) is **BLOCKED** pending an external target and credentials, so the smallest unblocked next step is documenting how deployers ship the existing structured JSON logs and alert on failures without committing secrets.
+Why: all unblocked implementation and documentation tasks in the roadmap are now complete, including the `MON-02` logging/alerting baseline. The remaining release blocker is proving the documented stack against a real staging environment; `DEPLOY-09` is **BLOCKED** until a staging host/target and credentials are supplied outside the repo.
 
-**Definition of done:** README documents log forwarding, `x-request-id` correlation, alert signals, and any optional env vars; existing logging tests and lint pass; no credentials are committed. Then run `DEPLOY-09` once a staging target is available.
+**Definition of done:** deploy both apps using the production checklist, run `npm run db:indexes`, run `npm run smoke` against the deployed API, complete the manual flow checks, and record the results without committing secrets. No other unblocked roadmap task remains; optional dark mode and catalogue facet counts are follow-up polish.
 
 ---
 
@@ -1716,4 +1716,4 @@ Why: the remaining release blockers are staging provisioning and observability. 
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials), MON-02 (document a log aggregation and alerting baseline); then optional dark mode and facet counts.
+- **P2:** DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02 complete (README logging/alerting baseline); optional dark mode and facet counts remain.

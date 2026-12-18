@@ -418,10 +418,10 @@ with audit logs.
 
 - Deployment is documented and the health probe exists, but no staging or
   production environment has been provisioned or smoke-tested yet.
-- Request, error, audit, and warning logs are single-line JSON with a
-  per-request `x-request-id`; the README documents a provider-neutral
-  aggregation and alerting baseline, but no production log drain or alert
-  rules have been provisioned yet.
+- Request, error, audit, and warning logs are single-line JSON; request,
+  server-error, and admin-audit lines carry the response's `x-request-id`.
+  The README documents a provider-neutral aggregation and alerting baseline,
+  but no production log drain or alert rules have been provisioned yet.
 - Automated axe scans cover the shared shell, auth and auth-email screens,
   catalog, product details, checkout, orders, wishlist, and admin pages; colour
   contrast is covered by a manual WCAG AA review plus an automated contrast
