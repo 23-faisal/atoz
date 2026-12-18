@@ -10,7 +10,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "test:coverage": "vitest run --coverage",
-    "smoke": "node scripts/smoke-check.js"
+    "smoke": "node scripts/smoke-check.js",
+    "db:indexes": "node scripts/create-indexes.js"
   },
   "keywords": [],
   "author": "",
