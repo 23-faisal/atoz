@@ -22,7 +22,7 @@ All core commerce flows are implemented and connected: registration and login wi
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
 | Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin user/product/order/coupon/audit-log management, against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (581 tests across 51 files: smoke, CORS, bootstrap, products incl. facet counts, auth, refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart, orders incl. customer cancellation and notification emails, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB, and safe index creation). **Frontend:** Vitest + Testing Library (507 tests across 73 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail with filter facet counts, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, theme toggling/persistence, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and light/dark colour-contrast regression guards). |
+| Automated tests | **Backend:** Vitest + Supertest (591 tests across 51 files: smoke, CORS, bootstrap, products incl. facet counts and SEO metadata, auth, refresh sessions incl. concurrent rotation, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart, orders incl. customer cancellation and notification emails, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB, and safe index creation). **Frontend:** Vitest + Testing Library (507 tests across 73 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail with filter facet counts, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, theme toggling/persistence, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and light/dark colour-contrast regression guards). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Dependency audits | **Frontend:** 0 known vulnerabilities after upgrading to React Router 7, Zod 4, React Hook Form 7.94, and `@hookform/resolvers` 7.0.22, refreshing the lockfile, and overriding Tailwind/sucrase's transitive `glob` to a patched release. **Backend:** production dependencies have 0 advisories; the dev-only `nodemon`/`minimatch` moderate advisory is tracked as `SEC-02`. |
 | Documentation | Root `README.md` (setup, env, scripts, deployment, index-creation script, log aggregation/alerting baseline, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
@@ -233,7 +233,7 @@ is ready.
 and saved-products features; `AuditLog` stores durable admin mutation records.
 
 ### 6.4 Validation
-- Zod validates register/login, email verification, password reset, saved addresses, product create/edit, orders,
+- Zod validates register/login, email verification, password reset, saved addresses, product create/edit (trimmed required text, positive prices, discount ≤ price, non-blank size/color entries, and optional SEO metadata), orders,
   reviews, and coupons; unknown fields are handled by the route schemas.
 - `normalizeError` maps Zod/Mongoose validation and `CastError` to `400`
   (cast errors stay generic without echoing values), duplicate-key conflicts to
@@ -259,7 +259,7 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
 - **Implemented:** Helmet, CORS allowlist, API-wide plus stricter auth/cart rate
   limits, opt-in trusted-proxy client-IP handling behind reverse proxies
   (validated at startup), cookie
-  + Bearer authentication, rotating hashed refresh sessions, ownership and role
+  + Bearer authentication, atomically rotating hashed refresh sessions, ownership and role
   checks, server-authoritative pricing/stock, no-store headers, Zod validation,
   centralized safe error mapping (Zod, Mongoose, `CastError`, body-parser),
   durable admin audit trail, secret-free logging, and a clean frontend
@@ -521,13 +521,13 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 | Layer | Estimate | Basis |
 |---|---|---|
-| Backend — auth & users | 98% | Cookie + bearer auth, rotating refresh sessions, logout-all, password changes with other-device sign-out, email verification/resend, password reset with session revocation, logout, saved addresses, validation, admin user list/roles/delete done |
-| Backend — products | 95% | CRUD + published-only reads + escaped search/price-filter validation + pagination + 409 conflicts; optional legacy response-shape cleanup remains |
+| Backend — auth & users | 99% | Cookie + bearer auth, atomic rotating refresh sessions, logout-all, password changes with other-device sign-out, email verification/resend, password reset with session revocation, logout, saved addresses, email-validation parity, concurrency-safe rotation, admin user list/roles/delete done |
+| Backend — products | 97% | CRUD + published-only reads + trimmed/typed payload validation + SEO metadata persistence + escaped search/price-filter validation + pagination + 409 conflicts; optional legacy response-shape cleanup remains |
 | Backend — cart/orders/payments | 94% | Cart + order lifecycle with customer cancellation, order confirmation/status emails, payment sessions + IPN confirmation incl. post-cancellation refund flag + admin coupon CRUD and audit logging; payment flow verified against sandbox/test doubles only |
 | Frontend — UI/UX | 95% | All screens built and responsive, including the login-styled auth-email flows, catalogue filter facet counts, and persisted system/light/dark theming with accessible toggle and dark contrast coverage; admin tables/captions scoped; manual colour-contrast review complete |
 | Frontend — data & state | 98% | Auth with silent renewal, password changes, verification/resend, password reset, product/facet queries, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 96% | 1088 automated tests (581 backend + 507 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; README log aggregation/alerting baseline; frontend dependency audit clean |
+| Testing / CI / docs | 96% | 1098 automated tests (591 backend + 507 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; README log aggregation/alerting baseline; frontend dependency audit clean |
 | **Overall project** | **~94%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker

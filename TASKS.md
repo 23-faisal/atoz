@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 581 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 591 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 507 tests passing across 73 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
 | Frontend dependency audit | `cd frontend && npm audit` | **available** — 0 vulnerabilities (clean lockfile with React Router 7, Zod 4, React Hook Form 7.94, and a patched transitive `glob` override) |
@@ -36,15 +36,15 @@
 
 | Area | Status | Evidence |
 |---|---|---|
-| Backend auth API | `DONE` | Cookie + Bearer auth, rotating refresh sessions, password change, email verification/resend, password reset with session revocation, logout, logout-all with token-version revocation, and saved addresses |
-| Backend product API | `DONE` | CRUD, published-only reads, escaped search, validated price filters, pagination, disjunctive filter facet counts, malformed-id 404s, and targeted schema indexes |
+| Backend auth API | `DONE` | Cookie + Bearer auth, atomic rotating refresh sessions, password change, email verification/resend, password reset with session revocation, logout, logout-all with token-version revocation, and saved addresses |
+| Backend product API | `DONE` | CRUD, published-only reads, trimmed/typed payload validation, SEO metadata storage, escaped search, validated price filters, pagination, disjunctive filter facet counts, malformed-id 404s, and targeted schema indexes |
 | Cart API | `DONE` | Guest carts, authenticated carts, and merge on login |
 | Order/payment/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; SSLCommerz sandbox/live-ready with idempotent IPN |
 | Admin API | `DONE` | Users, products, orders, coupons, dashboard metrics, audit logs, and Cloudinary uploads |
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1088 automated tests (581 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, and a clean frontend dependency audit (`SEC-01`) |
+| Tests / CI / docs / deployment config | `DONE` | 1098 automated tests (591 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, and a clean frontend dependency audit (`SEC-01`) |
 | Dependency security | `WIP` | Frontend audit is clean (0 vulnerabilities) and backend production dependencies have 0 advisories; backend dev-only `nodemon`/`minimatch` moderate advisories remain tracked as `SEC-02` |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), and the README log aggregation/alerting baseline (MON-02) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
@@ -1658,6 +1658,26 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** `npm ci`, `npm run lint`, `npm test`, `npm run test:coverage`, `npm run build`, and `npm audit`; existing page tests cover required-field, numeric, negative-value, and percentage-cap validation messages after the Zod 4 migration.
 - **Status:** `DONE` — refreshed the lockfile via `npm audit fix` (resolving the critical `cross-spawn` advisory and high transitive findings), upgraded `react-router-dom` 6.30.6 → 7.18.8, `zod` 3.25.76 → 4.6.7, `react-hook-form` 7.54.2 → 7.94.0, and `@hookform/resolvers` 4.1.3 → 7.0.22, and adapted the product/coupon numeric schemas to Zod 4's unified `error` callback so validation messages stay unchanged. Added a `glob ^14.0.6` override for Tailwind/sucrase's CLI dependency. `npm audit` now reports 0 vulnerabilities, `npm ci` succeeds cleanly, and frontend lint, build, 507 tests (73 files), and coverage thresholds (88.98% statements / 89.47% lines) pass; commit `35287a0`.
 
+### AUTH-15 — Harden refresh session rotation and email validation parity
+- **Priority:** P2
+- **Module:** Backend auth / users
+- **Objective:** Prevent concurrent reuse of a refresh token from issuing multiple successors and keep Mongoose email validation aligned with the Zod API contract.
+- **Likely files:** `backend/src/utils/authSession.js`, `backend/src/controllers/user.controller.js`, `backend/src/models/user.model.js`, `backend/tests/refresh-token.test.js`, `backend/tests/auth.test.js`, `docs/API.md`.
+- **Dependencies:** AUTH-06.
+- **Acceptance criteria:** refresh rotation atomically consumes an unexpired token and writes its replacement in one conditional update, so only one concurrent presenter succeeds and the rest receive `401`; expired sessions are pruned without affecting a successful rotation; valid plus-tagged and long-TLD emails accepted by Zod also pass model validation.
+- **Testing:** Supertest concurrency test presenting one refresh cookie twice, plus register/login coverage for plus-tagged emails with a long TLD; full backend coverage and lint.
+- **Status:** `DONE` — replaced read-then-save rotation with a single conditional pipeline update in `prepareRefreshRotation`, pruned expired sessions on rejection, and removed the unused legacy rotation helper. Updated the user email regex to match the API's non-whitespace local/domain rule. Two new backend tests cover concurrent refresh replay and plus-tagged long-TLD registration/login; backend now at 591 tests (51 files), coverage thresholds and lint pass; commit `5ff0740`.
+
+### PROD-FIX-17 — Complete product payload validation and SEO metadata handling
+- **Priority:** P2
+- **Module:** Backend products
+- **Objective:** Enforce authoritative product payload rules and expose the product model's existing SEO metadata fields through create/edit.
+- **Likely files:** `backend/src/validator/productSchema.validator.js`, `backend/tests/products.test.js`, `docs/API.md`.
+- **Dependencies:** PROD-FIX-15, PROD-FIX-16.
+- **Acceptance criteria:** product create/edit trims required and optional text, rejects blank required values and blank size/color entries, requires positive price and optional discount price > 0 with discount ≤ price, validates whole-number stock ≥ 0, persists `metaTitle`/`metaDescription`/`metaKeywords`, and continues to ignore client-supplied owner while preserving owner on edit.
+- **Testing:** Supertest coverage for metadata create/edit persistence, trimmed fields and ignored owner spoofing, invalid prices/discount/stock/list values, plus the existing product suite, full backend coverage, lint, and production audit.
+- **Status:** `DONE` — strengthened `productSchema` with trimmed text/list validation, positive price and discount checks, discount ≤ price refinement, integer stock validation, and optional SEO metadata fields already present on the product model. Added eight tests covering metadata persistence on create/edit, owner spoofing protection, trimming, and invalid numeric/blank-list payloads; backend now at 591 tests (51 files), coverage thresholds (96.08% statements / 96.09% lines), lint, and production audit pass; commit `096ff72`.
+
 ### SEC-02 — Remediate backend dev-tooling dependency advisories
 - **Priority:** P2
 - **Module:** Backend dev dependencies / security
@@ -1759,4 +1779,4 @@ Why: `SEC-01` cleared all frontend vulnerabilities and confirmed backend product
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** SEC-02 (backend dev-only `nodemon`/`minimatch` advisories; `TODO`); DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, and SEC-01 complete.
+- **P2:** SEC-02 (backend dev-only `nodemon`/`minimatch` advisories; `TODO`); DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, SEC-01, AUTH-15, and PROD-FIX-17 complete.

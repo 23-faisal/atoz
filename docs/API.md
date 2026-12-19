@@ -363,9 +363,10 @@ returns a fresh access token. `200`:
 ```
 
 The response also sets new `token` and `refreshToken` cookies. The presented
-refresh token is consumed, so replaying it returns `401` (as does a missing,
-tampered, or expired token). Only the newest 10 sessions are kept per user;
-additional sign-ins drop the oldest.
+refresh token is consumed atomically, so replaying it or presenting it
+concurrently returns `401` for every request except the single rotation that
+issued the replacement (as do a missing, tampered, or expired token). Only the
+newest 10 sessions are kept per user; additional sign-ins drop the oldest.
 
 ### GET `/api/users/profile`
 
@@ -480,8 +481,9 @@ foreign address.
 
 ## Products
 
-Product objects include catalogue fields plus the computed `isLowStock`
-virtual (`0 < countInStock <= LOW_STOCK_THRESHOLD`, default 5). Out-of-stock
+Product objects include catalogue fields, optional SEO metadata (`metaTitle`,
+`metaDescription`, `metaKeywords`), plus the computed `isLowStock` virtual
+(`0 < countInStock <= LOW_STOCK_THRESHOLD`, default 5). Out-of-stock
 (`countInStock === 0`) is not reported as low.
 
 ### GET `/api/products/all-products`
@@ -605,14 +607,21 @@ Admin. Creates a product. `isPublished` defaults to `false`.
   "isFeatured": true,
   "isPublished": true,
   "tags": ["summer"],
+  "metaTitle": "Linen Shirt | AtoZ",
+  "metaDescription": "Breathable linen shirt for summer.",
+  "metaKeywords": "linen, summer shirt",
   "dimensions": { "length": 30, "width": 20, "height": 2 },
   "weight": 300
 }
 ```
 
-Required: `name`, `description`, `price`, `countInStock` (integer ≥ 0), `sku`,
-`category`, at least one `sizes`, `colors`, and `images` entry, and
-`collections`. `409` on a duplicate SKU.
+Required: `name`, `description`, `price` (> 0), `countInStock` (integer ≥ 0),
+`sku`, `category`, at least one non-empty `sizes`, `colors`, and `images`
+entry, and `collections`. Required text and optional text values are trimmed;
+list entries cannot be blank; an optional `discountPrice` must be > 0 and
+cannot exceed `price`. Unknown fields such as `user` are ignored: create
+assigns the authenticated admin as owner, and edit preserves the existing
+owner. `409` on a duplicate SKU.
 
 `201`:
 
