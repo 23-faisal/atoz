@@ -346,7 +346,9 @@ password (same message for both).
 ```
 
 Also sets the `token` and `refreshToken` cookies. If `x-guest-id` is sent, that
-guest cart is merged into the user's cart before the response.
+guest cart is merged into the user's cart before the response (skipped while
+another login holds the guest cart's two-minute merge claim, so lines are never
+applied twice).
 
 ### POST `/api/users/refresh`
 
@@ -719,7 +721,16 @@ caller has no review.
 
 Every cart route works for a signed-in user or a guest identified by
 `x-guest-id`; sending neither returns `400`. Prices, stock, and totals always
-come from the catalogue, never from the request.
+come from the catalogue, never from the request. There is one cart per owner:
+unique owner indexes make concurrent first requests share that cart.
+
+Cart mutations use targeted atomic updates, and total recalculation is
+revision-checked, so concurrent add, quantity-update, remove, clear, and
+login-merge operations preserve each other's lines. While a login merge holds
+the guest cart's claim, guest cart mutations return `409`
+("Cart is being merged; please retry"). Persistent update contention returns
+`409` ("Cart changed while updating; please retry"). Internal lock/revision
+fields are never returned.
 
 Cart shape:
 
@@ -752,13 +763,17 @@ Body:
 ```
 
 `quantity` defaults to 1, integer 1–99. Adding the same product/size/color
-increments the existing line. Rejects quantities above stock and unpublished
-products with `400`.
+increments the existing line atomically without exceeding stock, and concurrent
+adds of distinct variants are all kept. Rejects quantities above stock and
+unpublished products with `400`; `409` when the guest cart is being merged or
+update contention cannot be resolved.
 
 ### PATCH `/api/cart/items/:lineId`
 
-Body `{ "quantity": 2 }` (integer 1–99). `404` when the line is not in the
-cart; `400` when the quantity exceeds stock.
+Body `{ "quantity": 2 }` (integer 1–99). Updates only the matching line, so
+concurrent adds or changes to other lines survive. `404` when the line is not
+in the cart; `400` when the quantity exceeds stock; `409` while the guest cart
+is being merged or update contention cannot be resolved.
 
 ```json
 { "success": true, "message": "Cart updated successfully", "cart": {} }
@@ -766,7 +781,9 @@ cart; `400` when the quantity exceeds stock.
 
 ### DELETE `/api/cart/items/:lineId`
 
-Removes one line. `404` when it is not in the cart.
+Removes one line atomically without overwriting concurrent changes to other
+lines. `404` when it is not in the cart; `409` while the guest cart is being
+merged or update contention cannot be resolved.
 
 ```json
 { "success": true, "message": "Item removed from cart", "cart": {} }
@@ -774,7 +791,8 @@ Removes one line. `404` when it is not in the cart.
 
 ### DELETE `/api/cart`
 
-Empties the cart (idempotent).
+Empties the cart atomically (idempotent); `409` while the guest cart is being
+merged or update contention cannot be resolved.
 
 ```json
 { "success": true, "message": "Cart cleared successfully", "cart": {} }

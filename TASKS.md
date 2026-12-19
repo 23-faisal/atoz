@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 609 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 617 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 507 tests passing across 73 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
 | Frontend dependency audit | `cd frontend && npm audit` | **available** — 0 vulnerabilities (clean lockfile with React Router 7, Zod 4, React Hook Form 7.94, and a patched transitive `glob` override) |
@@ -38,13 +38,13 @@
 |---|---|---|
 | Backend auth API | `DONE` | Cookie + Bearer auth, atomic rotating refresh sessions, password change, email verification/resend, password reset with session revocation, logout, logout-all with token-version revocation, and saved addresses |
 | Backend product API | `DONE` | CRUD, published-only reads, trimmed/typed payload validation, SEO metadata storage, escaped search, validated price filters, pagination, disjunctive filter facet counts, malformed-id 404s, and targeted schema indexes |
-| Cart API | `DONE` | Guest carts, authenticated carts, merge on login, and an atomic per-cart checkout claim |
+| Cart API | `DONE` | Guest carts, authenticated carts with atomic line mutations, guarded single-flight merge on login, and an atomic per-cart checkout claim |
 | Order/payment/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; single-order concurrent checkout, atomically claimed order/payment transitions with race-safe single stock restoration, single-flight payment session creation/reuse, store-id-enforced IPN callbacks; SSLCommerz sandbox/live-ready with idempotent IPN |
 | Admin API | `DONE` | Users, products, orders, coupons, dashboard metrics, audit logs, and Cloudinary uploads |
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1116 automated tests (609 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, and a clean frontend dependency audit (`SEC-01`) |
+| Tests / CI / docs / deployment config | `DONE` | 1124 automated tests (617 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, and a clean frontend dependency audit (`SEC-01`) |
 | Dependency security | `WIP` | Frontend audit is clean (0 vulnerabilities) and backend production dependencies have 0 advisories; backend dev-only `nodemon`/`minimatch` moderate advisories remain tracked as `SEC-02` |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), and the README log aggregation/alerting baseline (MON-02) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
@@ -1718,6 +1718,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** Supertest cases for missing `store_id` on success and failure callbacks and a mismatched store on failure, asserting unchanged payment/order state, unchanged reserved stock, and no validation call; full backend coverage, lint, and production audit.
 - **Status:** `DONE` — made `store_id` a required trimmed non-empty string in the IPN schema and replaced the optional conditional check with strict equality against the configured store id. Three new tests cover missing store ids on success/failure and wrong-store failure callbacks with order/stock state assertions; backend now at 609 tests (51 files), coverage thresholds (95.65% statements / 95.65% lines), lint, and production audit pass; commit `9ac49cf`.
 
+### ORDER-BE-09 — Make cart mutations atomic
+- **Priority:** P2
+- **Module:** Backend cart
+- **Objective:** Prevent concurrent cart add, quantity-update, remove, clear, and login-merge operations from overwriting lines, losing items, exceeding stock, duplicating merges, or creating duplicate carts.
+- **Likely files:** `backend/src/models/cart.model.js`, `backend/src/services/cart.service.js`, `backend/src/controllers/cart/*`, `backend/tests/cart.test.js`, `backend/tests/indexes.test.js`, `docs/API.md`.
+- **Dependencies:** ORDER-BE-08.
+- **Acceptance criteria:** unique sparse cart owner indexes guarantee one cart per owner under concurrent first requests; line mutations use targeted atomic updates so concurrent operations preserve each other's changes; line increments enforce stock without duplication; repricing is revision-checked and retries rather than overwriting newer mutations; login merge uses an expiring hidden claim so guest lines apply once while concurrent user-cart mutations survive and active-merge mutations return `409`; hidden internal fields never leak in responses.
+- **Testing:** integration concurrency tests for repeated same-variant adds, stock-exceeding races, distinct-variant adds, mixed add/update/remove races, hidden-field absence, expired/active merge claims, and merge-vs-add races; index assertions; full backend coverage, lint, and production audit.
+- **Status:** `DONE` — added hidden `cartRevision`, `mergeLockToken`, and `mergeLockExpiresAt` fields and unique sparse `user`/`guestId` cart indexes. Rewrote cart creation as an upsert with duplicate-key recovery, replaced whole-document saves with conditional positional `$inc`/`$set`/`$pull`/`$push` mutations, added revision-checked `refreshCart` repricing with bounded retries, and implemented a two-minute single-flight login merge claim with stock-capped line merging and adoption race handling. Eight new cart integration tests and updated index assertions cover concurrent mutations, stock caps, hidden fields, expired/active claims, and merge-vs-add races; backend now at 617 tests (51 files), coverage thresholds (94.7% statements / 86.43% branches / 97.42% functions / 94.67% lines), lint, and production audit pass; commit `e29b400`.
+
 ### SEC-02 — Remediate backend dev-tooling dependency advisories
 - **Priority:** P2
 - **Module:** Backend dev dependencies / security
@@ -1819,4 +1829,4 @@ Why: `SEC-01` cleared all frontend vulnerabilities and confirmed backend product
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** SEC-02 (backend dev-only `nodemon`/`minimatch` advisories; `TODO`); DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, SEC-01, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-07, and PAY-08 complete.
+- **P2:** SEC-02 (backend dev-only `nodemon`/`minimatch` advisories; `TODO`); DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, SEC-01, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-07, PAY-08, and ORDER-BE-09 complete.
