@@ -103,15 +103,19 @@ const productSchema = z.object({
     toNumber,
     z
       .number({
-        required_error: "Price is required",
-        invalid_type_error: "Price must be a number",
+        error: (issue) =>
+          issue.input === undefined
+            ? "Price is required"
+            : "Price must be a number",
       })
       .positive("Price must be greater than 0")
   ),
   discountPrice: z.preprocess(
     toNumber,
     z
-      .number({ invalid_type_error: "Discount price must be a number" })
+      .number({
+        error: "Discount price must be a number",
+      })
       .positive("Discount price must be greater than 0")
       .optional()
   ),
@@ -119,8 +123,10 @@ const productSchema = z.object({
     toNumber,
     z
       .number({
-        required_error: "Stock is required",
-        invalid_type_error: "Stock must be a number",
+        error: (issue) =>
+          issue.input === undefined
+            ? "Stock is required"
+            : "Stock must be a number",
       })
       .int("Stock must be a whole number")
       .min(0, "Stock cannot be negative")

@@ -32,7 +32,7 @@ const optionalNonNegative = (label) =>
   z.preprocess(
     toNumber,
     z
-      .number({ invalid_type_error: `${label} must be a number` })
+      .number({ error: `${label} must be a number` })
       .min(0, `${label} cannot be negative`)
       .optional()
   );
@@ -49,8 +49,10 @@ const couponSchema = z
       toNumber,
       z
         .number({
-          required_error: "Value is required",
-          invalid_type_error: "Value must be a number",
+          error: (issue) =>
+            issue.input === undefined
+              ? "Value is required"
+              : "Value must be a number",
         })
         .min(0.01, "Value must be at least 0.01")
     ),
