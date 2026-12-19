@@ -71,7 +71,7 @@ Errors:
 | `401` | Missing/invalid token, or wrong credentials |
 | `403` | Authenticated but not allowed (admin routes, CORS origin) |
 | `404` | Resource not found or not visible to the caller |
-| `409` | Unique constraint conflict (e.g. email, SKU) |
+| `409` | Unique constraint conflict (e.g. email, SKU), or a concurrent checkout/status update conflict |
 | `413` | Request body too large |
 | `429` | Rate limit exceeded |
 | `500` | Unexpected server error (logged with the request id) |
@@ -896,7 +896,12 @@ reserves stock, and clears the cart.
 
 `payment.method` defaults to `cod`; `couponCode` is optional and re-validated
 server-side. `400` for an empty cart, insufficient stock, or an invalid coupon.
-A successful order sends a confirmation email to the customer through Resend;
+The backend claims the cart with an atomic two-minute lock before reserving
+stock, so concurrent submissions for the same cart receive `409`
+("Checkout is already in progress") after the first one claims it and only one
+order can be created. Failed writes roll back the order and stock and release
+the claim so the customer can retry; an expired claim is reclaimable. A
+successful order sends a confirmation email to the customer through Resend;
 delivery failure is logged and does not fail or roll back the order.
 
 `201`:
