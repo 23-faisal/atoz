@@ -1,9 +1,9 @@
 # TASKS.md — AtoZ Incremental Development Roadmap
 
 > **Repository:** `23-faisal/atoz` · branch `main`
-> **Last refreshed:** 2026-12-18
+> **Last refreshed:** 2026-12-19
 > **Source of truth:** verified against `backend/src`, `frontend/src`, and both test suites.
-> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, and catalog depth including catalogue filter facet counts). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, and the log aggregation/alerting baseline are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains.
+> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, catalog depth including catalogue filter facet counts, and persisted light/dark/system theming). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, and the log aggregation/alerting baseline are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains.
 
 ## Status legend
 
@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 581 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 498 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, error boundary, axe scans, and colour-contrast regression guards) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 507 tests passing across 73 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -42,10 +42,10 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1079 automated tests (581 backend + 498 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, and colour-contrast regression guards |
+| Tests / CI / docs / deployment config | `DONE` | 1088 automated tests (581 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, and light/dark colour-contrast regression guards |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), and the README log aggregation/alerting baseline (MON-02) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
-**Overall completion: ~93%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
+**Overall completion: ~94%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
 
 ---
 
@@ -1635,6 +1635,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** backend Supertest coverage for published-only counts, disjunctive exclusions, empty matches, collection/search/price filters, validation, and safe 500 handling; frontend API/query/hook/format/component/page tests plus axe; full backend and frontend coverage, lint, and production build.
 - **Status:** `DONE` — extracted the shared published-product filter into `productQuery.service.js`, added public `GET /api/products/facets` using a single MongoDB aggregation with per-facet pipelines, and wired `useProductFacets`/`buildFacetQuery` into `CollectionPage` and `FilterSidebar`. Counts render next to options and in accessible labels (singular/plural), selected URL filters remain visible with count `0`, and the sidebar falls back to defaults if facets are unavailable. Backend now at 581 tests (51 files), frontend at 498 tests (72 files); both lint, coverage thresholds, and the production build pass; commit `b1aa809`.
 
+### DARK-01 — Add persisted light/dark/system theme toggle
+- **Priority:** P2
+- **Module:** Frontend theming / shell polish
+- **Objective:** Wire the existing `next-themes` dependency so customers and admins can choose light, dark, or system theme with no light flash on reload.
+- **Likely files:** `frontend/src/main.jsx`, `frontend/index.html`, `frontend/src/components/Common/ThemeToggle.jsx`, `frontend/src/components/Common/Navbar.jsx`, `frontend/src/components/Admin/AdminSidebar.jsx`, `frontend/src/index.css`, `frontend/src/components/Common/SkipLink.jsx`, `frontend/src/test/setup.js`, `frontend/src/test/contrast.test.js`, tests, `README.md`, `progress.md`, `TASKS.md`.
+- **Dependencies:** A11Y-06.
+- **Acceptance criteria:** the app defaults to the system preference, persists `system`/`light`/`dark` under the `theme` localStorage key, and applies the `dark` class plus `color-scheme` before first paint; both storefront and admin shells expose an accessible icon button that cycles system → light → dark with a descriptive label; the dark palette keeps semantic and mapped legacy surfaces/text/borders/placeholders/badges readable (WCAG AA contrast); skip-link focus styling uses semantic tokens; existing components continue to render in tests without a provider.
+- **Testing:** component tests for cycling, storage, stored/system dark application, provider-less rendering, shell integration, and the prepaint script; automated dark token/badge contrast checks and compatibility-selector assertions; full frontend test suite, coverage thresholds, lint, and production build.
+- **Status:** `DONE` — wrapped the app in `next-themes` (`attribute="class"`, `defaultTheme="system"`, `enableSystem`, `enableColorScheme`, `storageKey="theme"`), added the prepaint script to `frontend/index.html`, and added `ThemeToggle` to the storefront navbar and admin sidebar. Expanded the dark tokens and added a documented dark-mode compatibility layer for legacy light-surface utilities (including placeholders, borders, hover states, and tinted badges) plus semantic skip-link focus styles. Added 9 tests covering system/light/dark cycling, persistence, document `dark` class/color scheme, system dark preference, provider-less rendering, shell integration, prepaint handling, and dark token/badge contrast; frontend now at 507 tests (73 files), lint and production build pass, coverage thresholds pass (89.06% statements / 89.55% lines); commit `1935c66`.
+
 ---
 
 ## Phase 9 — Email notification backlog
@@ -1707,9 +1717,9 @@ These tasks complete the Resend integration started by NOTIFY-01.
 
 **DEPLOY-09 — Provision staging and run the post-deploy smoke test.**
 
-Why: all unblocked implementation and documentation tasks in the roadmap are now complete, including the `MON-02` logging/alerting baseline. The remaining release blocker is proving the documented stack against a real staging environment; `DEPLOY-09` is **BLOCKED** until a staging host/target and credentials are supplied outside the repo.
+Why: all unblocked implementation and documentation tasks in the roadmap are now complete, including the `MON-02` logging/alerting baseline and optional dark mode. The remaining release blocker is proving the documented stack against a real staging environment; `DEPLOY-09` is **BLOCKED** until a staging host/target and credentials are supplied outside the repo.
 
-**Definition of done:** deploy both apps using the production checklist, run `npm run db:indexes`, run `npm run smoke` against the deployed API, complete the manual flow checks, and record the results without committing secrets. No other unblocked roadmap task remains; optional dark mode is follow-up polish.
+**Definition of done:** deploy both apps using the production checklist, run `npm run db:indexes`, run `npm run smoke` against the deployed API, complete the manual flow checks, and record the results without committing secrets. No unblocked roadmap task remains; only staging provisioning, the post-deploy smoke test, and production log drain/alert rules remain blocked on external infrastructure and credentials.
 
 ---
 
@@ -1726,4 +1736,4 @@ Why: all unblocked implementation and documentation tasks in the roadmap are now
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02 and CAT-01 complete; optional dark mode remains.
+- **P2:** DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, and DARK-01 complete; no unblocked tasks remain.

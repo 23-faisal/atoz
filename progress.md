@@ -3,7 +3,7 @@
 > **Repository:** https://github.com/23-faisal/atoz
 > **Original audit commit:** `5a3bebf5e33d45dd2cfb0699516f3b620d96f954` (`main`, 2025-04-19)
 > **Document scope:** current implementation state unless a section is explicitly marked as the original audit record (section 2).
-> **Last update to this document:** 2026-12-18
+> **Last update to this document:** 2026-12-19
 
 ---
 
@@ -11,9 +11,9 @@
 
 AtoZ is a full-stack e-commerce application split into a **Node/Express + MongoDB REST API** (`backend/`) and a **React 19 + Vite storefront and admin UI** (`frontend/`).
 
-All core commerce flows are implemented and connected: registration and login with `httpOnly` cookie or Bearer tokens plus rotating refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, a published-only catalogue with search, filters, sorting, pagination, and disjunctive filter facet counts, a server-priced cart with guest merge, coupons, orders with stock reservation/cancellation/refunds and confirmation/status emails, SSLCommerz payment sessions with idempotent IPN confirmation, reviews, a wishlist, Cloudinary image uploads, and an admin area for users, products, orders, coupons, dashboard metrics, and audit logs.
+All core commerce flows are implemented and connected: registration and login with `httpOnly` cookie or Bearer tokens plus rotating refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, a published-only catalogue with search, filters, sorting, pagination, and disjunctive filter facet counts, a server-priced cart with guest merge, coupons, orders with stock reservation/cancellation/refunds and confirmation/status emails, SSLCommerz payment sessions with idempotent IPN confirmation, reviews, a wishlist, Cloudinary image uploads, persisted light/dark/system theming with an accessible toggle, and an admin area for users, products, orders, coupons, dashboard metrics, and audit logs.
 
-**Bottom line:** the application is feature-complete and CI-verified for staging. Resend transactional email configuration, delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `npm run db:indexes` release script, the manual WCAG AA colour-contrast review with regression coverage, catalogue filter facet counts, and a provider-neutral log aggregation/alerting baseline are now in place. Remaining work is provisioning a staging environment with the post-deploy smoke test (`DEPLOY-09`, blocked pending a staging target/credentials), provisioning a log drain and alert rules in that environment, and optional dark mode.
+**Bottom line:** the application is feature-complete and CI-verified for staging. Resend transactional email configuration, delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `npm run db:indexes` release script, the manual WCAG AA colour-contrast review with regression coverage, catalogue filter facet counts, persisted dark mode, and a provider-neutral log aggregation/alerting baseline are now in place. Remaining work is provisioning a staging environment with the post-deploy smoke test (`DEPLOY-09`, blocked pending a staging target/credentials) and provisioning a log drain and alert rules in that environment.
 
 ### Snapshot
 
@@ -22,12 +22,12 @@ All core commerce flows are implemented and connected: registration and login wi
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders, payments, reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
 | Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin user/product/order/coupon/audit-log management, against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (581 tests across 51 files: smoke, CORS, bootstrap, products incl. facet counts, auth, refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart, orders incl. customer cancellation and notification emails, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB, and safe index creation). **Frontend:** Vitest + Testing Library (498 tests across 72 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail with filter facet counts, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and colour-contrast regression guards). |
+| Automated tests | **Backend:** Vitest + Supertest (581 tests across 51 files: smoke, CORS, bootstrap, products incl. facet counts, auth, refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart, orders incl. customer cancellation and notification emails, admin audit, payments incl. post-cancellation handling, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB, and safe index creation). **Frontend:** Vitest + Testing Library (507 tests across 73 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail with filter facet counts, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, theme toggling/persistence, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and light/dark colour-contrast regression guards). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Documentation | Root `README.md` (setup, env, scripts, deployment, index-creation script, log aggregation/alerting baseline, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; build/start commands, fail-fast auth/payment/proxy config validation, graceful SIGTERM/SIGINT shutdown, the env checklist, health probe, `npm run smoke` check, and manual smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
 
-**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including catalogue filter facet counts, the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Resend email delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `db:indexes` release script, the manual colour-contrast review, and the README log aggregation/alerting baseline are implemented; remaining work is deployment/staging verification (`DEPLOY-09`, blocked pending a staging target/credentials), provisioning log aggregation/alerts in a hosting environment, and optional dark mode.
+**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including catalogue filter facet counts, persisted light/dark/system theming, the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Resend email delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `db:indexes` release script, the manual colour-contrast review, and the README log aggregation/alerting baseline are implemented; remaining work is deployment/staging verification (`DEPLOY-09`, blocked pending a staging target/credentials) and provisioning log aggregation/alerts in a hosting environment.
 
 ---
 
@@ -121,7 +121,7 @@ Scripts: `npm start` → `node src/index.js`, `npm run dev` → `nodemon src/ind
 | Server state | TanStack Query `^5.108` |
 | Client state | Zustand `^5.0.3` (auth + cart stores) |
 | Feedback | `sonner` toasts |
-| UI extras | `lucide-react`, `react-icons`, `embla-carousel-react`, `next-themes` (installed; dark mode not wired) |
+| UI extras | `lucide-react`, `react-icons`, `embla-carousel-react`, `next-themes` (light/dark/system with prepaint script and accessible toggle) |
 | Testing / dev | `vitest ^5.1.2`, Testing Library, `jsdom`, `axe-core ^4.14.1`, `eslint ^9.21.0` |
 
 Alias `@/* → src/*` via `jsconfig.json` + `vite.config.js`.
@@ -325,7 +325,7 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
 | F23 | Resolved | `ui/button.jsx` | `buttonVariants` moved to its own module; the frontend now lints with zero warnings. |
 
 ### 7.4 Styling / UX notes
-- Tailwind theme keeps the #EA2E0E brand token (`hello-red`) for filled buttons/CTAs with `text-slate-950` (4.70:1) and adds `hello-red-700` (#C2260E, 5.87:1) for brand links/icons; white/outline/secondary buttons remain white. A manual WCAG AA colour-contrast review (A11Y-06) fixed low-contrast errors, links, stars, placeholders, hover states, admin table text, CSS foreground/muted tokens, and image overlays; regression tests cover palette ratios and ban known failing classes. Dark mode (`next-themes`) is installed but not wired.
+- Tailwind theme keeps the #EA2E0E brand token (`hello-red`) for filled buttons/CTAs with `text-slate-950` (4.70:1) and adds `hello-red-700` (#C2260E, 5.87:1) for brand links/icons; white/outline/secondary buttons remain white. A manual WCAG AA colour-contrast review (A11Y-06) fixed low-contrast errors, links, stars, placeholders, hover states, admin table text, CSS foreground/muted tokens, and image overlays; regression tests cover palette ratios and ban known failing classes. Dark mode is wired through `next-themes` (system/light/dark, persisted under `theme`, prepaint script in `index.html`, accessible toggle in the storefront navbar and admin sidebar); dark tokens and a compatibility palette keep legacy light-surface utilities readable, with automated contrast checks for the dark surfaces, text, badges, and brand link.
 - shadcn/ui primitives are present and consistent (`button`, `card`, `carousel`, `input`, `label`, `select`, `sheet`, `sonner`, `table`, `textarea`).
 - Responsive layouts are generally implemented (mobile nav drawer, filter drawer, admin sidebar).
 - Admin tables (dashboard, orders, products, users, coupons, audit log) all use screen-reader captions and `scope="col"` headers.
@@ -374,7 +374,6 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 2. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes. A few legacy endpoint response shapes remain as documented there.
 3. **No environment has been provisioned yet**; the deployment procedure, health probe, safe `db:indexes` script, and post-deploy smoke check are documented/implemented (`DEPLOY-01`, `DEPLOY-04`, `DEPLOY-08`), but staging deployment and the smoke test (`DEPLOY-09`) are **BLOCKED** because this environment has no staging target, provider credentials, or deployment tooling.
 4. **Accessibility scans** cover the shell, auth and auth-email screens, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); admin tables have captions and `scope="col"` headers (`A11Y-05`). The manual colour-contrast review is complete with automated ratio/class regression tests (`A11Y-06`), and both shells have a skip-to-content link and focusable `<main>` landmark (`A11Y-04`).
-5. **Dark mode** is not wired even though `next-themes` is installed.
 
 ### Required environment variables
 
@@ -443,7 +442,7 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 - [x] Inventory decrement + low-stock handling.
 - [x] Facet counts on catalogue filters (`GET /api/products/facets` + sidebar counts).
 
-### Phase 7 — Admin & polish — complete except optional dark mode
+### Phase 7 — Admin & polish — complete
 - [x] Admin user management API + UI.
 - [x] Admin product management API + UI, including image upload and draft visibility.
 - [x] Admin order management API + UI.
@@ -451,7 +450,7 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 - [x] Real dashboard metrics (revenue, orders, products, users).
 - [x] Sidebar active states, edit-product page, loading/error/empty states, 404 route, accessibility pass with axe scans.
 - [x] Tests, coverage, CI, and API reference.
-- [ ] Dark mode (optional; `next-themes` installed).
+- [x] Dark mode (`next-themes` system/light/dark toggle, persisted preference, prepaint script, dark token/compatibility palette).
 - [ ] Deployment pipeline/staging provisioning.
 
 ### Phase 8 — Release hardening — complete
@@ -485,7 +484,7 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 2. Apply the documented log aggregation and alerting baseline in the chosen hosting environment (requires a log platform and credentials).
 
 **Optional polish:**
-- Dark mode.
+- None remaining (catalogue facet counts and dark mode are complete).
 
 ---
 
@@ -518,11 +517,11 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Backend — auth & users | 98% | Cookie + bearer auth, rotating refresh sessions, logout-all, password changes with other-device sign-out, email verification/resend, password reset with session revocation, logout, saved addresses, validation, admin user list/roles/delete done |
 | Backend — products | 95% | CRUD + published-only reads + escaped search/price-filter validation + pagination + 409 conflicts; optional legacy response-shape cleanup remains |
 | Backend — cart/orders/payments | 94% | Cart + order lifecycle with customer cancellation, order confirmation/status emails, payment sessions + IPN confirmation incl. post-cancellation refund flag + admin coupon CRUD and audit logging; payment flow verified against sandbox/test doubles only |
-| Frontend — UI/UX | 93% | All screens built and responsive, including the login-styled auth-email flows and catalogue filter facet counts; admin tables/captions scoped; manual colour-contrast review complete with regression tests and dark mode optional |
+| Frontend — UI/UX | 95% | All screens built and responsive, including the login-styled auth-email flows, catalogue filter facet counts, and persisted system/light/dark theming with accessible toggle and dark contrast coverage; admin tables/captions scoped; manual colour-contrast review complete |
 | Frontend — data & state | 98% | Auth with silent renewal, password changes, verification/resend, password reset, product/facet queries, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 94% | 1079 automated tests (581 backend + 498 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; README log aggregation/alerting baseline |
-| **Overall project** | **~93%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
+| Testing / CI / docs | 95% | 1088 automated tests (581 backend + 507 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; README log aggregation/alerting baseline |
+| **Overall project** | **~94%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
 
@@ -547,7 +546,8 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 1. **Provision a staging environment** and run the documented smoke test against it (`DEPLOY-09`; blocked pending a staging target/credentials).
 2. **Apply the README log aggregation and alerting baseline** in the chosen hosting environment (log drain, retention, and 5xx/health/rate-limit alerts).
-3. **Optional polish:** dark mode.
+
+All optional UI polish (catalogue facet counts and dark mode) is complete.
 
 ---
 
@@ -583,7 +583,7 @@ tests/  # Vitest + Supertest (51 test files + setup.js)
 
 **Route pages (21):** HomePage, LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage, VerifyEmailPage, ProfilePage, MyOrders, CollectionPage, CheckOutPage, OrderConfirmationPage, WishlistPage, NotFoundPage, AdminHomePage, AdminUserManagement, AdminProductsManagement, AdminEditProductPage, AdminOrderManagementPage, AdminCouponManagementPage, AdminCouponFormPage, AdminAuditLogPage. (`ProductDetails` is a component used as the product page.)
 
-**Shared components:** Header, Navbar, TopBar, Footer, SearchBar, Slider, Hero, UserLayout, CartDrawer, CartContent, CheckOut, CouponForm, FeaturedCollection, FeatureSection, FilterSidebar, GenderBasedCollection, NewArrivals, ProductDetails, ProductGrid, SortOptions, ProductReviews, RefundBadge, WishlistButton, AddressBook, ChangePassword, Loader, ErrorState, EmptyState, ErrorBoundary, ProtectedRoute, SkipLink, AdminLayout, AdminSidebar, ProductImageUploader.
+**Shared components:** Header, Navbar, TopBar, Footer, SearchBar, ThemeToggle, Slider, Hero, UserLayout, CartDrawer, CartContent, CheckOut, CouponForm, FeaturedCollection, FeatureSection, FilterSidebar, GenderBasedCollection, NewArrivals, ProductDetails, ProductGrid, SortOptions, ProductReviews, RefundBadge, WishlistButton, AddressBook, ChangePassword, Loader, ErrorState, EmptyState, ErrorBoundary, ProtectedRoute, SkipLink, AdminLayout, AdminSidebar, ProductImageUploader.
 
 **UI primitives:** button, card, carousel, input, label, select, sheet, sonner, table, textarea.
 

@@ -10,7 +10,7 @@ Express/MongoDB API. This repository contains two applications:
 
 ## Tech stack
 
-- **Frontend:** React 19, Vite, React Router, Tailwind CSS, Zustand, TanStack Query
+- **Frontend:** React 19, Vite, React Router, Tailwind CSS, next-themes (light/dark/system), Zustand, TanStack Query
 - **Backend:** Node.js, Express, MongoDB, Mongoose, JWT, Zod
 - **Payments:** SSLCommerz (sandbox by default; live-ready)
 - **Images:** Cloudinary (product image uploads)
@@ -413,8 +413,9 @@ disjunctive filter facet counts, cart and
 guest merge, coupons, checkout, SSLCommerz payments and order lifecycle,
 reviews, wishlist, Cloudinary uploads, Resend email verification and password
 reset with matching verification, forgot-password, and reset-password screens,
-order confirmation/status emails, and the admin dashboard/management screens
-with audit logs.
+order confirmation/status emails, the admin dashboard/management screens
+with audit logs, and persisted light/dark/system theming with an accessible
+theme toggle and prepaint handling to avoid a light flash.
 
 ## Known limitations
 
@@ -427,5 +428,6 @@ with audit logs.
 - Automated axe scans cover the shared shell, auth and auth-email screens,
   catalog, product details, checkout, orders, wishlist, and admin pages; colour
   contrast is covered by a manual WCAG AA review plus an automated contrast
-  regression test because jsdom cannot evaluate rendered colours.
-- Dark mode is not wired even though `next-themes` is installed.
+  regression test because jsdom cannot evaluate rendered colours. Dark mode
+  keeps legacy light-surface utilities readable through a compatibility layer
+  in `frontend/src/index.css`; new components should use semantic tokens.
