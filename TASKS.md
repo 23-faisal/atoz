@@ -3,7 +3,7 @@
 > **Repository:** `23-faisal/atoz` · branch `main`
 > **Last refreshed:** 2026-12-19
 > **Source of truth:** verified against `backend/src`, `frontend/src`, and both test suites.
-> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, catalog depth including catalogue filter facet counts, and persisted light/dark/system theming). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, and the log aggregation/alerting baseline are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains.
+> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, catalog depth including catalogue filter facet counts, and persisted light/dark/system theming). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, the log aggregation/alerting baseline, and frontend dependency remediation (`SEC-01`) are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains, and the backend dev-only dependency advisory is tracked as `SEC-02`.
 
 ## Status legend
 
@@ -24,6 +24,8 @@
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 581 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 507 tests passing across 73 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
+| Frontend dependency audit | `cd frontend && npm audit` | **available** — 0 vulnerabilities (clean lockfile with React Router 7, Zod 4, React Hook Form 7.94, and a patched transitive `glob` override) |
+| Backend dependency audit | `cd backend && npm audit` | **available** — 0 production advisories; 2 moderate dev-only `nodemon`/`minimatch` advisories tracked as `SEC-02` |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
 | TypeScript | — | not configured (JS only) |
 | `node_modules` | — | installed locally in both apps (gitignored) |
@@ -42,7 +44,8 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1088 automated tests (581 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, and light/dark colour-contrast regression guards |
+| Tests / CI / docs / deployment config | `DONE` | 1088 automated tests (581 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, and a clean frontend dependency audit (`SEC-01`) |
+| Dependency security | `WIP` | Frontend audit is clean (0 vulnerabilities) and backend production dependencies have 0 advisories; backend dev-only `nodemon`/`minimatch` moderate advisories remain tracked as `SEC-02` |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), and the README log aggregation/alerting baseline (MON-02) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
 **Overall completion: ~94%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
@@ -1645,6 +1648,26 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** component tests for cycling, storage, stored/system dark application, provider-less rendering, shell integration, and the prepaint script; automated dark token/badge contrast checks and compatibility-selector assertions; full frontend test suite, coverage thresholds, lint, and production build.
 - **Status:** `DONE` — wrapped the app in `next-themes` (`attribute="class"`, `defaultTheme="system"`, `enableSystem`, `enableColorScheme`, `storageKey="theme"`), added the prepaint script to `frontend/index.html`, and added `ThemeToggle` to the storefront navbar and admin sidebar. Expanded the dark tokens and added a documented dark-mode compatibility layer for legacy light-surface utilities (including placeholders, borders, hover states, and tinted badges) plus semantic skip-link focus styles. Added 9 tests covering system/light/dark cycling, persistence, document `dark` class/color scheme, system dark preference, provider-less rendering, shell integration, prepaint handling, and dark token/badge contrast; frontend now at 507 tests (73 files), lint and production build pass, coverage thresholds pass (89.06% statements / 89.55% lines); commit `1935c66`.
 
+### SEC-01 — Remediate frontend dependency vulnerabilities
+- **Priority:** P1
+- **Module:** Frontend dependencies / security
+- **Objective:** Clear critical and high frontend dependency advisories (including React Router open redirects/XSS, PostCSS, Cross-Spawn, and Zod memory exhaustion) while keeping the application's routing and forms behavior intact.
+- **Likely files:** `frontend/package.json`, `frontend/package-lock.json`, `frontend/src/pages/AdminEditProductPage.jsx`, `frontend/src/pages/AdminCouponFormPage.jsx`, `README.md`, `progress.md`, `TASKS.md`.
+- **Dependencies:** None.
+- **Acceptance criteria:** `cd frontend && npm audit` reports 0 vulnerabilities; `npm ci` succeeds from the committed lockfile; React Router 7, Zod 4, React Hook Form 7.94, and `@hookform/resolvers` 7.0.22 are wired with equivalent validation/error messages; the transitive `glob` used by Tailwind's sucrase CLI is patched; all frontend tests, coverage thresholds, lint, and the production build pass.
+- **Testing:** `npm ci`, `npm run lint`, `npm test`, `npm run test:coverage`, `npm run build`, and `npm audit`; existing page tests cover required-field, numeric, negative-value, and percentage-cap validation messages after the Zod 4 migration.
+- **Status:** `DONE` — refreshed the lockfile via `npm audit fix` (resolving the critical `cross-spawn` advisory and high transitive findings), upgraded `react-router-dom` 6.30.6 → 7.18.8, `zod` 3.25.76 → 4.6.7, `react-hook-form` 7.54.2 → 7.94.0, and `@hookform/resolvers` 4.1.3 → 7.0.22, and adapted the product/coupon numeric schemas to Zod 4's unified `error` callback so validation messages stay unchanged. Added a `glob ^14.0.6` override for Tailwind/sucrase's CLI dependency. `npm audit` now reports 0 vulnerabilities, `npm ci` succeeds cleanly, and frontend lint, build, 507 tests (73 files), and coverage thresholds (88.98% statements / 89.47% lines) pass; commit `35287a0`.
+
+### SEC-02 — Remediate backend dev-tooling dependency advisories
+- **Priority:** P2
+- **Module:** Backend dev dependencies / security
+- **Objective:** Clear the two moderate backend `npm audit` advisories in the dev-only `nodemon`/`minimatch` chain without breaking the dev server or relying on the gitignored local lockfile.
+- **Likely files:** `backend/package.json`, `backend/package-lock.json` if it should be tracked, `README.md`, `progress.md`, `TASKS.md`.
+- **Dependencies:** SEC-01.
+- **Acceptance criteria:** `cd backend && npm audit` reports 0 vulnerabilities from a clean install, `npm run dev` still starts with file watching, and backend lint, tests, coverage thresholds, and the index/smoke scripts pass. Any fix must live in tracked configuration because `backend/.gitignore` excludes `package-lock.json` and CI runs `npm install`.
+- **Testing:** clean-install `npm audit`, `npm run lint`, `npm test`, `npm run test:coverage`, and a brief dev-server startup check.
+- **Status:** `TODO`
+
 ---
 
 ## Phase 9 — Email notification backlog
@@ -1715,11 +1738,11 @@ These tasks complete the Resend integration started by NOTIFY-01.
 
 # Recommended next task
 
-**DEPLOY-09 — Provision staging and run the post-deploy smoke test.**
+**SEC-02 — Remediate backend dev-tooling dependency advisories.**
 
-Why: all unblocked implementation and documentation tasks in the roadmap are now complete, including the `MON-02` logging/alerting baseline and optional dark mode. The remaining release blocker is proving the documented stack against a real staging environment; `DEPLOY-09` is **BLOCKED** until a staging host/target and credentials are supplied outside the repo.
+Why: `SEC-01` cleared all frontend vulnerabilities and confirmed backend production dependencies are clean, leaving only two moderate dev-only `nodemon`/`minimatch` advisories. This is the one remaining unblocked task; staging provisioning and its smoke test (`DEPLOY-09`) remain **BLOCKED** pending a staging target and credentials.
 
-**Definition of done:** deploy both apps using the production checklist, run `npm run db:indexes`, run `npm run smoke` against the deployed API, complete the manual flow checks, and record the results without committing secrets. No unblocked roadmap task remains; only staging provisioning, the post-deploy smoke test, and production log drain/alert rules remain blocked on external infrastructure and credentials.
+**Definition of done:** a clean backend install reports 0 audit advisories without breaking `npm run dev`, and backend lint, tests, and coverage pass. After that, only staging provisioning, the post-deploy smoke test, and production log drain/alert rules remain blocked on external infrastructure and credentials.
 
 ---
 
@@ -1736,4 +1759,4 @@ Why: all unblocked implementation and documentation tasks in the roadmap are now
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, and DARK-01 complete; no unblocked tasks remain.
+- **P2:** SEC-02 (backend dev-only `nodemon`/`minimatch` advisories; `TODO`); DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, and SEC-01 complete.
