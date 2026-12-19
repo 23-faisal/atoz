@@ -1037,7 +1037,13 @@ when the provider is unreachable or not configured.
 ### POST `/api/payments/ipn`
 
 Public webhook called by SSLCommerz (`application/x-www-form-urlencoded`).
-Accepts `tran_id`, `status`, `val_id`, `store_id`, `amount`, `currency`.
+Requires `tran_id`, `status`, and `store_id`; accepts optional `val_id`,
+`amount`, and `currency`.
+
+A missing or blank `store_id` returns `400` ("Validation failed") and a
+`store_id` that differs from the configured SSLCommerz store returns `400`
+("Invalid payment notification"). Both checks apply to success and failure
+callbacks before any payment, order, stock, or notification state changes.
 
 - Successful, validated payments mark the payment `paid`; the order status is
   unchanged and no extra status email is sent.
@@ -1047,7 +1053,8 @@ Accepts `tran_id`, `status`, `val_id`, `store_id`, `amount`, `currency`.
   even when callbacks race or replay.
 - Replays are idempotent, return `{ "success": true, "message": "Payment already confirmed" }`
   for successful duplicates, and do not send duplicate emails.
-- Invalid signatures/amounts return `400`; unknown transactions return `404`.
+- Invalid store ids/signatures/amounts return `400`; unknown transactions
+  return `404`.
 
 Orders are never marked paid from a browser redirect — only this verified
 server-side notification does that.
