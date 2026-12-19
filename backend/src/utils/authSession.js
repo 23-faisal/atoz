@@ -83,41 +83,85 @@ export const createRefreshSession = (user) => {
   return { token, expiresAt };
 };
 
-/**
- * Remove the presented refresh session. The old token can never be reused,
- * even if the caller loses the replacement.
- *
- * @returns {{ ok: true, token: string, expiresAt: Date } |
- *   { ok: false, reason: "unknown" | "expired" }}
- */
-export const rotateRefreshSession = (user, rawToken) => {
-  const tokenHash = hashRefreshToken(rawToken);
-  const sessions = user.refreshTokens ?? [];
-  const session = sessions.find((entry) => entry.tokenHash === tokenHash);
-
-  if (!session) {
-    return { ok: false, reason: "unknown" };
-  }
-
-  user.refreshTokens = sessions.filter(
-    (entry) => entry.tokenHash !== tokenHash
-  );
-
-  if (session.expiresAt <= new Date()) {
-    return { ok: false, reason: "expired" };
-  }
-
-  const created = createRefreshSession(user);
-
-  return { ok: true, ...created };
-};
-
 export const revokeRefreshSession = (user, rawToken) => {
   const tokenHash = hashRefreshToken(rawToken);
 
   user.refreshTokens = (user.refreshTokens ?? []).filter(
     (session) => session.tokenHash !== tokenHash
   );
+};
+
+/**
+ * Prepare an atomic refresh-session rotation.
+ *
+ * The returned filter only matches while the presented token is still stored
+ * and unexpired, and the update pipeline removes that exact token, prunes
+ * expired sessions, appends the replacement, and caps the list to the newest
+ * sessions in one document write. Concurrent requests presenting the same
+ * token therefore cannot both rotate it.
+ *
+ * @returns {{
+ *   presentedTokenHash: string,
+ *   token: string,
+ *   expiresAt: Date,
+ *   createdAt: Date,
+ *   filter: Record<string, unknown>,
+ *   update: Array<Record<string, unknown>>,
+ * }}
+ */
+export const prepareRefreshRotation = (rawToken, now = new Date()) => {
+  const presentedTokenHash = hashRefreshToken(rawToken);
+  const token = generateRefreshToken();
+  const tokenHash = hashRefreshToken(token);
+  const expiresAt = new Date(now.getTime() + refreshTtlMs());
+
+  return {
+    presentedTokenHash,
+    token,
+    expiresAt,
+    createdAt: now,
+    filter: {
+      refreshTokens: {
+        $elemMatch: {
+          tokenHash: presentedTokenHash,
+          expiresAt: { $gt: now },
+        },
+      },
+    },
+    update: [
+      {
+        $set: {
+          refreshTokens: {
+            $slice: [
+              {
+                $concatArrays: [
+                  {
+                    $filter: {
+                      input: { $ifNull: ["$refreshTokens", []] },
+                      as: "session",
+                      cond: {
+                        $and: [
+                          { $gt: ["$$session.expiresAt", now] },
+                          {
+                            $ne: [
+                              "$$session.tokenHash",
+                              presentedTokenHash,
+                            ],
+                          },
+                        ],
+                      },
+                    },
+                  },
+                  [{ tokenHash, createdAt: now, expiresAt }],
+                ],
+              },
+              -MAX_REFRESH_SESSIONS,
+            ],
+          },
+        },
+      },
+    ],
+  };
 };
 
 export const setAuthCookies = (
@@ -147,11 +191,11 @@ export default {
   ACCESS_TOKEN_TTL,
   REFRESH_COOKIE_NAME,
   REFRESH_COOKIE_PATH,
+  prepareRefreshRotation,
   refreshTtlMs,
   signAccessToken,
   hashRefreshToken,
   createRefreshSession,
-  rotateRefreshSession,
   revokeRefreshSession,
   setAuthCookies,
   clearAuthCookies,

@@ -83,8 +83,10 @@ const userSchema = new mongoose.Schema(
       required: true,
       unique: true,
       trim: true,
+      // Keep model validation aligned with the Zod API schemas so valid
+      // addresses such as plus-tagged or long-TLD emails are accepted.
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
         "Please provide a valid email address",
       ],
     },

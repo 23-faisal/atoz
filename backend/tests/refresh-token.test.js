@@ -197,6 +197,27 @@ describe("POST /api/users/refresh", () => {
     expect(await refresh(secondCookie)).toMatchObject({ status: 200 });
   });
 
+  it("allows only one rotation when the same token is presented concurrently", async () => {
+    const registration = await register("refresh-race@example.com");
+    const cookie = cookieNamed(registration, "refreshToken");
+
+    const responses = await Promise.all([refresh(cookie), refresh(cookie)]);
+    const statuses = responses.map((response) => response.status).sort();
+
+    expect(statuses).toEqual([200, 401]);
+
+    const winner = responses.find((response) => response.status === 200);
+    const replacementCookie = cookieNamed(winner, "refreshToken");
+    expect(replacementCookie).toBeDefined();
+
+    const user = await User.findById(registration.body.user._id).select(
+      "+refreshTokens"
+    );
+    expect(user.refreshTokens).toHaveLength(1);
+
+    expect(await refresh(replacementCookie)).toMatchObject({ status: 200 });
+  });
+
   it("caps stored sessions and drops the oldest one", async () => {
     const email = "refresh-cap@example.com";
     const registration = await register(email);

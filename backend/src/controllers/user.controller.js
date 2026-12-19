@@ -26,8 +26,8 @@ import {
   createRefreshSession,
   getRefreshToken,
   hashRefreshToken,
+  prepareRefreshRotation,
   revokeRefreshSession,
-  rotateRefreshSession,
   setAuthCookies,
   signAccessToken,
 } from "../utils/authSession.js";
@@ -291,22 +291,29 @@ const refreshAccessToken = async (req, res, next) => {
       });
     }
 
-    const user = await User.findOne({
-      "refreshTokens.tokenHash": hashRefreshToken(rawToken),
-    }).select("+refreshTokens");
+    const rotation = prepareRefreshRotation(rawToken);
+
+    // Conditional pipeline update: only the first concurrent request holding an
+    // unexpired token can consume it; the replacement session is written in
+    // the same atomic operation.
+    const user = await User.findOneAndUpdate(
+      rotation.filter,
+      rotation.update,
+      { updatePipeline: true, returnDocument: "after" }
+    );
 
     if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: "Invalid or expired refresh token",
-      });
-    }
+      // If the presented token exists but expired, prune expired sessions so
+      // stale credentials do not accumulate on the user document.
+      await User.updateOne(
+        { "refreshTokens.tokenHash": rotation.presentedTokenHash },
+        {
+          $pull: {
+            refreshTokens: { expiresAt: { $lte: rotation.createdAt } },
+          },
+        }
+      );
 
-    const rotated = rotateRefreshSession(user, rawToken);
-    // Persist the rotation or the removal of an expired session.
-    await user.save();
-
-    if (!rotated.ok) {
       return res.status(401).json({
         success: false,
         message: "Invalid or expired refresh token",
@@ -316,8 +323,8 @@ const refreshAccessToken = async (req, res, next) => {
     const token = signAccessToken(user);
     setAuthCookies(res, {
       accessToken: token,
-      refreshToken: rotated.token,
-      refreshExpiresAt: rotated.expiresAt,
+      refreshToken: rotation.token,
+      refreshExpiresAt: rotation.expiresAt,
     });
 
     return res.status(200).json({

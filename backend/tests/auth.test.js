@@ -271,6 +271,27 @@ describe("POST /api/users/register validation", () => {
     expect(loginResponse.body.user.email).toBe("mixed@example.com");
   });
 
+  it("accepts plus-tagged addresses with long TLDs on register and login", async () => {
+    const email = "plus.user+tag@example.technology";
+
+    const registerResponse = await request(app).post("/api/users/register").send({
+      name: "Plus Tagged User",
+      email,
+      password: "secret123",
+    });
+
+    expect(registerResponse.status).toBe(201);
+    expect(registerResponse.body.user.email).toBe(email);
+
+    const loginResponse = await request(app).post("/api/users/login").send({
+      email,
+      password: "secret123",
+    });
+
+    expect(loginResponse.status).toBe(200);
+    expect(loginResponse.body.user.email).toBe(email);
+  });
+
   it("rejects a duplicate email after normalization", async () => {
     const response = await request(app).post("/api/users/register").send({
       name: "Duplicate User",
