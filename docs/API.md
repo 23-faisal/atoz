@@ -866,6 +866,14 @@ and a delivery failure is logged without failing or rolling back the order.
 Payment confirmation changes only the payment status, so it does not send a
 status email.
 
+Order status transitions and stock restoration are claimed atomically on the
+backend. Concurrent admin/customer cancellations or duplicate failure callbacks
+cannot both cancel an order or return its reserved stock twice, and retrying a
+cancelled order never restores its stock again. A failed-payment notification
+never overwrites a payment that was already marked paid. If concurrent status
+updates keep contending, the status endpoint returns `409` and asks for a
+retry.
+
 ### POST `/api/orders`
 
 Auth. Builds the order from the user's cart, re-validates stock and any coupon,
@@ -1017,9 +1025,10 @@ Accepts `tran_id`, `status`, `val_id`, `store_id`, `amount`, `currency`.
 
 - Successful, validated payments mark the payment `paid`; the order status is
   unchanged and no extra status email is sent.
-- Failed/cancelled notifications mark the payment `failed`; a pending or
-  processing order is cancelled, its reserved stock is restored once, and one
-  cancellation email is sent.
+- Failed/cancelled notifications atomically mark the payment `failed` without
+  overwriting a paid record; a pending or processing order is cancelled, its
+  reserved stock is restored exactly once, and one cancellation email is sent
+  even when callbacks race or replay.
 - Replays are idempotent, return `{ "success": true, "message": "Payment already confirmed" }`
   for successful duplicates, and do not send duplicate emails.
 - Invalid signatures/amounts return `400`; unknown transactions return `404`.
