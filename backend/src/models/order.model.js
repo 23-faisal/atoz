@@ -74,6 +74,7 @@ const orderSchema = new mongoose.Schema(
       },
       transactionId: { type: String },
       reference: { type: String },
+      gatewayUrl: { type: String },
       paidAt: { type: Date },
       // Set when money was taken for an order that can no longer be
       // fulfilled; an admin clears it once the refund is issued.
@@ -96,6 +97,10 @@ const orderSchema = new mongoose.Schema(
     // units have been returned. This keeps cancellation idempotent.
     stockReserved: { type: Boolean, default: false },
     stockRestored: { type: Boolean, default: false },
+    // Hidden single-flight fields prevent concurrent payment-session requests
+    // from creating multiple gateway sessions for the same order.
+    paymentSessionLockToken: { type: String, select: false },
+    paymentSessionLockExpiresAt: { type: Date, select: false },
   },
   { timestamps: true }
 );

@@ -196,7 +196,167 @@ describe("POST /api/payments/session", () => {
     const stored = await Order.findById(order._id);
     expect(stored.payment.reference).toBe("session-1");
     expect(stored.payment.transactionId).toBe("ATOZ-order-1-123");
+    expect(stored.payment.gatewayUrl).toBe(
+      "https://sandbox.sslcommerz.com/EasyCheckOut/test"
+    );
     expect(stored.payment.status).toBe("pending");
+
+    const locked = await Order.findById(order._id).select(
+      "+paymentSessionLockToken +paymentSessionLockExpiresAt"
+    );
+    expect(locked.paymentSessionLockToken).toBeUndefined();
+    expect(locked.paymentSessionLockExpiresAt).toBeUndefined();
+  });
+
+  it("reuses the stored session on repeat requests", async () => {
+    const order = await makeOrder();
+
+    const first = await postSession({ orderId: order._id });
+    const second = await postSession({ orderId: order._id });
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(second.body.message).toBe("Payment session created");
+    expect(second.body.payment).toEqual(first.body.payment);
+    expect(createSslCommerzSession).toHaveBeenCalledTimes(1);
+
+    const stored = await Order.findById(order._id);
+    expect(stored.payment.transactionId).toBe("ATOZ-order-1-123");
+    expect(stored.payment.reference).toBe("session-1");
+  });
+
+  it("refuses to reuse a stored session for a failed payment", async () => {
+    const order = await makeOrder({
+      payment: {
+        method: "sslcommerz",
+        status: "failed",
+        transactionId: "ATOZ-failed-1",
+        reference: "failed-session",
+        gatewayUrl: "https://sandbox.sslcommerz.com/EasyCheckOut/failed",
+      },
+    });
+
+    const response = await postSession({ orderId: order._id });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe("Payment session already exists");
+    expect(createSslCommerzSession).not.toHaveBeenCalled();
+  });
+
+  it("refuses to overwrite legacy session fields that cannot be reused", async () => {
+    const order = await makeOrder({
+      payment: {
+        method: "sslcommerz",
+        status: "pending",
+        transactionId: "ATOZ-legacy-1",
+        reference: "legacy-session",
+      },
+    });
+
+    const response = await postSession({ orderId: order._id });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe("Payment session already exists");
+    expect(createSslCommerzSession).not.toHaveBeenCalled();
+
+    const stored = await Order.findById(order._id);
+    expect(stored.payment.transactionId).toBe("ATOZ-legacy-1");
+    expect(stored.payment.reference).toBe("legacy-session");
+    expect(stored.payment.gatewayUrl).toBeUndefined();
+  });
+
+  it("uses only one provider session when creation requests race", async () => {
+    const order = await makeOrder();
+    let releaseSession;
+    const gate = new Promise((resolve) => {
+      releaseSession = resolve;
+    });
+    createSslCommerzSession.mockImplementationOnce(() => gate);
+
+    const firstPromise = postSession({ orderId: order._id }).then(
+      (response) => response
+    );
+
+    await vi.waitFor(() =>
+      expect(createSslCommerzSession).toHaveBeenCalledTimes(1)
+    );
+
+    const second = await postSession({ orderId: order._id });
+
+    releaseSession({
+      transactionId: "ATOZ-winner-1",
+      sessionKey: "winner-session",
+      gatewayUrl: "https://sandbox.sslcommerz.com/EasyCheckOut/winner",
+    });
+    const first = await firstPromise;
+
+    expect(second.status).toBe(409);
+    expect(second.body.message).toBe(
+      "Payment session creation is already in progress"
+    );
+    expect(first.status).toBe(200);
+    expect(createSslCommerzSession).toHaveBeenCalledTimes(1);
+
+    const stored = await Order.findById(order._id);
+    expect(stored.payment.transactionId).toBe("ATOZ-winner-1");
+    expect(stored.payment.reference).toBe("winner-session");
+    expect(stored.payment.gatewayUrl).toBe(
+      "https://sandbox.sslcommerz.com/EasyCheckOut/winner"
+    );
+  });
+
+  it("reclaims an expired session claim", async () => {
+    const order = await makeOrder();
+    await Order.updateOne(
+      { _id: order._id },
+      {
+        $set: {
+          paymentSessionLockToken: "stale-claim",
+          paymentSessionLockExpiresAt: new Date(Date.now() - 60_000),
+        },
+      }
+    );
+
+    const response = await postSession({ orderId: order._id });
+
+    expect(response.status).toBe(200);
+    expect(createSslCommerzSession).toHaveBeenCalledTimes(1);
+
+    const stored = await Order.findById(order._id).select(
+      "+paymentSessionLockToken +paymentSessionLockExpiresAt"
+    );
+    expect(stored.payment.transactionId).toBe("ATOZ-order-1-123");
+    expect(stored.paymentSessionLockToken).toBeUndefined();
+    expect(stored.paymentSessionLockExpiresAt).toBeUndefined();
+  });
+
+  it("does not persist a session when the order is cancelled while creating it", async () => {
+    const order = await makeOrder();
+    createSslCommerzSession.mockImplementationOnce(async () => {
+      await Order.updateOne(
+        { _id: order._id },
+        { $set: { status: "cancelled" } }
+      );
+      return {
+        transactionId: "ATOZ-cancelled-race",
+        sessionKey: "cancelled-session",
+        gatewayUrl: "https://sandbox.sslcommerz.com/EasyCheckOut/cancelled",
+      };
+    });
+
+    const response = await postSession({ orderId: order._id });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Cancelled orders cannot be paid");
+
+    const stored = await Order.findById(order._id).select(
+      "+paymentSessionLockToken +paymentSessionLockExpiresAt"
+    );
+    expect(stored.status).toBe("cancelled");
+    expect(stored.payment.transactionId).toBeUndefined();
+    expect(stored.payment.reference).toBeUndefined();
+    expect(stored.payment.gatewayUrl).toBeUndefined();
+    expect(stored.paymentSessionLockToken).toBeUndefined();
   });
 
   it("ignores any client-sent amount", async () => {
@@ -250,9 +410,9 @@ describe("POST /api/payments/session", () => {
     expect(createSslCommerzSession).not.toHaveBeenCalled();
   });
 
-  it("does not persist a session when the provider fails", async () => {
+  it("releases the claim after a provider failure and allows a retry", async () => {
     const order = await makeOrder();
-    createSslCommerzSession.mockRejectedValue(
+    createSslCommerzSession.mockRejectedValueOnce(
       Object.assign(new Error("provider down"), { statusCode: 502 })
     );
 
@@ -261,8 +421,26 @@ describe("POST /api/payments/session", () => {
     expect(response.status).toBe(500);
     expect(response.body.message).toBe("Internal Server Error");
 
-    const stored = await Order.findById(order._id);
-    expect(stored.payment.reference).toBeUndefined();
-    expect(stored.payment.transactionId).toBeUndefined();
+    const failed = await Order.findById(order._id).select(
+      "+paymentSessionLockToken +paymentSessionLockExpiresAt"
+    );
+    expect(failed.payment.reference).toBeUndefined();
+    expect(failed.payment.transactionId).toBeUndefined();
+    expect(failed.payment.gatewayUrl).toBeUndefined();
+    expect(failed.paymentSessionLockToken).toBeUndefined();
+    expect(failed.paymentSessionLockExpiresAt).toBeUndefined();
+
+    createSslCommerzSession.mockResolvedValueOnce({
+      transactionId: "ATOZ-retry-1",
+      sessionKey: "retry-session",
+      gatewayUrl: "https://sandbox.sslcommerz.com/EasyCheckOut/retry",
+    });
+    const retry = await postSession({ orderId: order._id });
+
+    expect(retry.status).toBe(200);
+    expect(createSslCommerzSession).toHaveBeenCalledTimes(2);
+    expect((await Order.findById(order._id)).payment.transactionId).toBe(
+      "ATOZ-retry-1"
+    );
   });
 });
