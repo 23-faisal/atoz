@@ -6,6 +6,7 @@ import { CgMenuRight } from "react-icons/cg";
 import { FaSignOutAlt } from "react-icons/fa";
 import { toast } from "sonner";
 import SearchBar from "./SearchBar";
+import ThemeToggle from "./ThemeToggle";
 import CartDrawer from "../Layout/CartDrawer";
 import useAuthStore from "@/store/authStore";
 import useCartStore from "@/store/cartStore";
@@ -110,6 +111,8 @@ const Navbar = () => {
           >
             <CgProfile className="w-6 h-6 " />
           </Link>
+
+          <ThemeToggle />
 
           {user && (
             <Link

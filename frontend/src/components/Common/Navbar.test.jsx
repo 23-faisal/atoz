@@ -135,6 +135,14 @@ describe("Navbar auth state", () => {
     );
   });
 
+  it("offers the theme toggle", () => {
+    renderNavbar();
+
+    expect(
+      screen.getByRole("button", { name: /switch to .* theme/i })
+    ).toBeInTheDocument();
+  });
+
   it("logs out through the auth store", async () => {
     const logout = vi.fn().mockResolvedValue();
     useAuthStore.setState({ user: customer, logout });

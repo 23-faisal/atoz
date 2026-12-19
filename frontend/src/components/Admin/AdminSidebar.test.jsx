@@ -104,6 +104,14 @@ describe("AdminSidebar", () => {
     expect(shop).not.toHaveAttribute("href", "/admin/shop");
   });
 
+  it("offers the theme toggle in the admin shell", () => {
+    renderSidebar("/admin/users");
+
+    expect(
+      screen.getByRole("button", { name: /switch to .* theme/i })
+    ).toBeInTheDocument();
+  });
+
   it("keeps the admin navigation links", () => {
     renderSidebar("/admin/users");
 

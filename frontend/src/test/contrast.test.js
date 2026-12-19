@@ -84,6 +84,14 @@ const readCssVariable = (css, name) => {
   return hslToHex(Number(match[1]), Number(match[2]), Number(match[3]));
 };
 
+const readDarkBlock = (css) => {
+  const match = css.match(/\.dark\s*\{([\s\S]*?)\n\s*\}/);
+
+  expect(match, "Missing .dark token block").not.toBeNull();
+
+  return match[1];
+};
+
 const sourceFiles = () => {
   const files = [];
 
@@ -150,6 +158,62 @@ describe("colour contrast", () => {
       expect(contrastRatio(mutedForeground, surface)).toBeGreaterThanOrEqual(
         4.5
       );
+    }
+  });
+
+  it("keeps the dark theme tokens readable on their surfaces", () => {
+    const css = readFileSync(join(srcRoot, "index.css"), "utf8");
+    const dark = readDarkBlock(css);
+    const variable = (name) => readCssVariable(dark, name);
+    const background = variable("--background");
+    const card = variable("--card");
+    const popover = variable("--popover");
+    const muted = variable("--muted");
+    const secondary = variable("--secondary");
+
+    const textPairs = [
+      [variable("--foreground"), background],
+      [variable("--card-foreground"), card],
+      [variable("--popover-foreground"), popover],
+      [variable("--muted-foreground"), background],
+      [variable("--muted-foreground"), card],
+      [variable("--muted-foreground"), muted],
+      [variable("--muted-foreground"), secondary],
+      [variable("--primary-foreground"), variable("--primary")],
+      [variable("--destructive-foreground"), variable("--destructive")],
+      [variable("--dark-danger-text"), variable("--dark-danger-surface")],
+      [variable("--dark-success-text"), variable("--dark-success-surface")],
+      [variable("--dark-success-text"), variable("--dark-success-bg")],
+      [variable("--dark-warning-text"), variable("--dark-warning-surface")],
+      [variable("--dark-warning-text"), variable("--dark-warning-bg")],
+      [variable("--dark-info-text"), variable("--dark-info-surface")],
+      [variable("--dark-purple-text"), variable("--dark-purple-surface")],
+      [variable("--dark-teal-text"), card],
+      [variable("--dark-brand-link"), background],
+      [variable("--dark-brand-link"), card],
+    ];
+
+    for (const [foreground, surface] of textPairs) {
+      expect(contrastRatio(foreground, surface)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("maps legacy light-surface utilities in dark mode", () => {
+    const css = readFileSync(join(srcRoot, "index.css"), "utf8");
+
+    for (const selector of [
+      "html.dark .bg-white",
+      "html.dark .bg-slate-100",
+      "html.dark .bg-green-100",
+      "html.dark .bg-amber-100",
+      "html.dark .text-slate-600",
+      "html.dark .text-red-700",
+      "html.dark .text-hello-red-700",
+      "html.dark .placeholder\\:text-slate-700::placeholder",
+      "html.dark .border-slate-300",
+      "html.dark .hover\\:text-black:hover",
+    ]) {
+      expect(css).toContain(selector);
     }
   });
 

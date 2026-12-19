@@ -39,28 +39,49 @@
   .dark {
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
+    --card: 222.2 47.4% 11.2%;
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
+    --popover: 222.2 47.4% 11.2%;
     --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 8.7 88.7% 48.6%;
+    --primary-foreground: 222.2 84% 4.9%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 70%;
+    --accent: 217.2 32.6% 27.5%;
     --accent-foreground: 210 40% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
+    --border: 215 20.2% 34.7%;
+    --input: 215 20.2% 34.7%;
     --ring: 212.7 26.8% 83.9%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+
+    /* Compatibility palette for legacy light-surface utility classes. */
+    --dark-text-muted: 213 27% 84%;
+    --dark-raised: 217.2 32.6% 27.5%;
+    --dark-track: 215 20.2% 34.7%;
+    --dark-success-bg: 144 61% 10%;
+    --dark-success-surface: 144 61% 20%;
+    --dark-success-border: 142 72% 29%;
+    --dark-success-text: 141 79% 85%;
+    --dark-warning-bg: 33 78% 10%;
+    --dark-warning-surface: 33 78% 26%;
+    --dark-warning-border: 33 78% 38%;
+    --dark-warning-text: 48 97% 89%;
+    --dark-danger-surface: 0 63% 31%;
+    --dark-danger-text: 0 94% 85%;
+    --dark-info-surface: 224 64% 33%;
+    --dark-info-text: 213 97% 87%;
+    --dark-purple-surface: 272.9 72.2% 29.2%;
+    --dark-purple-text: 270 95% 91%;
+    --dark-teal-text: 172 66% 72%;
+    --dark-brand-link: 8.7 100% 80%;
   }
 }
 
@@ -71,4 +92,162 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/*
+ * Dark-mode compatibility layer for the storefront and admin screens that
+ * still use fixed light-theme Tailwind utilities. New components should use
+ * semantic tokens (background, card, foreground, muted-foreground, border)
+ * so this bridge can shrink over time.
+ */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark .bg-white {
+  background-color: hsl(var(--card));
+}
+
+html.dark .bg-white.text-gray-950 {
+  background-color: #ffffff;
+  color: hsl(222.2 84% 4.9%);
+}
+
+html.dark .bg-slate-100,
+html.dark .bg-gray-100 {
+  background-color: hsl(var(--muted));
+}
+
+html.dark .bg-slate-200 {
+  background-color: hsl(var(--dark-raised));
+}
+
+html.dark .bg-gray-300 {
+  background-color: hsl(var(--dark-track));
+}
+
+html.dark .hover\:bg-slate-50:hover {
+  background-color: hsl(var(--secondary));
+}
+
+html.dark .hover\:bg-slate-100:hover {
+  background-color: hsl(var(--accent));
+}
+
+html.dark .bg-green-50 {
+  background-color: hsl(var(--dark-success-bg));
+}
+
+html.dark .bg-green-100 {
+  background-color: hsl(var(--dark-success-surface));
+}
+
+html.dark .border-green-200 {
+  border-color: hsl(var(--dark-success-border));
+}
+
+html.dark .bg-amber-50 {
+  background-color: hsl(var(--dark-warning-bg));
+}
+
+html.dark .bg-amber-100 {
+  background-color: hsl(var(--dark-warning-surface));
+}
+
+html.dark .border-amber-200 {
+  border-color: hsl(var(--dark-warning-border));
+}
+
+html.dark .bg-red-100 {
+  background-color: hsl(var(--dark-danger-surface));
+}
+
+html.dark .bg-blue-100 {
+  background-color: hsl(var(--dark-info-surface));
+}
+
+html.dark .bg-purple-100 {
+  background-color: hsl(var(--dark-purple-surface));
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800,
+html.dark .text-gray-900,
+html.dark .text-gray-800 {
+  color: hsl(var(--foreground));
+}
+
+html.dark .text-slate-700,
+html.dark .text-gray-700 {
+  color: hsl(var(--foreground));
+}
+
+html.dark .text-slate-600,
+html.dark .text-gray-600 {
+  color: hsl(var(--dark-text-muted));
+}
+
+html.dark .text-slate-500,
+html.dark .text-gray-500 {
+  color: hsl(var(--muted-foreground));
+}
+
+html.dark .placeholder\:text-slate-700::placeholder {
+  color: hsl(var(--dark-text-muted));
+}
+
+html.dark .text-red-600,
+html.dark .text-red-700 {
+  color: hsl(var(--dark-danger-text));
+}
+
+html.dark .text-blue-600,
+html.dark .text-blue-700 {
+  color: hsl(var(--dark-info-text));
+}
+
+html.dark .text-amber-700,
+html.dark .text-amber-800 {
+  color: hsl(var(--dark-warning-text));
+}
+
+html.dark .text-green-700,
+html.dark .text-green-800 {
+  color: hsl(var(--dark-success-text));
+}
+
+html.dark .text-purple-700 {
+  color: hsl(var(--dark-purple-text));
+}
+
+html.dark .text-teal-600 {
+  color: hsl(var(--dark-teal-text));
+}
+
+html.dark .text-hello-red-700 {
+  color: hsl(var(--dark-brand-link));
+}
+
+html.dark .hover\:text-black:hover,
+html.dark .hover\:text-slate-500:hover,
+html.dark .hover\:text-gray-800:hover {
+  color: hsl(var(--foreground));
+}
+
+html.dark .bg-hello-red .hover\:text-black:hover {
+  color: #020617;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .border-gray-300 {
+  border-color: hsl(var(--border));
+}
+
+html.dark .border-black {
+  border-color: hsl(var(--foreground));
+}
+
+html.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: hsl(var(--border));
 }

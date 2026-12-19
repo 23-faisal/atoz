@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
+import ThemeToggle from "../Common/ThemeToggle";
 import useAuthStore from "@/store/authStore";
 
 const linkClass = "py-3 px-4 rounded flex items-center space-x-2";
@@ -46,10 +47,11 @@ const AdminSidebar = () => {
   };
   return (
     <div className="p-6 ">
-      <div className="mb-6 ">
+      <div className="mb-6 flex items-center justify-between gap-3">
         <Link to="/admin" className="text-2xl font-medium text-white">
           atoz
         </Link>
+        <ThemeToggle inverted />
       </div>
       <h2 className="text-xl font-medium mb-6 text-center ">Admin Dashboard</h2>
 
