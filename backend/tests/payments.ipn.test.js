@@ -297,6 +297,62 @@ describe("POST /api/payments/ipn", () => {
     expect((await Order.findById(order._id)).payment.status).toBe("pending");
   });
 
+  it("requires a store id on success callbacks", async () => {
+    const order = await makeOrder();
+    const payload = validIpn();
+    delete payload.store_id;
+
+    const response = await postIpn(payload);
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+    expect(validateSslCommerzPayment).not.toHaveBeenCalled();
+    expect((await Order.findById(order._id)).payment.status).toBe("pending");
+  });
+
+  it("does not cancel or restore stock for a failure callback without a store id", async () => {
+    const order = await makeOrder({ stockReserved: true });
+    await Product.updateOne({ _id: product._id }, { countInStock: 3 });
+    const payload = validIpn({ status: "FAILED", val_id: "", amount: "" });
+    delete payload.store_id;
+
+    const response = await postIpn(payload);
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+    expect(validateSslCommerzPayment).not.toHaveBeenCalled();
+
+    const stored = await Order.findById(order._id);
+    expect(stored.payment.status).toBe("pending");
+    expect(stored.status).toBe("pending");
+    expect(stored.stockRestored).toBe(false);
+    expect((await Product.findById(product._id)).countInStock).toBe(3);
+  });
+
+  it("does not cancel or restore stock for a failure callback from another store", async () => {
+    const order = await makeOrder({ stockReserved: true });
+    await Product.updateOne({ _id: product._id }, { countInStock: 3 });
+
+    const response = await postIpn(
+      validIpn({
+        status: "FAILED",
+        val_id: "",
+        amount: "",
+        store_id: "attacker-store",
+      })
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Invalid payment notification");
+    expect(validateSslCommerzPayment).not.toHaveBeenCalled();
+
+    const stored = await Order.findById(order._id);
+    expect(stored.payment.status).toBe("pending");
+    expect(stored.status).toBe("pending");
+    expect(stored.stockRestored).toBe(false);
+    expect((await Product.findById(product._id)).countInStock).toBe(3);
+  });
+
   it("returns 404 for an unknown transaction", async () => {
     const response = await postIpn(
       validIpn({ tran_id: "ATOZ-does-not-exist" })

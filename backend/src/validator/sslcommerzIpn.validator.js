@@ -14,7 +14,10 @@ export const sslcommerzIpnSchema = z.object({
     .trim()
     .min(1, "status is required"),
   val_id: z.string().trim().optional(),
-  store_id: z.string().trim().optional(),
+  store_id: z
+    .string({ error: "store_id is required" })
+    .trim()
+    .min(1, "store_id is required"),
   amount: z.union([z.string(), z.number()]).optional(),
   currency: z.string().trim().optional(),
 });

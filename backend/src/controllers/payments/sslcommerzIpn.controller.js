@@ -42,7 +42,7 @@ const sslcommerzIpn = async (req, res, next) => {
 
     const config = getSslCommerzConfig();
 
-    if (payload.store_id && payload.store_id !== config.storeId) {
+    if (payload.store_id !== config.storeId) {
       throw errorHandler(400, "Invalid payment notification");
     }
 
