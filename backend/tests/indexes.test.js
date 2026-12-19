@@ -65,8 +65,8 @@ describe("schema indexes for hot query paths", () => {
   });
 
   it("declares cart owner lookup indexes", () => {
-    expectIndex(Cart, { user: 1 }, { sparse: true });
-    expectIndex(Cart, { guestId: 1 }, { sparse: true });
+    expectIndex(Cart, { user: 1 }, { sparse: true, unique: true });
+    expectIndex(Cart, { guestId: 1 }, { sparse: true, unique: true });
   });
 
   it("declares coupon, review, wishlist, and audit log indexes", () => {

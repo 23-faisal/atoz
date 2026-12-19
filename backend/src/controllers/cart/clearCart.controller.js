@@ -14,8 +14,6 @@ const clearCartController = async (req, res, next) => {
       guestId: req.get("x-guest-id"),
     });
 
-    await cart.save();
-
     res.status(200).json({
       success: true,
       message: "Cart cleared successfully",

@@ -1,5 +1,5 @@
 import {
-  recalculateCartTotals,
+  refreshCart,
   updateCartItemQuantity,
 } from "../../services/cart.service.js";
 import { normalizeError } from "../../utils/errorHandler.js";
@@ -23,13 +23,12 @@ const updateCartItem = async (req, res, next) => {
       quantity,
     });
 
-    await recalculateCartTotals(cart);
-    await cart.save();
+    const updatedCart = await refreshCart(cart._id);
 
     res.status(200).json({
       success: true,
       message: "Cart updated successfully",
-      cart,
+      cart: updatedCart,
     });
   } catch (error) {
     next(normalizeError(error));

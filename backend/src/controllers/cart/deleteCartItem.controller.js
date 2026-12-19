@@ -1,5 +1,5 @@
 import {
-  recalculateCartTotals,
+  refreshCart,
   removeCartItem,
 } from "../../services/cart.service.js";
 import { normalizeError } from "../../utils/errorHandler.js";
@@ -18,13 +18,12 @@ const deleteCartItem = async (req, res, next) => {
       lineId: req.params.lineId,
     });
 
-    await recalculateCartTotals(cart);
-    await cart.save();
+    const updatedCart = await refreshCart(cart._id);
 
     res.status(200).json({
       success: true,
       message: "Item removed from cart",
-      cart,
+      cart: updatedCart,
     });
   } catch (error) {
     next(normalizeError(error));

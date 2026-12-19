@@ -36,13 +36,21 @@ const cartSchema = new mongoose.Schema(
     // cart and allow cleanup if a checkout process fails mid-way.
     checkoutLockToken: { type: String, select: false },
     checkoutLockExpiresAt: { type: Date, select: false },
+    // Hidden claim fields prevent concurrent login merges from applying the
+    // same guest lines twice while still allowing mutations to detect a merge.
+    mergeLockToken: { type: String, select: false },
+    mergeLockExpiresAt: { type: Date, select: false },
+    // Optimistic revision used by read-recalculate-write cart refreshes so a
+    // stale recalculation can never overwrite a concurrent mutation.
+    cartRevision: { type: Number, default: 0, select: false },
   },
   { timestamps: true }
 );
 
 // Carts are always looked up by owner: the signed-in user or the guest id.
-cartSchema.index({ user: 1 }, { sparse: true });
-cartSchema.index({ guestId: 1 }, { sparse: true });
+// Enforcing one cart per owner also makes concurrent upserts race-safe.
+cartSchema.index({ user: 1 }, { unique: true, sparse: true });
+cartSchema.index({ guestId: 1 }, { unique: true, sparse: true });
 
 const Cart = mongoose.model("Cart", cartSchema);
 

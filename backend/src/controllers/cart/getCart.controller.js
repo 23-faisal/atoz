@@ -1,6 +1,6 @@
 import {
   getOrCreateCart,
-  recalculateCartTotals,
+  refreshCart,
 } from "../../services/cart.service.js";
 import { normalizeError } from "../../utils/errorHandler.js";
 
@@ -17,13 +17,12 @@ const getCart = async (req, res, next) => {
       guestId: req.get("x-guest-id"),
     });
 
-    await recalculateCartTotals(cart);
-    await cart.save();
+    const updatedCart = await refreshCart(cart._id);
 
     res.status(200).json({
       success: true,
       message: "Cart fetched successfully",
-      cart,
+      cart: updatedCart,
     });
   } catch (error) {
     next(normalizeError(error));

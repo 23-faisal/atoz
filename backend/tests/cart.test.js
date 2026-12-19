@@ -47,6 +47,8 @@ beforeAll(async () => {
   ({ default: Product } = await import("../src/models/product.model.js"));
   ({ default: User } = await import("../src/models/user.model.js"));
 
+  await Cart.init();
+
   customer = await User.create({
     name: "Cart Customer",
     email: "cart-customer@atoz.com",
@@ -829,5 +831,352 @@ describe("guest cart merge on login", () => {
     expect(loginResponse.status).toBe(200);
     expect(loginResponse.body.token).toBeTruthy();
     expect(await Cart.countDocuments()).toBe(0);
+  });
+});
+
+describe("atomic cart mutations", () => {
+  it("combines concurrent adds for the same new variant without losing units", async () => {
+    const headers = { "x-guest-id": "guest-concurrent-add" };
+
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        addCartItem(itemBody({ quantity: 2 }), headers)
+      )
+    );
+
+    expect(responses.map((response) => response.status)).toEqual([
+      200, 200, 200, 200, 200,
+    ]);
+    expect(
+      await Cart.countDocuments({ guestId: "guest-concurrent-add" })
+    ).toBe(1);
+
+    const stored = await Cart.findOne({ guestId: "guest-concurrent-add" });
+    expect(stored.products).toHaveLength(1);
+    expect(stored.products[0].quantity).toBe(10);
+    expect(stored.totalPrice).toBe(10000);
+  });
+
+  it("rejects a concurrent add that would exceed stock without corrupting the line", async () => {
+    const headers = { "x-guest-id": "guest-concurrent-stock" };
+
+    const responses = await Promise.all([
+      addCartItem(itemBody({ quantity: 6 }), headers),
+      addCartItem(itemBody({ quantity: 6 }), headers),
+    ]);
+    const statuses = responses
+      .map((response) => response.status)
+      .sort((left, right) => left - right);
+
+    expect(statuses).toEqual([200, 400]);
+
+    const rejected = responses.find((response) => response.status === 400);
+    expect(rejected.body.message).toBe("Only 4 more item(s) can be added");
+
+    const stored = await Cart.findOne({
+      guestId: "guest-concurrent-stock",
+    });
+    expect(stored.products).toHaveLength(1);
+    expect(stored.products[0].quantity).toBe(6);
+    expect(stored.totalPrice).toBe(6000);
+  });
+
+  it("preserves concurrent adds of distinct variants on a new cart", async () => {
+    const headers = { "x-guest-id": "guest-concurrent-variants" };
+
+    const [first, second] = await Promise.all([
+      addCartItem(itemBody({ size: "M", color: "Red", quantity: 2 }), headers),
+      addCartItem(itemBody({ size: "L", color: "Blue", quantity: 3 }), headers),
+    ]);
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(
+      await Cart.countDocuments({ guestId: "guest-concurrent-variants" })
+    ).toBe(1);
+
+    const stored = await Cart.findOne({
+      guestId: "guest-concurrent-variants",
+    });
+    expect(stored.products).toHaveLength(2);
+    expect(
+      stored.products.find((line) => line.size === "M" && line.color === "Red")
+        .quantity
+    ).toBe(2);
+    expect(
+      stored.products.find(
+        (line) => line.size === "L" && line.color === "Blue"
+      ).quantity
+    ).toBe(3);
+    expect(stored.totalPrice).toBe(5000);
+  });
+
+  it("keeps concurrent adds, quantity updates, and removals intact", async () => {
+    const headers = { "x-guest-id": "guest-concurrent-mixed" };
+    const addResponse = async (overrides) => {
+      const response = await addCartItem(itemBody(overrides), headers);
+
+      expect(response.status).toBe(200);
+      return response.body.cart.products.find(
+        (line) =>
+          line.size === overrides.size && line.color === overrides.color
+      )._id;
+    };
+    const lineA = await addResponse({ size: "M", color: "Red", quantity: 1 });
+    const lineB = await addResponse({ size: "L", color: "Blue", quantity: 1 });
+    const lineC = await addResponse({ size: "L", color: "Red", quantity: 1 });
+
+    const [updatedA, updatedB, addedD, removedC] = await Promise.all([
+      updateCartItem(lineA, { quantity: 4 }, headers),
+      updateCartItem(lineB, { quantity: 5 }, headers),
+      addCartItem(itemBody({ size: "M", color: "Blue", quantity: 2 }), headers),
+      deleteCartItem(lineC, headers),
+    ]);
+
+    expect(updatedA.status).toBe(200);
+    expect(updatedB.status).toBe(200);
+    expect(addedD.status).toBe(200);
+    expect(removedC.status).toBe(200);
+
+    const stored = await Cart.findOne({
+      guestId: "guest-concurrent-mixed",
+    });
+    expect(stored.products).toHaveLength(3);
+    expect(
+      stored.products.find((line) => line.size === "M" && line.color === "Red")
+        .quantity
+    ).toBe(4);
+    expect(
+      stored.products.find(
+        (line) => line.size === "L" && line.color === "Blue"
+      ).quantity
+    ).toBe(5);
+    expect(
+      stored.products.find(
+        (line) => line.size === "M" && line.color === "Blue"
+      ).quantity
+    ).toBe(2);
+    expect(stored.products.some((line) => line._id.equals(lineC))).toBe(false);
+    expect(stored.totalPrice).toBe(11000);
+  });
+
+  it("does not expose internal cart bookkeeping fields", async () => {
+    const headers = { "x-guest-id": "guest-hidden-fields" };
+    const hiddenFields = [
+      "cartRevision",
+      "mergeLockToken",
+      "mergeLockExpiresAt",
+      "checkoutLockToken",
+      "checkoutLockExpiresAt",
+    ];
+    const expectHidden = (cart) => {
+      hiddenFields.forEach((field) => {
+        expect(cart).not.toHaveProperty(field);
+      });
+    };
+
+    const added = await addCartItem(itemBody(), headers);
+    expect(added.status).toBe(200);
+    expectHidden(added.body.cart);
+
+    const lineId = added.body.cart.products[0]._id;
+    const fetched = await getCart(headers);
+    expectHidden(fetched.body.cart);
+
+    const updated = await updateCartItem(lineId, { quantity: 2 }, headers);
+    expectHidden(updated.body.cart);
+
+    const removed = await deleteCartItem(lineId, headers);
+    expectHidden(removed.body.cart);
+
+    const stored = await Cart.findOne({
+      guestId: "guest-hidden-fields",
+    }).select(
+      "+cartRevision +mergeLockToken +mergeLockExpiresAt +checkoutLockToken +checkoutLockExpiresAt"
+    );
+    expect(typeof stored.cartRevision).toBe("number");
+    expect(stored.mergeLockToken).toBeUndefined();
+    expect(stored.mergeLockExpiresAt).toBeUndefined();
+    expect(stored.checkoutLockToken).toBeUndefined();
+    expect(stored.checkoutLockExpiresAt).toBeUndefined();
+  });
+});
+
+describe("guarded guest cart merge", () => {
+  it("reclaims an expired merge claim on login and clears its fields", async () => {
+    await Cart.create({
+      guestId: "guest-merge-expired-claim",
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 2,
+        },
+      ],
+    });
+    await Cart.updateOne(
+      { guestId: "guest-merge-expired-claim" },
+      {
+        $set: {
+          mergeLockToken: "stale-merge-claim",
+          mergeLockExpiresAt: new Date(Date.now() - 60_000),
+        },
+      }
+    );
+
+    const loginResponse = await loginBuyer({
+      "x-guest-id": "guest-merge-expired-claim",
+    });
+
+    expect(loginResponse.status).toBe(200);
+
+    const userCart = await Cart.findOne({ user: buyer._id }).select(
+      "+cartRevision +mergeLockToken +mergeLockExpiresAt"
+    );
+    expect(userCart).not.toBeNull();
+    expect(userCart.guestId).toBeUndefined();
+    expect(userCart.products).toHaveLength(1);
+    expect(userCart.products[0].quantity).toBe(2);
+    expect(userCart.totalPrice).toBe(2000);
+    expect(typeof userCart.cartRevision).toBe("number");
+    expect(userCart.mergeLockToken).toBeUndefined();
+    expect(userCart.mergeLockExpiresAt).toBeUndefined();
+    expect(
+      await Cart.countDocuments({ guestId: "guest-merge-expired-claim" })
+    ).toBe(0);
+  });
+
+  it("defers merging and blocks mutations while an active merge claim exists", async () => {
+    const guestCart = await Cart.create({
+      guestId: "guest-merge-active-claim",
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 2,
+        },
+      ],
+    });
+    await Cart.create({
+      user: buyer._id,
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 1,
+        },
+      ],
+    });
+    await Cart.updateOne(
+      { _id: guestCart._id },
+      {
+        $set: {
+          mergeLockToken: "active-merge-claim",
+          mergeLockExpiresAt: new Date(Date.now() + 60_000),
+        },
+      }
+    );
+    const headers = { "x-guest-id": "guest-merge-active-claim" };
+
+    const loginResponse = await loginBuyer(headers);
+
+    expect(loginResponse.status).toBe(200);
+    expect(
+      await Cart.countDocuments({ guestId: "guest-merge-active-claim" })
+    ).toBe(1);
+    const unchangedUserCart = await Cart.findOne({ user: buyer._id });
+    expect(unchangedUserCart.products[0].quantity).toBe(1);
+
+    const lineId = guestCart.products[0]._id;
+    const blockedAdd = await addCartItem(itemBody({ quantity: 1 }), headers);
+    const blockedUpdate = await updateCartItem(lineId, { quantity: 3 }, headers);
+    const blockedDelete = await deleteCartItem(lineId, headers);
+    const blockedClear = await clearCart(headers);
+
+    expect(blockedAdd.status).toBe(409);
+    expect(blockedAdd.body.message).toBe("Cart is being merged; please retry");
+    expect(blockedUpdate.status).toBe(409);
+    expect(blockedUpdate.body.message).toBe("Cart is being merged; please retry");
+    expect(blockedDelete.status).toBe(409);
+    expect(blockedDelete.body.message).toBe("Cart is being merged; please retry");
+    expect(blockedClear.status).toBe(409);
+    expect(blockedClear.body.message).toBe("Cart is being merged; please retry");
+
+    const unchangedGuestCart = await Cart.findById(guestCart._id);
+    expect(unchangedGuestCart.products).toHaveLength(1);
+    expect(unchangedGuestCart.products[0].quantity).toBe(2);
+
+    await Cart.updateOne(
+      { _id: guestCart._id },
+      { $set: { mergeLockExpiresAt: new Date(Date.now() - 1000) } }
+    );
+    const retryLogin = await loginBuyer(headers);
+
+    expect(retryLogin.status).toBe(200);
+    const mergedUserCart = await Cart.findOne({ user: buyer._id });
+    expect(mergedUserCart.products).toHaveLength(1);
+    expect(mergedUserCart.products[0].quantity).toBe(3);
+    expect(mergedUserCart.totalPrice).toBe(3000);
+    expect(
+      await Cart.countDocuments({ guestId: "guest-merge-active-claim" })
+    ).toBe(0);
+  });
+
+  it("preserves a concurrent user-cart add while login merges a guest cart", async () => {
+    const initialLogin = await loginBuyer();
+    const token = initialLogin.body.token;
+
+    await Cart.create({
+      guestId: "guest-merge-concurrent-add",
+      products: [
+        {
+          productId: product._id,
+          size: "M",
+          color: "Red",
+          quantity: 2,
+        },
+      ],
+    });
+    await Cart.create({
+      user: buyer._id,
+      products: [
+        {
+          productId: product._id,
+          size: "L",
+          color: "Blue",
+          quantity: 1,
+        },
+      ],
+    });
+
+    const [loginResponse, addResponse] = await Promise.all([
+      loginBuyer({ "x-guest-id": "guest-merge-concurrent-add" }),
+      addCartItem(
+        itemBody({ size: "L", color: "Blue", quantity: 2 }),
+        { Authorization: `Bearer ${token}` }
+      ),
+    ]);
+
+    expect(loginResponse.status).toBe(200);
+    expect(addResponse.status).toBe(200);
+
+    const userCart = await Cart.findOne({ user: buyer._id });
+    expect(userCart.products).toHaveLength(2);
+    expect(
+      userCart.products.find((line) => line.size === "M" && line.color === "Red")
+        .quantity
+    ).toBe(2);
+    expect(
+      userCart.products.find(
+        (line) => line.size === "L" && line.color === "Blue"
+      ).quantity
+    ).toBe(3);
+    expect(userCart.totalPrice).toBe(5000);
+    expect(
+      await Cart.countDocuments({ guestId: "guest-merge-concurrent-add" })
+    ).toBe(0);
   });
 });

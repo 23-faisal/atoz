@@ -4,6 +4,11 @@ import Product from "../models/product.model.js";
 import errorHandler from "../utils/errorHandler.js";
 
 export const CHECKOUT_CLAIM_TTL_MS = 2 * 60 * 1000;
+export const CART_MERGE_CLAIM_TTL_MS = 2 * 60 * 1000;
+
+const MAX_CART_UPDATE_ATTEMPTS = 10;
+const CART_CONFLICT_MESSAGE = "Cart changed while updating; please retry";
+const CART_MERGE_MESSAGE = "Cart is being merged; please retry";
 
 /**
  * Resolve the cart owner from a request.
@@ -107,17 +112,64 @@ export const buildCartItems = async (user) => {
 
 /**
  * Load the owner's cart, creating an empty one on first use.
+ *
+ * Upserting against the unique owner indexes ensures concurrent first requests
+ * share one cart instead of creating duplicates that lose lines.
  */
 export const getOrCreateCart = async ({ user, guestId } = {}) => {
   const owner = resolveCartOwner({ user, guestId });
-
   const existingCart = await Cart.findOne(owner);
 
   if (existingCart) {
     return existingCart;
   }
 
-  return Cart.create({ ...owner, products: [], totalPrice: 0 });
+  try {
+    return await Cart.findOneAndUpdate(
+      owner,
+      {
+        $setOnInsert: {
+          ...owner,
+          products: [],
+          totalPrice: 0,
+          cartRevision: 0,
+        },
+      },
+      { upsert: true, returnDocument: "after" }
+    );
+  } catch (error) {
+    if (error?.code === 11000) {
+      const racedCart = await Cart.findOne(owner);
+
+      if (racedCart) {
+        return racedCart;
+      }
+    }
+
+    throw error;
+  }
+};
+
+const revisionFilter = (revision) =>
+  revision === 0 ? { $in: [0, null] } : revision;
+
+const cartNotLockedFilter = (now = new Date()) => ({
+  $or: [
+    { mergeLockExpiresAt: { $exists: false } },
+    { mergeLockExpiresAt: null },
+    { mergeLockExpiresAt: { $lte: now } },
+  ],
+});
+
+const assertCartNotLocked = async (cartId) => {
+  const cart = await Cart.findById(cartId).select("+mergeLockExpiresAt");
+
+  if (
+    cart?.mergeLockExpiresAt &&
+    cart.mergeLockExpiresAt.getTime() > Date.now()
+  ) {
+    throw errorHandler(409, CART_MERGE_MESSAGE);
+  }
 };
 
 /**
@@ -184,6 +236,7 @@ export const clearCartAfterCheckout = async (cartId, claimToken) => {
         checkoutLockToken: 1,
         checkoutLockExpiresAt: 1,
       },
+      $inc: { cartRevision: 1 },
     }
   );
 
@@ -195,12 +248,37 @@ export const clearCartAfterCheckout = async (cartId, claimToken) => {
 const normalizeVariant = (value) =>
   typeof value === "string" ? value.trim().toLowerCase() : "";
 
+const escapeRegExp = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const variantPattern = (value) => {
+  const normalized = typeof value === "string" ? value.trim() : "";
+
+  return new RegExp(`^\\s*${escapeRegExp(normalized)}\\s*$`, "i");
+};
+
+const variantFilter = ({ productId, size, color }) => ({
+  productId,
+  size: variantPattern(size),
+  color: variantPattern(color),
+});
+
+const findMatchingLine = (products, { productId, size, color }) =>
+  products.find(
+    (line) =>
+      String(line.productId) === String(productId) &&
+      normalizeVariant(line.size) === normalizeVariant(size) &&
+      normalizeVariant(line.color) === normalizeVariant(color)
+  );
+
 /**
  * Add a line to the owner's cart.
  *
  * The product must be published and the requested size and colour must be
  * offered by it. A matching product+size+colour line is incremented instead of
  * duplicated, and the combined quantity may never exceed available stock.
+ * Both the increment and the new-line push are single conditional updates so
+ * concurrent cart mutations cannot overwrite each other.
  */
 export const addItemToCart = async ({
   user,
@@ -239,19 +317,17 @@ export const addItemToCart = async ({
   }
 
   const owner = resolveCartOwner({ user, guestId });
-  const existingCart = await Cart.findOne(owner);
+  let cart = await Cart.findOne(owner);
+  const currentLine = cart
+    ? findMatchingLine(cart.products, {
+        productId: product._id,
+        size: requestedSize,
+        color: requestedColor,
+      })
+    : null;
+  const currentQuantity = currentLine ? toQuantity(currentLine.quantity) : 0;
 
-  const existingItem = existingCart?.products.find(
-    (item) =>
-      String(item.productId) === String(product._id) &&
-      normalizeVariant(item.size) === normalizeVariant(requestedSize) &&
-      normalizeVariant(item.color) === normalizeVariant(requestedColor)
-  );
-
-  const currentQuantity = existingItem ? toQuantity(existingItem.quantity) : 0;
-  const newQuantity = currentQuantity + quantity;
-
-  if (newQuantity > product.countInStock) {
+  if (currentQuantity + quantity > product.countInStock) {
     const remaining = product.countInStock - currentQuantity;
 
     throw errorHandler(
@@ -262,23 +338,99 @@ export const addItemToCart = async ({
     );
   }
 
-  const cart = existingCart ?? (await getOrCreateCart({ user, guestId }));
-
-  if (existingItem) {
-    existingItem.quantity = newQuantity;
-  } else {
-    cart.products.push({
-      productId: product._id,
-      name: product.name,
-      image: product.images?.[0]?.url,
-      price: getEffectivePrice(product),
-      size: requestedSize,
-      color: requestedColor,
-      quantity,
-    });
+  if (!cart) {
+    cart = await getOrCreateCart(owner);
   }
 
-  return cart;
+  const match = variantFilter({
+    productId: product._id,
+    size: requestedSize,
+    color: requestedColor,
+  });
+  const newLine = {
+    productId: product._id,
+    name: product.name,
+    image: product.images?.[0]?.url,
+    price: getEffectivePrice(product),
+    size: requestedSize,
+    color: requestedColor,
+    quantity,
+  };
+
+  for (let attempt = 0; attempt < MAX_CART_UPDATE_ATTEMPTS; attempt += 1) {
+    const incremented = await Cart.findOneAndUpdate(
+      {
+        _id: cart._id,
+        ...cartNotLockedFilter(),
+        products: {
+          $elemMatch: {
+            ...match,
+            quantity: { $lte: product.countInStock - quantity },
+          },
+        },
+      },
+      { $inc: { "products.$.quantity": quantity, cartRevision: 1 } },
+      { returnDocument: "after" }
+    );
+
+    if (incremented) {
+      return incremented;
+    }
+
+    const pushed =
+      quantity <= product.countInStock
+        ? await Cart.findOneAndUpdate(
+            {
+              _id: cart._id,
+              ...cartNotLockedFilter(),
+              $nor: [{ products: { $elemMatch: match } }],
+            },
+            {
+              $push: { products: { ...newLine } },
+              $inc: { cartRevision: 1 },
+            },
+            { returnDocument: "after" }
+          )
+        : null;
+
+    if (pushed) {
+      return pushed;
+    }
+
+    const fresh = await Cart.findById(cart._id).select("+mergeLockExpiresAt");
+
+    if (!fresh) {
+      cart = await getOrCreateCart(owner);
+      continue;
+    }
+
+    if (
+      fresh.mergeLockExpiresAt &&
+      fresh.mergeLockExpiresAt.getTime() > Date.now()
+    ) {
+      throw errorHandler(409, CART_MERGE_MESSAGE);
+    }
+
+    const existingItem = findMatchingLine(fresh.products, {
+      productId: product._id,
+      size: requestedSize,
+      color: requestedColor,
+    });
+    const currentQuantity = existingItem ? toQuantity(existingItem.quantity) : 0;
+
+    if (currentQuantity + quantity > product.countInStock) {
+      const remaining = product.countInStock - currentQuantity;
+
+      throw errorHandler(
+        400,
+        remaining > 0
+          ? `Only ${remaining} more item(s) can be added`
+          : "Requested quantity exceeds available stock"
+      );
+    }
+  }
+
+  throw errorHandler(409, CART_CONFLICT_MESSAGE);
 };
 
 /**
@@ -286,7 +438,8 @@ export const addItemToCart = async ({
  *
  * The line must belong to the owner's cart, and the new quantity may not exceed
  * the product's available stock. Removing a line is handled separately by the
- * delete endpoint; a quantity of zero is rejected here.
+ * delete endpoint; a quantity of zero is rejected here. Only the matching line
+ * is updated so concurrent changes to other lines are preserved.
  */
 export const updateCartItemQuantity = async ({
   user,
@@ -295,64 +448,107 @@ export const updateCartItemQuantity = async ({
   quantity,
 }) => {
   const owner = resolveCartOwner({ user, guestId });
-  const cart = await Cart.findOne(owner);
 
-  if (!cart) {
-    throw errorHandler(404, "Cart not found");
-  }
+  for (let attempt = 0; attempt < MAX_CART_UPDATE_ATTEMPTS; attempt += 1) {
+    const cart = await Cart.findOne(owner);
 
-  const item = cart.products.find(
-    (line) => String(line._id) === String(lineId)
-  );
+    if (!cart) {
+      throw errorHandler(404, "Cart not found");
+    }
 
-  if (!item) {
-    throw errorHandler(404, "Cart item not found");
-  }
-
-  const product = await Product.findById(item.productId);
-
-  if (!product) {
-    throw errorHandler(404, "Product not found");
-  }
-
-  if (product.countInStock <= 0) {
-    throw errorHandler(400, "This product is out of stock");
-  }
-
-  if (quantity > product.countInStock) {
-    throw errorHandler(
-      400,
-      `Only ${product.countInStock} item(s) are available`
+    const item = cart.products.find(
+      (line) => String(line._id) === String(lineId)
     );
+
+    if (!item) {
+      throw errorHandler(404, "Cart item not found");
+    }
+
+    const product = await Product.findById(item.productId);
+
+    if (!product) {
+      throw errorHandler(404, "Product not found");
+    }
+
+    if (product.countInStock <= 0) {
+      throw errorHandler(400, "This product is out of stock");
+    }
+
+    if (quantity > product.countInStock) {
+      throw errorHandler(
+        400,
+        `Only ${product.countInStock} item(s) are available`
+      );
+    }
+
+    const updated = await Cart.findOneAndUpdate(
+      {
+        _id: cart._id,
+        ...cartNotLockedFilter(),
+        "products._id": item._id,
+      },
+      {
+        $set: { "products.$.quantity": quantity },
+        $inc: { cartRevision: 1 },
+      },
+      { returnDocument: "after" }
+    );
+
+    if (updated) {
+      return updated;
+    }
+
+    await assertCartNotLocked(cart._id);
   }
 
-  item.quantity = quantity;
-
-  return cart;
+  throw errorHandler(409, CART_CONFLICT_MESSAGE);
 };
 
 /**
  * Remove a single line from the owner's cart.
+ *
+ * Pulling the matching line atomically preserves lines added or changed
+ * concurrently in other requests.
  */
 export const removeCartItem = async ({ user, guestId, lineId }) => {
   const owner = resolveCartOwner({ user, guestId });
-  const cart = await Cart.findOne(owner);
 
-  if (!cart) {
-    throw errorHandler(404, "Cart not found");
+  for (let attempt = 0; attempt < MAX_CART_UPDATE_ATTEMPTS; attempt += 1) {
+    const cart = await Cart.findOne(owner);
+
+    if (!cart) {
+      throw errorHandler(404, "Cart not found");
+    }
+
+    const item = cart.products.find(
+      (line) => String(line._id) === String(lineId)
+    );
+
+    if (!item) {
+      throw errorHandler(404, "Cart item not found");
+    }
+
+    const updated = await Cart.findOneAndUpdate(
+      {
+        _id: cart._id,
+        ...cartNotLockedFilter(),
+        "products._id": item._id,
+      },
+      {
+        $pull: { products: { _id: item._id } },
+        $inc: { cartRevision: 1 },
+      },
+      { returnDocument: "after" }
+    );
+
+    if (updated) {
+      return updated;
+    }
+
+    await assertCartNotLocked(cart._id);
   }
 
-  const itemIndex = cart.products.findIndex(
-    (line) => String(line._id) === String(lineId)
-  );
-
-  if (itemIndex === -1) {
-    throw errorHandler(404, "Cart item not found");
-  }
-
-  cart.products.splice(itemIndex, 1);
-
-  return cart;
+  throw errorHandler(409, CART_CONFLICT_MESSAGE);
 };
 
 /**
@@ -361,12 +557,112 @@ export const removeCartItem = async ({ user, guestId, lineId }) => {
  * Clearing is idempotent: a missing cart is created and returned empty.
  */
 export const clearCart = async ({ user, guestId }) => {
-  const cart = await getOrCreateCart({ user, guestId });
+  const owner = resolveCartOwner({ user, guestId });
+  let cart = await getOrCreateCart(owner);
 
-  cart.products = [];
-  cart.totalPrice = 0;
+  for (let attempt = 0; attempt < MAX_CART_UPDATE_ATTEMPTS; attempt += 1) {
+    const cleared = await Cart.findOneAndUpdate(
+      { _id: cart._id, ...cartNotLockedFilter() },
+      {
+        $set: { products: [], totalPrice: 0 },
+        $inc: { cartRevision: 1 },
+      },
+      { returnDocument: "after" }
+    );
 
-  return cart;
+    if (cleared) {
+      return cleared;
+    }
+
+    await assertCartNotLocked(cart._id);
+    cart = await getOrCreateCart(owner);
+  }
+
+  throw errorHandler(409, CART_CONFLICT_MESSAGE);
+};
+
+const mergeLineIntoCart = async ({
+  cartId,
+  productId,
+  size,
+  color,
+  quantity,
+  stock,
+}) => {
+  const match = variantFilter({ productId, size, color });
+  const cappedQuantity = Math.min(quantity, stock);
+
+  for (let attempt = 0; attempt < MAX_CART_UPDATE_ATTEMPTS; attempt += 1) {
+    const incremented = await Cart.findOneAndUpdate(
+      {
+        _id: cartId,
+        products: {
+          $elemMatch: {
+            ...match,
+            quantity: { $lte: stock - quantity },
+          },
+        },
+      },
+      { $inc: { "products.$.quantity": quantity, cartRevision: 1 } },
+      { returnDocument: "after" }
+    );
+
+    if (incremented) {
+      return;
+    }
+
+    const capped = await Cart.findOneAndUpdate(
+      {
+        _id: cartId,
+        products: {
+          $elemMatch: {
+            ...match,
+            quantity: { $gt: stock - quantity },
+          },
+        },
+      },
+      {
+        $set: { "products.$.quantity": stock },
+        $inc: { cartRevision: 1 },
+      },
+      { returnDocument: "after" }
+    );
+
+    if (capped) {
+      return;
+    }
+
+    const pushed = await Cart.findOneAndUpdate(
+      {
+        _id: cartId,
+        $nor: [{ products: { $elemMatch: match } }],
+      },
+      {
+        $push: {
+          products: {
+            productId,
+            size,
+            color,
+            quantity: cappedQuantity,
+          },
+        },
+        $inc: { cartRevision: 1 },
+      },
+      { returnDocument: "after" }
+    );
+
+    if (pushed) {
+      return;
+    }
+
+    const exists = await Cart.exists({ _id: cartId });
+
+    if (!exists) {
+      throw errorHandler(404, "Cart not found");
+    }
+  }
+
+  throw errorHandler(409, CART_CONFLICT_MESSAGE);
 };
 
 /**
@@ -375,6 +671,8 @@ export const clearCart = async ({ user, guestId }) => {
  * Matching product+size+color lines are combined, new lines are added, and
  * quantities are capped at available stock. A missing user cart adopts the
  * guest cart; the guest cart is removed once its lines have been merged.
+ * A hidden expiring claim ensures only one login applies the guest cart, and
+ * per-line atomic updates preserve concurrent user-cart mutations.
  */
 export const mergeGuestCart = async ({ user, guestId } = {}) => {
   const normalizedGuestId =
@@ -390,62 +688,113 @@ export const mergeGuestCart = async ({ user, guestId } = {}) => {
     return null;
   }
 
-  const userCart = await Cart.findOne({ user });
-
-  if (!userCart) {
-    guestCart.user = user;
-    guestCart.guestId = undefined;
-
-    await recalculateCartTotals(guestCart);
-    await guestCart.save();
-
-    return guestCart;
-  }
-
-  const products = await Product.find({
-    _id: { $in: guestCart.products.map((line) => line.productId) },
-  });
-  const productsById = new Map(
-    products.map((product) => [String(product._id), product])
+  const claimToken = randomUUID();
+  const now = new Date();
+  const claimedGuest = await Cart.findOneAndUpdate(
+    {
+      _id: guestCart._id,
+      guestId: normalizedGuestId,
+      $or: [
+        { mergeLockExpiresAt: { $exists: false } },
+        { mergeLockExpiresAt: null },
+        { mergeLockExpiresAt: { $lte: now } },
+      ],
+    },
+    {
+      $set: {
+        mergeLockToken: claimToken,
+        mergeLockExpiresAt: new Date(now.getTime() + CART_MERGE_CLAIM_TTL_MS),
+      },
+    },
+    { returnDocument: "after" }
   );
 
-  guestCart.products.forEach((guestLine) => {
-    const product = productsById.get(String(guestLine.productId));
-    const stock = Number(product?.countInStock ?? 0);
+  if (!claimedGuest) {
+    return null;
+  }
 
-    if (!product || stock <= 0) {
-      return;
+  try {
+    let userCart = await Cart.findOne({ user });
+
+    if (!userCart) {
+      let adopted = null;
+
+      try {
+        adopted = await Cart.findOneAndUpdate(
+          {
+            _id: claimedGuest._id,
+            guestId: normalizedGuestId,
+            mergeLockToken: claimToken,
+          },
+          {
+            $set: { user },
+            $unset: {
+              guestId: 1,
+              mergeLockToken: 1,
+              mergeLockExpiresAt: 1,
+            },
+            $inc: { cartRevision: 1 },
+          },
+          { returnDocument: "after" }
+        );
+      } catch (error) {
+        if (error?.code !== 11000) {
+          throw error;
+        }
+
+        userCart = await Cart.findOne({ user });
+      }
+
+      if (adopted) {
+        return refreshCart(adopted._id);
+      }
+
+      if (!userCart) {
+        throw errorHandler(409, CART_CONFLICT_MESSAGE);
+      }
     }
 
-    const existingItem = userCart.products.find(
-      (line) =>
-        String(line.productId) === String(guestLine.productId) &&
-        normalizeVariant(line.size) === normalizeVariant(guestLine.size) &&
-        normalizeVariant(line.color) === normalizeVariant(guestLine.color)
-    );
-    const guestQuantity = toQuantity(guestLine.quantity);
-
-    if (existingItem) {
-      existingItem.quantity = Math.min(
-        toQuantity(existingItem.quantity) + guestQuantity,
-        stock
-      );
-      return;
-    }
-
-    userCart.products.push({
-      productId: guestLine.productId,
-      size: guestLine.size,
-      color: guestLine.color,
-      quantity: Math.min(guestQuantity, stock),
+    const products = await Product.find({
+      _id: {
+        $in: claimedGuest.products.map((line) => line.productId),
+      },
     });
-  });
+    const productsById = new Map(
+      products.map((product) => [String(product._id), product])
+    );
 
-  await recalculateCartTotals(userCart);
-  await userCart.save();
-  await guestCart.deleteOne();
+    for (const guestLine of claimedGuest.products) {
+      const product = productsById.get(String(guestLine.productId));
+      const stock = Number(product?.countInStock ?? 0);
 
-  return userCart;
+      if (!product || stock <= 0) {
+        continue;
+      }
+
+      await mergeLineIntoCart({
+        cartId: userCart._id,
+        productId: product._id,
+        size: guestLine.size,
+        color: guestLine.color,
+        quantity: toQuantity(guestLine.quantity),
+        stock,
+      });
+    }
+
+    await Cart.deleteOne({
+      _id: claimedGuest._id,
+      mergeLockToken: claimToken,
+    });
+
+    return refreshCart(userCart._id);
+  } catch (error) {
+    await Cart.updateOne(
+      { _id: claimedGuest._id, mergeLockToken: claimToken },
+      { $unset: { mergeLockToken: 1, mergeLockExpiresAt: 1 } }
+    );
+
+    throw error;
+  }
 };
 
 /**
@@ -488,4 +837,41 @@ export const recalculateCartTotals = async (cart) => {
   cart.totalPrice = roundCurrency(totalPrice);
 
   return cart;
+};
+
+/**
+ * Recalculate a cart and persist its refresh only if no other mutation landed
+ * in the meantime. Concurrent changes bump `cartRevision`, so a stale refresh
+ * retries against the new cart state instead of restoring deleted lines or
+ * dropping newly added ones.
+ */
+export const refreshCart = async (cartId) => {
+  for (let attempt = 0; attempt < MAX_CART_UPDATE_ATTEMPTS; attempt += 1) {
+    const cart = await Cart.findById(cartId).select("+cartRevision");
+
+    if (!cart) {
+      throw errorHandler(404, "Cart not found");
+    }
+
+    const revision = Number(cart.cartRevision ?? 0);
+    await recalculateCartTotals(cart);
+
+    const updated = await Cart.findOneAndUpdate(
+      { _id: cart._id, cartRevision: revisionFilter(revision) },
+      {
+        $set: {
+          products: cart.products,
+          totalPrice: cart.totalPrice,
+        },
+        $inc: { cartRevision: 1 },
+      },
+      { returnDocument: "after" }
+    );
+
+    if (updated) {
+      return updated;
+    }
+  }
+
+  throw errorHandler(409, CART_CONFLICT_MESSAGE);
 };
