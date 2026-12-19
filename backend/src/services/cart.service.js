@@ -1,6 +1,9 @@
+import { randomUUID } from "node:crypto";
 import Cart from "../models/cart.model.js";
 import Product from "../models/product.model.js";
 import errorHandler from "../utils/errorHandler.js";
+
+export const CHECKOUT_CLAIM_TTL_MS = 2 * 60 * 1000;
 
 /**
  * Resolve the cart owner from a request.
@@ -115,6 +118,78 @@ export const getOrCreateCart = async ({ user, guestId } = {}) => {
   }
 
   return Cart.create({ ...owner, products: [], totalPrice: 0 });
+};
+
+/**
+ * Claim a cart for one checkout attempt.
+ *
+ * The lock is a single conditional update: only a cart with no active claim
+ * (missing or expired) can be claimed, so two concurrent order requests for
+ * the same cart can never both proceed. The token lets the winner clear or
+ * release only its own claim.
+ */
+export const claimCartForCheckout = async (cartId) => {
+  const claimToken = randomUUID();
+  const now = new Date();
+  const claimed = await Cart.findOneAndUpdate(
+    {
+      _id: cartId,
+      $or: [
+        { checkoutLockExpiresAt: { $exists: false } },
+        { checkoutLockExpiresAt: { $lte: now } },
+      ],
+    },
+    {
+      $set: {
+        checkoutLockToken: claimToken,
+        checkoutLockExpiresAt: new Date(now.getTime() + CHECKOUT_CLAIM_TTL_MS),
+      },
+    },
+    { returnDocument: "after" }
+  );
+
+  if (!claimed) {
+    throw errorHandler(409, "Checkout is already in progress");
+  }
+
+  return claimToken;
+};
+
+export const releaseCartCheckoutClaim = async (cartId, claimToken) => {
+  if (!claimToken) {
+    return;
+  }
+
+  await Cart.updateOne(
+    { _id: cartId, checkoutLockToken: claimToken },
+    {
+      $unset: {
+        checkoutLockToken: 1,
+        checkoutLockExpiresAt: 1,
+      },
+    }
+  );
+};
+
+/**
+ * Empty the cart and release its checkout claim atomically. A missing match
+ * means the claim expired or was lost before the order could be finalized.
+ */
+export const clearCartAfterCheckout = async (cartId, claimToken) => {
+  const result = await Cart.updateOne(
+    { _id: cartId, checkoutLockToken: claimToken },
+    {
+      $set: { products: [], totalPrice: 0 },
+      $unset: {
+        checkoutLockToken: 1,
+        checkoutLockExpiresAt: 1,
+      },
+    }
+  );
+
+  if (result.matchedCount !== 1) {
+    throw errorHandler(409, "Checkout claim expired; please try again");
+  }
 };
 
 const normalizeVariant = (value) =>

@@ -2,7 +2,12 @@ import Order from "../models/order.model.js";
 import Product from "../models/product.model.js";
 import mongoose from "mongoose";
 import errorHandler from "../utils/errorHandler.js";
-import { buildCartItems } from "./cart.service.js";
+import {
+  buildCartItems,
+  claimCartForCheckout,
+  clearCartAfterCheckout,
+  releaseCartCheckoutClaim,
+} from "./cart.service.js";
 import { validateCouponForSubtotal } from "./coupon.service.js";
 
 export const ALLOWED_STATUS_TRANSITIONS = {
@@ -115,11 +120,12 @@ export const createOrderFromCart = async ({
     itemsPrice - discountAmount + shippingPrice + taxPrice
   );
 
-  const reserved = await reserveStock(items);
-
+  const claimToken = await claimCartForCheckout(cart._id);
+  let reserved = [];
   let order;
 
   try {
+    reserved = await reserveStock(items);
     order = await Order.create({
       user,
       items,
@@ -136,15 +142,22 @@ export const createOrderFromCart = async ({
       totalPrice,
       stockReserved: true,
     });
+    await clearCartAfterCheckout(cart._id, claimToken);
   } catch (error) {
-    // Never keep units reserved for an order that was not saved.
-    await releaseStock(reserved);
+    try {
+      // Roll back the order and reservation if the cart could not be
+      // finalized, then always release the checkout claim for a retry.
+      if (order) {
+        await Order.deleteOne({ _id: order._id });
+      }
+
+      await releaseStock(reserved);
+    } finally {
+      await releaseCartCheckoutClaim(cart._id, claimToken);
+    }
+
     throw error;
   }
-
-  cart.products = [];
-  cart.totalPrice = 0;
-  await cart.save();
 
   return order;
 };

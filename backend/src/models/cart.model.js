@@ -32,6 +32,10 @@ const cartSchema = new mongoose.Schema(
       required: true,
       default: 0,
     },
+    // Hidden claim fields prevent concurrent checkouts from consuming the same
+    // cart and allow cleanup if a checkout process fails mid-way.
+    checkoutLockToken: { type: String, select: false },
+    checkoutLockExpiresAt: { type: Date, select: false },
   },
   { timestamps: true }
 );

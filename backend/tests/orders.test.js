@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
@@ -315,6 +315,104 @@ describe("POST /api/orders", () => {
     expect(response.status).toBe(400);
     expect(response.body.message).toBe("Validation failed");
     expect(await Order.countDocuments()).toBe(0);
+  });
+
+  it("refuses checkout while a cart claim is active", async () => {
+    await seedCart([line({ quantity: 2 })]);
+    await Cart.updateOne(
+      { user: customer._id },
+      {
+        $set: {
+          checkoutLockToken: "active-claim",
+          checkoutLockExpiresAt: new Date(Date.now() + 60_000),
+        },
+      }
+    );
+
+    const response = await postOrder(orderBody());
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe("Checkout is already in progress");
+    expect(await Order.countDocuments()).toBe(0);
+    expect((await Product.findById(product._id)).countInStock).toBe(10);
+
+    const cart = await Cart.findOne({ user: customer._id }).select(
+      "+checkoutLockToken"
+    );
+    expect(cart.checkoutLockToken).toBe("active-claim");
+    expect(cart.products).toHaveLength(1);
+  });
+
+  it("reclaims an expired cart claim and clears the cart", async () => {
+    await seedCart([line({ quantity: 2 })]);
+    await Cart.updateOne(
+      { user: customer._id },
+      {
+        $set: {
+          checkoutLockToken: "expired-claim",
+          checkoutLockExpiresAt: new Date(Date.now() - 60_000),
+        },
+      }
+    );
+
+    const response = await postOrder(orderBody());
+
+    expect(response.status).toBe(201);
+    expect((await Product.findById(product._id)).countInStock).toBe(8);
+
+    const cart = await Cart.findOne({ user: customer._id }).select(
+      "+checkoutLockToken +checkoutLockExpiresAt"
+    );
+    expect(cart.products).toEqual([]);
+    expect(cart.checkoutLockToken).toBeUndefined();
+    expect(cart.checkoutLockExpiresAt).toBeUndefined();
+  });
+
+  it("allows only one of two concurrent checkouts for the same cart", async () => {
+    await seedCart([line({ quantity: 2 })]);
+
+    const [first, second] = await Promise.all([
+      postOrder(orderBody()),
+      postOrder(orderBody()),
+    ]);
+    const statuses = [first.status, second.status].sort((a, b) => a - b);
+
+    expect(statuses[0]).toBe(201);
+    expect([400, 409]).toContain(statuses[1]);
+    expect(await Order.countDocuments()).toBe(1);
+    expect((await Product.findById(product._id)).countInStock).toBe(8);
+
+    const cart = await Cart.findOne({ user: customer._id });
+    expect(cart.products).toEqual([]);
+    expect(cart.totalPrice).toBe(0);
+  });
+
+  it("releases the claim and stock when order creation fails", async () => {
+    await seedCart([line({ quantity: 2 })]);
+    const createSpy = vi
+      .spyOn(Order, "create")
+      .mockRejectedValueOnce(new Error("write failed"));
+
+    try {
+      const failed = await postOrder(orderBody());
+
+      expect(failed.status).toBe(500);
+      expect(await Order.countDocuments()).toBe(0);
+      expect((await Product.findById(product._id)).countInStock).toBe(10);
+    } finally {
+      createSpy.mockRestore();
+    }
+
+    const claimed = await Cart.findOne({ user: customer._id }).select(
+      "+checkoutLockToken"
+    );
+    expect(claimed.checkoutLockToken).toBeUndefined();
+    expect(claimed.products).toHaveLength(1);
+
+    const retry = await postOrder(orderBody());
+
+    expect(retry.status).toBe(201);
+    expect((await Product.findById(product._id)).countInStock).toBe(8);
   });
 });
 
