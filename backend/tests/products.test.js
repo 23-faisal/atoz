@@ -845,6 +845,143 @@ describe("Duplicate SKU conflicts", () => {
   });
 });
 
+describe("Product payload validation and SEO metadata", () => {
+  const productPayload = (overrides = {}) => ({
+    name: "Meta Linen Shirt",
+    description: "Shirt used to verify metadata persistence.",
+    price: 1800,
+    discountPrice: 1500,
+    countInStock: 7,
+    sku: "TEST-META-SHIRT",
+    category: "Shirts",
+    brand: "AtoZ",
+    sizes: ["M"],
+    colors: ["Red"],
+    collections: "Summer",
+    material: "Linen",
+    gender: "Men",
+    images: [{ url: "https://example.com/meta-shirt.jpg" }],
+    isPublished: true,
+    metaTitle: "  Linen Shirt | AtoZ  ",
+    metaDescription: "  Breathable linen shirt for summer.  ",
+    metaKeywords: "  linen, summer shirt  ",
+    ...overrides,
+  });
+
+  const createProduct = (payload, token = adminToken) =>
+    request(app)
+      .post("/api/products/create-product")
+      .set("Authorization", `Bearer ${token}`)
+      .send(payload);
+
+  it("persists trimmed SEO metadata and ignores a client-supplied owner", async () => {
+    const spoofedOwner = new mongoose.Types.ObjectId();
+    const admin = await User.findOne({ email: "admin@atoz.com" });
+
+    const response = await createProduct(
+      productPayload({
+        name: "  Meta Linen Shirt  ",
+        sku: "  TEST-META-SHIRT  ",
+        user: spoofedOwner.toString(),
+      })
+    );
+
+    expect(response.status).toBe(201);
+    expect(response.body.product).toMatchObject({
+      name: "Meta Linen Shirt",
+      sku: "TEST-META-SHIRT",
+      price: 1800,
+      discountPrice: 1500,
+      metaTitle: "Linen Shirt | AtoZ",
+      metaDescription: "Breathable linen shirt for summer.",
+      metaKeywords: "linen, summer shirt",
+    });
+    expect(String(response.body.product.user)).toBe(String(admin._id));
+  });
+
+  it("updates SEO metadata through the full edit payload", async () => {
+    const product = await Product.findOne({ sku: "TEST-CLASSIC-TEE" });
+
+    const response = await request(app)
+      .put(`/api/products/edit-product/${product._id}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(
+        productPayload({
+          name: "Updated Meta Tee",
+          sku: "TEST-CLASSIC-TEE",
+          discountPrice: 550,
+          metaTitle: "Updated cotton tee",
+          metaDescription: "Soft everyday cotton tee.",
+          metaKeywords: "cotton, tee",
+        })
+      );
+
+    expect(response.status).toBe(200);
+    expect(response.body.product).toMatchObject({
+      name: "Updated Meta Tee",
+      metaTitle: "Updated cotton tee",
+      metaDescription: "Soft everyday cotton tee.",
+      metaKeywords: "cotton, tee",
+    });
+
+    const stored = await Product.findById(product._id);
+    expect(stored.metaTitle).toBe("Updated cotton tee");
+    expect(stored.metaKeywords).toBe("cotton, tee");
+  });
+
+  it.each([
+    [
+      "a non-positive price",
+      { price: 0 },
+      "price",
+      "Price must be greater than 0",
+    ],
+    [
+      "a non-positive discount price",
+      { discountPrice: 0 },
+      "discountPrice",
+      "Discount price must be greater than 0",
+    ],
+    [
+      "a discount greater than the price",
+      { discountPrice: 1900 },
+      "discountPrice",
+      "Discount price cannot be greater than price",
+    ],
+    [
+      "a fractional stock count",
+      { countInStock: 1.5 },
+      "countInStock",
+      "Count must be a whole number",
+    ],
+    [
+      "a blank size entry",
+      { sizes: ["  "] },
+      "sizes.0",
+      "size cannot be empty",
+    ],
+    [
+      "an empty color list",
+      { colors: [] },
+      "colors",
+      "At least one color is required",
+    ],
+  ])(
+    "rejects %s",
+    async (_label, overrides, field, message) => {
+      const response = await createProduct(productPayload(overrides));
+
+      expect(response.status).toBe(400);
+      expect(response.body.message).toBe("Validation failed");
+      expect(response.body.details).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field, message }),
+        ])
+      );
+    }
+  );
+});
+
 describe("PUT /api/products/edit-product/:id", () => {
   const updatePayload = (overrides = {}) => ({
     name: "Updated Cotton Tee",
