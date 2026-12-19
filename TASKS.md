@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 600 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 606 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 507 tests passing across 73 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
 | Frontend dependency audit | `cd frontend && npm audit` | **available** — 0 vulnerabilities (clean lockfile with React Router 7, Zod 4, React Hook Form 7.94, and a patched transitive `glob` override) |
@@ -39,12 +39,12 @@
 | Backend auth API | `DONE` | Cookie + Bearer auth, atomic rotating refresh sessions, password change, email verification/resend, password reset with session revocation, logout, logout-all with token-version revocation, and saved addresses |
 | Backend product API | `DONE` | CRUD, published-only reads, trimmed/typed payload validation, SEO metadata storage, escaped search, validated price filters, pagination, disjunctive filter facet counts, malformed-id 404s, and targeted schema indexes |
 | Cart API | `DONE` | Guest carts, authenticated carts, merge on login, and an atomic per-cart checkout claim |
-| Order/payment/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; single-order concurrent checkout, atomically claimed order/payment transitions with race-safe single stock restoration; SSLCommerz sandbox/live-ready with idempotent IPN |
+| Order/payment/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; single-order concurrent checkout, atomically claimed order/payment transitions with race-safe single stock restoration, single-flight payment session creation/reuse; SSLCommerz sandbox/live-ready with idempotent IPN |
 | Admin API | `DONE` | Users, products, orders, coupons, dashboard metrics, audit logs, and Cloudinary uploads |
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1107 automated tests (600 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, and a clean frontend dependency audit (`SEC-01`) |
+| Tests / CI / docs / deployment config | `DONE` | 1113 automated tests (606 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, and a clean frontend dependency audit (`SEC-01`) |
 | Dependency security | `WIP` | Frontend audit is clean (0 vulnerabilities) and backend production dependencies have 0 advisories; backend dev-only `nodemon`/`minimatch` moderate advisories remain tracked as `SEC-02` |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), and the README log aggregation/alerting baseline (MON-02) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
@@ -1698,6 +1698,16 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Testing:** API tests for active-claim rejection, expired-claim recovery, concurrent checkout submissions creating one order/decrement, and simulated order-write failure releasing stock and claim for a successful retry; full backend coverage, lint, and production audit.
 - **Status:** `DONE` — added hidden `checkoutLockToken`/`checkoutLockExpiresAt` fields with a two-minute TTL and atomic claim/release/clear helpers in `cart.service.js`. `createOrderFromCart` now claims the cart before reserving stock, atomically clears the cart with the matching claim token, and rolls back the order, reservation, and claim on failure. Four new tests cover active/expired claims, racing checkouts, and failure recovery; backend now at 600 tests (51 files), coverage thresholds (95.83% statements / 95.83% lines), lint, and production audit pass; commit `b5a1b28`.
 
+### PAY-07 — Prevent duplicate active payment sessions
+- **Priority:** P2
+- **Module:** Backend payments
+- **Objective:** Ensure concurrent or repeated `POST /api/payments/session` requests cannot create multiple gateway sessions or overwrite `payment.transactionId` and orphan an earlier session from IPN lookup.
+- **Likely files:** `backend/src/models/order.model.js`, `backend/src/services/paymentSession.service.js`, `backend/src/controllers/payments/createPaymentSession.controller.js`, `backend/tests/payments.test.js`, `docs/API.md`.
+- **Dependencies:** PAY-02, PAY-03.
+- **Acceptance criteria:** a stored pending session is reused on repeat requests without calling SSLCommerz again; concurrent creation attempts use an atomic hidden expiring claim so only one provider call happens and the loser gets `409`; expired claims are reclaimable; provider failures/interrupted writes release the claim with no session fields persisted; existing partial/legacy or failed-payment session fields are rejected rather than overwritten; an order cancelled while creating the session does not persist it; hidden lock fields are never exposed.
+- **Testing:** API tests for repeat reuse, active-claim conflict, expired-claim recovery, provider-failure retry, cancellation during provider creation, partial/failed legacy fields, and persisted transaction/reference/gateway fields; full backend coverage, lint, and production audit.
+- **Status:** `DONE` — added `payment.gatewayUrl` plus hidden `paymentSessionLockToken`/`paymentSessionLockExpiresAt` on orders, and a new `paymentSession.service.js` with single-flight claim/release, conditional persistence, stored-session reuse, and conflict resolution. The controller now delegates to `startPaymentSession`. Six new tests cover reuse, legacy/failed session refusal, concurrent requests calling the provider once, expired-claim recovery, cancellation during creation, and provider-failure retry; backend now at 606 tests (51 files), coverage thresholds (95.65% statements / 95.65% lines), lint, and production audit pass; commit `d860a91`.
+
 ### SEC-02 — Remediate backend dev-tooling dependency advisories
 - **Priority:** P2
 - **Module:** Backend dev dependencies / security
@@ -1799,4 +1809,4 @@ Why: `SEC-01` cleared all frontend vulnerabilities and confirmed backend product
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** SEC-02 (backend dev-only `nodemon`/`minimatch` advisories; `TODO`); DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, SEC-01, AUTH-15, PROD-FIX-17, ORDER-BE-07, and ORDER-BE-08 complete.
+- **P2:** SEC-02 (backend dev-only `nodemon`/`minimatch` advisories; `TODO`); DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, SEC-01, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, and PAY-07 complete.

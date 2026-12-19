@@ -853,7 +853,7 @@ inactive ones in a way that leaks campaign data beyond the message.
 Order objects contain `items` (product snapshot: `productId`, `name`, `image`,
 `price`, `size`, `color`, `quantity`), `shippingAddress`, `payment`
 (`method`: `cod`/`sslcommerz`, `status`: `pending`/`paid`/`failed`/`refunded`,
-`transactionId`, `reference`, `paidAt`), `status`
+`transactionId`, `reference`, `gatewayUrl`, `paidAt`), `status`
 (`pending`/`processing`/`shipped`/`delivered`/`cancelled`), `itemsPrice`,
 `discountAmount`, `couponCode`, `shippingPrice`, `taxPrice`, `totalPrice`, and
 timestamps.
@@ -996,7 +996,17 @@ backend environment.
 ### POST `/api/payments/session`
 
 Auth. Starts a hosted checkout for one of the caller's unpaid `sslcommerz`
-orders. The amount is read from the stored order.
+orders, or returns the stored session when one already exists. The amount is
+read from the stored order.
+
+An atomic two-minute claim ensures only one request can create a provider
+session for an order at a time. Repeating the request after creation returns
+the same `transactionId`, `sessionKey`, and `gatewayUrl` without contacting
+the provider again. A concurrent attempt while creation is in progress returns
+`409` ("Payment session creation is already in progress"); incomplete legacy
+session fields also return `409` ("Payment session already exists") instead of
+being overwritten. Provider failures or an order becoming ineligible release
+the claim without persisting session fields, so the customer can retry.
 
 ```json
 { "orderId": "<order id>" }
@@ -1020,8 +1030,9 @@ orders. The amount is read from the stored order.
 ```
 
 `404` for an unknown/foreign order; `400` for a cancelled order, an already
-paid order, or an order whose method is not `sslcommerz`; `502`/`503` when the
-provider is unreachable or not configured.
+paid order, or an order whose method is not `sslcommerz`; `409` when a session
+is already being created or stored session fields cannot be reused; `502`/`503`
+when the provider is unreachable or not configured.
 
 ### POST `/api/payments/ipn`
 
