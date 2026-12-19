@@ -411,6 +411,27 @@ describe("payment notifications", () => {
     expect((await Product.findById(product._id)).countInStock).toBe(20);
   });
 
+  it("sends one cancellation email when failed payment callbacks race", async () => {
+    await createOrderFor(customer._id, {
+      payment: {
+        method: "sslcommerz",
+        status: "pending",
+        transactionId: "ATOZ-notify-1",
+      },
+      stockReserved: true,
+    });
+    await Product.updateOne({ _id: product._id }, { countInStock: 18 });
+
+    const [first, second] = await Promise.all([
+      postIpn(failureIpn()),
+      postIpn(failureIpn()),
+    ]);
+
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(sendOrderStatusEmailMock).toHaveBeenCalledTimes(1);
+    expect((await Product.findById(product._id)).countInStock).toBe(20);
+  });
+
   it("does not send status emails for payment confirmation or duplicate IPNs", async () => {
     const order = await createOrderFor(customer._id, {
       payment: {

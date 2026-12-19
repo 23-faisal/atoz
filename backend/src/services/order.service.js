@@ -149,45 +149,109 @@ export const createOrderFromCart = async ({
   return order;
 };
 
+const MAX_STATUS_UPDATE_ATTEMPTS = 5;
+
+/**
+ * Claim and perform stock restoration for an order exactly once.
+ *
+ * Multiple paths can cancel an order (customer, admin, failed payment), so the
+ * `stockRestored` flag is flipped atomically before touching the catalogue.
+ * If the catalogue write fails, the claim is released so a retry can finish.
+ */
+const restoreReservedStock = async (orderId) => {
+  const claimed = await Order.findOneAndUpdate(
+    {
+      _id: orderId,
+      stockReserved: true,
+      stockRestored: false,
+    },
+    { $set: { stockRestored: true } },
+    { returnDocument: "after" }
+  );
+
+  if (!claimed) {
+    return null;
+  }
+
+  try {
+    await releaseStock(claimed.items);
+  } catch (error) {
+    await Order.updateOne(
+      { _id: orderId, stockRestored: true },
+      { $set: { stockRestored: false } }
+    );
+    throw error;
+  }
+
+  return claimed;
+};
+
+const assertStatusTransition = (fromStatus, toStatus) => {
+  const allowed = ALLOWED_STATUS_TRANSITIONS[fromStatus] ?? [];
+
+  if (!allowed.includes(toStatus)) {
+    throw errorHandler(
+      400,
+      `Cannot change order status from ${fromStatus} to ${toStatus}`
+    );
+  }
+};
+
 /**
  * Move an order through its allowed status transitions and report whether the
  * status actually changed, so notifications are not sent for idempotent no-ops.
  *
- * Setting the current status again is a no-op so retries are safe.
+ * Each transition is claimed with a conditional update on the status that was
+ * read, so concurrent admin/customer/payment transitions cannot both apply or
+ * restore stock twice. Setting the current status again is a no-op.
  */
 export const updateOrderStatusWithResult = async ({ orderId, status }) => {
   if (!mongoose.isValidObjectId(orderId)) {
     throw errorHandler(404, "Order not found");
   }
 
-  const order = await Order.findById(orderId);
+  for (let attempt = 0; attempt < MAX_STATUS_UPDATE_ATTEMPTS; attempt += 1) {
+    const order = await Order.findById(orderId);
 
-  if (!order) {
-    throw errorHandler(404, "Order not found");
-  }
+    if (!order) {
+      throw errorHandler(404, "Order not found");
+    }
 
-  if (order.status === status) {
-    return { order, changed: false };
-  }
+    if (order.status === status) {
+      if (status === "cancelled") {
+        const restored = await restoreReservedStock(orderId);
+        if (restored) {
+          return { order: restored, changed: false };
+        }
+      }
 
-  const allowed = ALLOWED_STATUS_TRANSITIONS[order.status] ?? [];
+      return { order, changed: false };
+    }
 
-  if (!allowed.includes(status)) {
-    throw errorHandler(
-      400,
-      `Cannot change order status from ${order.status} to ${status}`
+    assertStatusTransition(order.status, status);
+
+    const updated = await Order.findOneAndUpdate(
+      { _id: orderId, status: order.status },
+      { $set: { status } },
+      { returnDocument: "after" }
     );
+
+    if (!updated) {
+      continue;
+    }
+
+    if (status === "cancelled") {
+      const restored = await restoreReservedStock(orderId);
+      return { order: restored ?? updated, changed: true };
+    }
+
+    return { order: updated, changed: true };
   }
 
-  if (status === "cancelled" && order.stockReserved && !order.stockRestored) {
-    await releaseStock(order.items);
-    order.stockRestored = true;
-  }
-
-  order.status = status;
-  await order.save();
-
-  return { order, changed: true };
+  throw errorHandler(
+    409,
+    "Order status changed while processing the update; please retry"
+  );
 };
 
 export const updateOrderStatus = async (input) =>
@@ -224,7 +288,8 @@ export const cancelOwnOrderWithResult = async ({ orderId, userId }) => {
     }
 
     if (existing.status === "cancelled") {
-      return { order: existing, changed: false };
+      const restored = await restoreReservedStock(existing._id);
+      return { order: restored ?? existing, changed: false };
     }
 
     if (existing.payment?.status === "paid") {
@@ -234,17 +299,66 @@ export const cancelOwnOrderWithResult = async ({ orderId, userId }) => {
     throw errorHandler(409, "Only pending orders can be cancelled");
   }
 
-  if (order.stockReserved && !order.stockRestored) {
-    await releaseStock(order.items);
-    order.stockRestored = true;
-    await order.save();
-  }
+  const restored = await restoreReservedStock(order._id);
 
-  return { order, changed: true };
+  return { order: restored ?? order, changed: true };
 };
 
 export const cancelOwnOrder = async (input) =>
   (await cancelOwnOrderWithResult(input)).order;
+
+/**
+ * Record a failed online payment and cancel the order if it can still be
+ * fulfilled.
+ *
+ * The payment flip excludes paid orders, and the cancellation is a separate
+ * atomic transition. A racing verified success is therefore never downgraded,
+ * and only one failure callback can cancel the order, restore stock, and send
+ * the customer notification.
+ */
+export const failOrderPaymentWithResult = async ({ orderId }) => {
+  const failed = await Order.findOneAndUpdate(
+    { _id: orderId, "payment.status": { $ne: "paid" } },
+    { $set: { "payment.status": "failed" } },
+    { returnDocument: "after" }
+  );
+
+  if (!failed) {
+    return { order: null, changed: false, alreadyPaid: true };
+  }
+
+  const cancelled = await Order.findOneAndUpdate(
+    {
+      _id: orderId,
+      status: { $in: ["pending", "processing"] },
+      "payment.status": "failed",
+    },
+    { $set: { status: "cancelled" } },
+    { returnDocument: "after" }
+  );
+
+  if (!cancelled) {
+    const current = await Order.findById(orderId);
+    const restored =
+      current?.status === "cancelled"
+        ? await restoreReservedStock(orderId)
+        : null;
+
+    return {
+      order: restored ?? current ?? failed,
+      changed: false,
+      alreadyPaid: current?.payment?.status === "paid",
+    };
+  }
+
+  const restored = await restoreReservedStock(orderId);
+
+  return {
+    order: restored ?? cancelled,
+    changed: true,
+    alreadyPaid: false,
+  };
+};
 
 /**
  * Mark a flagged order as refunded after an administrator has sent the money

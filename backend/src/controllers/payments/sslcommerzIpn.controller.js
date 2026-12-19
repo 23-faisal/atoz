@@ -3,7 +3,7 @@ import {
   getSslCommerzConfig,
   validateSslCommerzPayment,
 } from "../../services/sslcommerz.service.js";
-import { releaseStock } from "../../services/order.service.js";
+import { failOrderPaymentWithResult } from "../../services/order.service.js";
 import { sendOrderStatusUpdate } from "../../services/orderNotification.service.js";
 import errorHandler, { normalizeError } from "../../utils/errorHandler.js";
 import { logPaymentConflict } from "../../utils/logger.js";
@@ -135,23 +135,17 @@ const sslcommerzIpn = async (req, res, next) => {
     }
 
     if (FAILURE_STATUSES.has(payload.status)) {
-      const cancellable = ["pending", "processing"].includes(order.status);
+      const result = await failOrderPaymentWithResult({ orderId: order._id });
 
-      order.payment.status = "failed";
-
-      if (cancellable && order.stockReserved && !order.stockRestored) {
-        await releaseStock(order.items);
-        order.stockRestored = true;
+      if (result.alreadyPaid) {
+        return res.status(200).json({
+          success: true,
+          message: "Payment already confirmed",
+        });
       }
 
-      if (cancellable) {
-        order.status = "cancelled";
-      }
-
-      await order.save();
-
-      if (cancellable) {
-        await sendOrderStatusUpdate(order, "cancelled");
+      if (result.changed) {
+        await sendOrderStatusUpdate(result.order, "cancelled");
       }
 
       return res.status(200).json({

@@ -626,6 +626,44 @@ describe("order stock reservation", () => {
     expect((await Product.findById(product._id)).countInStock).toBe(10);
   });
 
+  it("restores stock exactly once when admin cancellations race", async () => {
+    await seedCart([line({ quantity: 3 })]);
+    const created = await postOrder(orderBody());
+
+    expect((await Product.findById(product._id)).countInStock).toBe(7);
+
+    const [first, second] = await Promise.all([
+      updateStatus(created.body.order._id, "cancelled"),
+      updateStatus(created.body.order._id, "cancelled"),
+    ]);
+
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect((await Product.findById(product._id)).countInStock).toBe(10);
+
+    const stored = await Order.findById(created.body.order._id);
+    expect(stored.status).toBe("cancelled");
+    expect(stored.stockRestored).toBe(true);
+  });
+
+  it("restores stock once when customer and admin cancellations race", async () => {
+    await seedCart([line({ quantity: 3 })]);
+    const created = await postOrder(orderBody());
+
+    expect((await Product.findById(product._id)).countInStock).toBe(7);
+
+    const [customer, admin] = await Promise.all([
+      cancelOrder(created.body.order._id),
+      updateStatus(created.body.order._id, "cancelled"),
+    ]);
+
+    expect([customer.status, admin.status]).toEqual([200, 200]);
+    expect((await Product.findById(product._id)).countInStock).toBe(10);
+
+    const stored = await Order.findById(created.body.order._id);
+    expect(stored.status).toBe("cancelled");
+    expect(stored.stockRestored).toBe(true);
+  });
+
   it("does not restore stock for an order that never reserved it", async () => {
     const order = await createOrderFor(customer._id);
 

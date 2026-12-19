@@ -14,6 +14,8 @@ import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 
+import { failOrderPaymentWithResult } from "../src/services/order.service.js";
+
 vi.mock("../src/services/sslcommerz.service.js", () => ({
   createSslCommerzSession: vi.fn(),
   getSslCommerzConfig: vi.fn(),
@@ -340,6 +342,36 @@ describe("POST /api/payments/ipn", () => {
 
     const stocked = await Product.findById(product._id);
     expect(stocked.countInStock).toBe(5);
+  });
+
+  it("restores stock once when duplicate failure callbacks race", async () => {
+    const order = await makeOrder({ stockReserved: true });
+    await Product.updateOne({ _id: product._id }, { countInStock: 3 });
+
+    const failure = validIpn({ status: "FAILED", val_id: "", amount: "" });
+    const [first, second] = await Promise.all([postIpn(failure), postIpn(failure)]);
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+
+    const stored = await Order.findById(order._id);
+    expect(stored.payment.status).toBe("failed");
+    expect(stored.status).toBe("cancelled");
+    expect(stored.stockRestored).toBe(true);
+    expect((await Product.findById(product._id)).countInStock).toBe(5);
+  });
+
+  it("never overwrites a paid payment in the failure transition", async () => {
+    const order = await makeOrder();
+    await Order.updateOne(
+      { _id: order._id },
+      { $set: { "payment.status": "paid" } }
+    );
+
+    const result = await failOrderPaymentWithResult({ orderId: order._id });
+
+    expect(result).toMatchObject({ alreadyPaid: true, changed: false });
+    expect((await Order.findById(order._id)).payment.status).toBe("paid");
   });
 
   it("does not alter a paid order when a later failure arrives", async () => {
