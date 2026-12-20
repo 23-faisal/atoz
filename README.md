@@ -228,7 +228,32 @@ coverage thresholds, and the production build.
 
 ## Deployment
 
-### Build and start
+### Build and start with Docker
+
+Both apps have production Dockerfiles:
+
+- `backend/Dockerfile` installs runtime dependencies on Node 22 Alpine and runs
+  `node src/index.js` on port `10000` as the unprivileged `node` user.
+- `frontend/Dockerfile` builds the Vite app with `VITE_API_URL` (or `API_HOST`)
+  and serves `dist/` from an unprivileged nginx image on port `10000`, with
+  SPA fallback to `index.html` and long-lived caching for hashed assets.
+
+```bash
+# Backend image
+docker build -t atoz-api ./backend
+docker run --rm -p 3000:10000 --env-file backend/.env -e PORT=10000 atoz-api
+
+# Frontend image (VITE_API_URL is inlined at build time)
+docker build \
+  --build-arg VITE_API_URL=http://localhost:3000/api \
+  -t atoz-web ./frontend
+docker run --rm -p 8080:10000 atoz-web
+```
+
+For a local container connecting to a MongoDB running on the host, use a
+reachable `MONGO_URI` (for example a MongoDB Atlas connection string).
+
+Without Docker, the equivalent build and start commands are:
 
 ```bash
 # Backend: no build step; install production dependencies and start.
@@ -246,32 +271,110 @@ The backend listens on `PORT` (default `3000`). Serve `frontend/dist/` from a
 static host and point `VITE_API_URL` at the backend's public `/api` URL **at
 build time** (Vite inlines it).
 
-### Production environment checklist
+### Deploy on Render with Docker
+
+`render.yaml` is a Render Blueprint that provisions:
+
+- `atoz-api` — Docker web service built from `backend/Dockerfile`, health check
+  `/api/health`.
+- `atoz-web` — Docker web service built from `frontend/Dockerfile`, served by
+  nginx, health check `/`.
+- `atoz-health-ping` — Docker cron job built from the backend image that runs
+  `node scripts/smoke-check.js` against `GET /api/health` on a
+  `*/14 * * * *` schedule.
+
+1. Push this repository to GitHub.
+2. In the Render Dashboard choose **New → Blueprint**, select the repository,
+   and apply `render.yaml`.
+3. Provide values for the `sync: false` environment variables listed below.
+   `JWT_SECRET` is generated automatically; `CLIENT_URL`, `API_HOST`, and
+   `BACKEND_HOSTNAME` are wired between the services by the Blueprint.
+4. After the first deploy, set the SSLCommerz callback URLs to the actual
+   `atoz-web` and `atoz-api` `onrender.com` URLs (or your custom domains):
+   `https://<frontend>/checkout?payment=success`, `...?payment=failed`,
+   `...?payment=cancelled`, and `https://<api>/api/payments/ipn`.
+5. Apply MongoDB indexes once before sending traffic (see **Database indexes**).
+   Render's free web plan does not support pre-deploy commands; run
+   `npm run db:indexes` from a machine with the production `MONGO_URI`, or
+   upgrade the service and add `preDeployCommand: npm run db:indexes`.
+6. Verify the deployed API with `SMOKE_API_URL=https://<api>/api npm run smoke`
+   from `backend/`, then complete the manual smoke-test checks below.
+
+MongoDB is not offered by Render; use MongoDB Atlas (or another MongoDB
+provider) for `MONGO_URI`. Render free web services spin down after 15 minutes
+without inbound traffic, so the cron ping keeps `atoz-api` awake. The cron
+schedule is UTC standard cron: `*/14 * * * *` runs at minutes 0, 14, 28, 42,
+and 56 of each hour. Standard cron cannot express an exact rolling 14-minute
+interval across hour boundaries, so the 56-to-00 interval is 4 minutes; the
+longest interval is 14 minutes, still inside the 15-minute idle timeout. Render
+cron jobs are billed separately with a minimum monthly charge. Free web
+services share a workspace monthly instance-hour allowance; keeping only the
+API awake leaves room for the frontend to spin down when idle, so check the
+Render free-tier limits before running multiple always-on services.
+
+Because `onrender.com` is on the Public Suffix List, the two `onrender.com`
+subdomains are cross-site. The Blueprint therefore sets `COOKIE_SAME_SITE=none`
+on the API so `Secure` auth cookies are sent with cross-origin API requests.
+Browsers with stricter third-party-cookie blocking (for example Safari by
+default) may still require placing both apps on the same site, such as custom
+domains under one registrable domain or a reverse proxy.
+
+### Environment variables
+
+Render automatically provides `RENDER_EXTERNAL_URL` and
+`RENDER_EXTERNAL_HOSTNAME`; do not set them manually. The Blueprint uses
+`RENDER_EXTERNAL_URL` from `atoz-web` for the API's `CLIENT_URL`, and
+`RENDER_EXTERNAL_HOSTNAME` from `atoz-api` for the frontend's `API_HOST` and
+the cron's `BACKEND_HOSTNAME`.
+
+#### Backend (`atoz-api`)
 
 | Variable | Required | Notes |
 | -------- | -------- | ----- |
 | `NODE_ENV` | Yes | Set to `production`; enables secure cookies and hides stack traces. |
-| `PORT` | No | Defaults to `3000`. |
-| `CLIENT_URL` | Yes | Comma-separated exact frontend origins allowed by CORS, e.g. `https://atoz.example.com`. |
-| `MONGO_URI` | Yes | Production MongoDB connection string. |
-| `JWT_SECRET` | Yes | Random secret of at least 32 characters in production; never reuse the development value. |
+| `PORT` | No | Defaults to `3000`; the Docker image and Blueprint use `10000`. |
+| `CLIENT_URL` | Yes | Comma-separated exact frontend origins allowed by CORS, e.g. `https://atoz-web.onrender.com`. Blueprint derives it from `atoz-web`'s `RENDER_EXTERNAL_URL`. |
+| `TRUST_PROXY` | No | Set to `1` on Render (the Blueprint does this) so rate limiting uses the client IP behind Render's proxy. |
+| `COOKIE_SAME_SITE` | No | `strict` (default), `lax`, or `none`. Set to `none` when the frontend and API are on different sites; production also sets `Secure`. The Blueprint sets `none` because separate `onrender.com` subdomains are cross-site (`onrender.com` is a public suffix). Invalid values stop startup. |
+| `MONGO_URI` | Yes | MongoDB Atlas/production connection string. |
+| `JWT_SECRET` | Yes | Random secret of at least 32 characters in production; the Blueprint generates it. Never reuse the development value. |
 | `SALT_ROUNDS` | Yes | bcrypt cost, e.g. `10`. |
 | `REFRESH_TOKEN_TTL_DAYS` | No | Refresh-session lifetime; defaults to `30`. |
-| `SSLCZ_STORE_ID`, `SSLCZ_STORE_PASSWD` | Yes | Live SSLCommerz credentials. |
-| `SSLCZ_IS_SANDBOX` | Yes | `false` in production. |
-| `SSLCZ_SUCCESS_URL`, `SSLCZ_FAIL_URL`, `SSLCZ_CANCEL_URL` | Yes | Public frontend URLs. |
-| `SSLCZ_IPN_URL` | Yes | Public `https://<backend>/api/payments/ipn`. |
+| `LOW_STOCK_THRESHOLD` | No | Defaults to `5`. |
+| `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. Admin mutations are also written as `level: "audit"` lines with the admin id and outcome, and persisted to the `auditlogs` collection. |
+| `API_RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX`, `CART_RATE_LIMIT_WINDOW_MS`, `CART_RATE_LIMIT_MAX` | No | Optional rate-limit overrides; see `backend/.env.example` for defaults. |
+| `SSLCZ_STORE_ID`, `SSLCZ_STORE_PASSWD` | Yes | SSLCommerz credentials (sandbox or live). |
+| `SSLCZ_IS_SANDBOX` | Yes | `true` for sandbox, `false` for live. Blueprint defaults to `true`. |
+| `SSLCZ_SUCCESS_URL`, `SSLCZ_FAIL_URL`, `SSLCZ_CANCEL_URL` | Yes | Public frontend URLs, e.g. `https://<frontend>/checkout?payment=success`. |
+| `SSLCZ_IPN_URL` | Yes | Public `https://<api>/api/payments/ipn`. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes | Image uploads return `503` until all three are set. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Yes | Transactional email via Resend; verified sender address. Startup fails in production when missing or when the example placeholder key is used. |
 | `EMAIL_REPLY_TO` | No | Optional reply-to mailbox for transactional email. |
-| `LOW_STOCK_THRESHOLD` | No | Defaults to `5`. |
-| `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. Admin mutations are also written as `level: "audit"` lines with the admin id and outcome, and persisted to the `auditlogs` collection. |
-| `TRUST_PROXY` | No | Leave unset when the API is directly exposed. Behind a reverse proxy set `1` (or trusted proxy IPs/CIDR ranges) so `X-Forwarded-For` is used for rate-limit client IPs without allowing arbitrary spoofing. Invalid or permissive values stop startup. |
 
 The backend refuses to start when `JWT_SECRET` is missing (or weak in
 production), SSLCommerz configuration is incomplete, production email settings
-are missing/malformed, or `TRUST_PROXY` is invalid. CORS only allows the exact
-origins listed in `CLIENT_URL`.
+are missing/malformed, `TRUST_PROXY` is invalid, or `COOKIE_SAME_SITE` is not
+`strict`, `lax`, or `none`. CORS only allows the exact origins listed in
+`CLIENT_URL`.
+
+#### Frontend (`atoz-web`)
+
+| Variable | Required | Notes |
+| -------- | -------- | ----- |
+| `API_HOST` | Yes (or `VITE_API_URL`) | Blueprint derives it from `atoz-api`'s `RENDER_EXTERNAL_HOSTNAME`; the Docker build turns it into `https://<API_HOST>/api`. |
+| `VITE_API_URL` | No | Explicit API base URL baked in at build time; overrides `API_HOST` and is required for a local `docker build`. |
+| `VITE_API_TIMEOUT_MS` | No | Optional request timeout in milliseconds; defaults to `15000`. |
+
+#### Health-ping cron (`atoz-health-ping`)
+
+| Variable | Required | Notes |
+| -------- | -------- | ----- |
+| `BACKEND_HOSTNAME` | Yes (or `SMOKE_API_URL`) | Blueprint derives it from `atoz-api`'s `RENDER_EXTERNAL_HOSTNAME`; `smoke-check.js` turns it into `https://<BACKEND_HOSTNAME>/api`. |
+| `SMOKE_API_URL` | No | Explicit API base URL (for example a custom domain); takes precedence over `BACKEND_HOSTNAME`. |
+
+The cron uses `backend/Dockerfile` with `dockerCommand: node
+scripts/smoke-check.js`, so it exits after one health request and needs no
+database or application credentials.
 
 ### Database indexes
 
@@ -313,10 +416,14 @@ Run the automated health check against the deployed API base URL:
 ```bash
 cd backend
 SMOKE_API_URL=https://api.example.com/api npm run smoke
+# or, for the Render Blueprint where BACKEND_HOSTNAME is set:
+BACKEND_HOSTNAME=atoz-api.onrender.com npm run smoke
 ```
 
-`SMOKE_API_URL` defaults to `http://localhost:3000/api`. The script requests
-`GET ${SMOKE_API_URL}/health`, expects HTTP `200` with `status: "ok"` and
+`SMOKE_API_URL` takes precedence; if it is unset, `BACKEND_HOSTNAME` is
+converted to `https://<hostname>/api`. With neither set, the script defaults to
+`http://localhost:3000/api`. The script requests
+`GET <resolved-api-base>/health`, expects HTTP `200` with `status: "ok"` and
 `database: "connected"`, and exits non-zero with a clear message on network,
 timeout, HTTP, or payload failures. It complements the manual flow checks:
 
@@ -427,7 +534,11 @@ theme toggle and prepaint handling to avoid a light flash.
 ## Known limitations
 
 - Deployment is documented and the health probe exists, but no staging or
-  production environment has been provisioned or smoke-tested yet.
+  production environment has been provisioned or smoke-tested yet. The Docker
+  images and Render Blueprint (`render.yaml`, including the 14-minute health
+  ping cron) are checked in and the underlying build steps were verified
+  locally; a live `docker build`/Render deploy still requires a Docker daemon
+  and Render credentials.
 - Request, error, audit, and warning logs are single-line JSON; request,
   server-error, and admin-audit lines carry the response's `x-request-id`.
   The README documents a provider-neutral aggregation and alerting baseline,

@@ -3,7 +3,7 @@
 > **Repository:** `23-faisal/atoz` · branch `main`
 > **Last refreshed:** 2026-12-20
 > **Source of truth:** verified against `backend/src`, `frontend/src`, and both test suites.
-> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, catalog depth including catalogue filter facet counts, and persisted light/dark/system theming). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, the log aggregation/alerting baseline, frontend dependency remediation (`SEC-01`), and backend dependency remediation (`SEC-02`) are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains.
+> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, catalog depth including catalogue filter facet counts, and persisted light/dark/system theming). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, the log aggregation/alerting baseline, frontend dependency remediation (`SEC-01`), backend dependency remediation (`SEC-02`), and production Dockerfiles plus a Render Blueprint with a 14-minute health-ping cron (`DEPLOY-10`) are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains.
 
 ## Status legend
 
@@ -21,7 +21,7 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 617 tests passing (51 files, incl. in-memory MongoDB and the index-creation script); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 625 tests passing (52 files, incl. in-memory MongoDB, the index-creation script, smoke-check host resolution, and cookie SameSite configuration); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
 | Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 507 tests passing across 73 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
 | Frontend dependency audit | `cd frontend && npm audit` | **available** — 0 vulnerabilities (clean lockfile with React Router 7, Zod 4, React Hook Form 7.94, and a patched transitive `glob` override) |
@@ -44,9 +44,9 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1124 automated tests (617 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, and a clean frontend dependency audit (`SEC-01`) |
+| Tests / CI / docs / deployment config | `DONE` | 1132 automated tests (625 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, production Dockerfiles, Render Blueprint with 14-minute health-ping cron (`DEPLOY-10`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
 | Dependency security | `DONE` | Frontend audit is clean (0 vulnerabilities) and backend production and dev dependencies have 0 advisories; backend `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line (`SEC-02`) |
-| Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), and the README log aggregation/alerting baseline (MON-02) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
+| Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), the README log aggregation/alerting baseline (MON-02), and Docker/Render deployment config with a 14-minute health-ping cron (`DEPLOY-10`) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
 **Overall completion: ~94%** — all planned product features are implemented, tested, and CI-verified; remaining work is release/operations focused.
 
@@ -1794,12 +1794,22 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Testing:** unit tests with injected models/connection for success, empty model lists, and failure/disconnect paths, plus a script-level check where practical; full backend coverage/lint.
 - **Status:** `DONE` — added `backend/scripts/create-indexes.js` and `npm run db:indexes`. It connects with `MONGO_URI`, calls `createIndexes()` for all 8 models (never `syncIndexes()`), logs a secret-free per-model/index summary, redacts credentials from errors, exits non-zero on connection/index/disconnect failures, and always disconnects. 14 new tests cover injected success, empty-model, connection/index/disconnect failure paths, secret redaction, CLI exit codes, and real in-memory MongoDB index creation and connection failure; backend now at 574 tests (51 files), coverage thresholds pass, and lint is clean. Commit `28b1495`.
 
+### DEPLOY-10 — Add Docker images and a Render Blueprint with a health-ping cron
+- **Priority:** P2
+- **Module:** Deployment / operations
+- **Objective:** Provide reproducible production container images for both apps and a Render Blueprint that deploys the API, frontend, and a cron job that pings the API every 14 minutes.
+- **Likely files:** `backend/Dockerfile`, `backend/.dockerignore`, `frontend/Dockerfile`, `frontend/nginx.conf`, `frontend/.dockerignore`, `render.yaml`, `backend/scripts/smoke-check.js`, `backend/tests/smokeCheck.test.js`, `README.md`, `progress.md`, `TASKS.md`.
+- **Dependencies:** DEPLOY-01, DEPLOY-04, DEPLOY-08.
+- **Acceptance criteria:** backend Docker image installs runtime dependencies on Node 22 Alpine, runs as non-root on port `10000`, and starts `src/index.js`; frontend image builds Vite with `VITE_API_URL` or `API_HOST`, serves the SPA from unprivileged nginx on port `10000` with history fallback; `render.yaml` defines `atoz-api`, `atoz-web`, and an `atoz-health-ping` Docker cron on `*/14 * * * *` running `node scripts/smoke-check.js` with the API hostname wired via `fromService`; secrets use `sync: false`/`generateValue`; README documents Docker commands, Blueprint deployment, the complete environment-variable list, and cron/free-plan caveats; smoke-check supports `BACKEND_HOSTNAME` with tests.
+- **Testing:** backend smoke-check tests plus full backend coverage/lint, frontend coverage/lint/build with both `VITE_API_URL` and `API_HOST` derivation, YAML and Render Blueprint JSON-schema validation of `render.yaml`, local simulation of the production dependency install and app import, and diff review. Note: no Docker daemon is available in this environment, so live `docker build` could not be run.
+- **Status:** `DONE` — added production Dockerfiles, `.dockerignore` files, nginx SPA config, and the Render Blueprint (`atoz-api`, `atoz-web`, `atoz-health-ping`). Extended `backend/scripts/smoke-check.js` with `resolveApiUrl()` so `BACKEND_HOSTNAME` maps to `https://<host>/api`. Added validated `COOKIE_SAME_SITE` support (default `strict`; Blueprint sets `none` because separate `onrender.com` subdomains are cross-site) and fail-fast validation. Verified backend lint and coverage (625 tests/52 files), frontend lint and coverage (507 tests/73 files), production builds with explicit `VITE_API_URL` and derived `API_HOST` (baked URL confirmed in `dist`), missing-build-arg failure, YAML parsing and Render Blueprint JSON-schema validation, and a clean `npm install --omit=dev` app import. Commits `0b00109` and `471575a`.
+
 ### DEPLOY-09 — Provision staging and run the post-deploy smoke test
 - **Priority:** P2
 - **Module:** Deployment / operations
 - **Objective:** Stand up a staging environment, apply database indexes safely, and verify the deployed stack end to end.
 - **Likely files:** `README.md`, `progress.md`, `TASKS.md` (environment configuration itself stays outside the repo; secrets are never committed).
-- **Dependencies:** DEPLOY-01, DEPLOY-04, DEPLOY-08, AUTH-14, NOTIFY-02.
+- **Dependencies:** DEPLOY-01, DEPLOY-04, DEPLOY-08, DEPLOY-10, AUTH-14, NOTIFY-02.
 - **Acceptance criteria:** staging backend and frontend deploy using the documented production env checklist; the release runs `npm run db:indexes`; `npm run smoke` passes against the deployed API; manual smoke checks cover registration/verification/password reset, catalogue/cart/checkout, COD order confirmation/status emails (if the provider is configured), admin dashboard, image upload, and SSLCommerz sandbox; results are recorded and no credentials are committed.
 - **Testing:** deployed smoke command, manual flow checks, and documentation review; no production credentials in the repo.
 - **Status:** `BLOCKED` — this environment has no staging host/target, staging provider credentials, or deployment tooling (no `.env` staging configuration, Docker/Podman, or provider CLI), and secrets must not be committed. Provision a target and supply staging configuration outside the repo, then deploy both apps, run `npm run db:indexes` during release, run `npm run smoke`, complete the manual flow checks, and record the results.
@@ -1810,7 +1820,7 @@ These tasks complete the Resend integration started by NOTIFY-01.
 
 **DEPLOY-09 — Provision staging and run the post-deploy smoke test** (currently `BLOCKED`).
 
-Why: `SEC-02` cleared the final backend dev-tooling advisories, so both audits now report 0 vulnerabilities. No unblocked roadmap tasks remain; staging provisioning and its smoke test, plus production log drain/alert rules, require an external target and credentials.
+Why: `SEC-02` cleared the final backend dev-tooling advisories, so both audits now report 0 vulnerabilities, and `DEPLOY-10` added the Docker images and Render Blueprint with the 14-minute health-ping cron. No unblocked roadmap tasks remain; applying the Blueprint, staging provisioning and its smoke test, plus production log drain/alert rules, require an external target and credentials.
 
 **Definition of done:** a staging target and credentials are supplied outside the repo, both apps deploy using the documented env checklist, `npm run db:indexes` runs during release, `npm run smoke` passes against the deployed API, manual flow checks are completed and recorded, and no credentials are committed.
 
@@ -1829,4 +1839,4 @@ Why: `SEC-02` cleared the final backend dev-tooling advisories, so both audits n
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, SEC-01, SEC-02, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-07, PAY-08, and ORDER-BE-09 complete.
+- **P2:** DEPLOY-09 (apply the Render Blueprint/staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, SEC-01, SEC-02, DEPLOY-10, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-07, PAY-08, and ORDER-BE-09 complete.
