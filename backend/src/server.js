@@ -1,5 +1,6 @@
 import app from "./app.js";
 import { validateJwtSecret } from "./config/authConfig.js";
+import { validateCookieSameSite } from "./config/cookieConfig.js";
 import { validateEmailConfig as assertEmailConfig } from "./config/email.js";
 import connectMongoDB, { disconnectMongoDB } from "./config/connectDB.js";
 import { loadSslCommerzConfig } from "./config/sslcommerz.js";
@@ -12,14 +13,17 @@ export async function startServer({
   validateAuthConfig = () =>
     validateJwtSecret(process.env.JWT_SECRET, process.env.NODE_ENV),
   validateProxyConfig = () => validateTrustProxy(process.env.TRUST_PROXY),
+  validateCookieConfig = () =>
+    validateCookieSameSite(process.env.COOKIE_SAME_SITE),
   validatePaymentConfig = () => loadSslCommerzConfig(),
   validateEmailConfig = () => assertEmailConfig(process.env),
 } = {}) {
-  // Fail fast: reject missing/weak auth secrets, unsafe proxy settings,
-  // incomplete payment credentials, and missing production email settings
-  // before connecting or listening.
+  // Fail fast: reject missing/weak auth secrets, unsafe proxy or cookie
+  // settings, incomplete payment credentials, and missing production email
+  // settings before connecting or listening.
   validateAuthConfig();
   validateProxyConfig();
+  validateCookieConfig();
   validatePaymentConfig();
   validateEmailConfig();
 

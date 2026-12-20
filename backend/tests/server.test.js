@@ -84,6 +84,28 @@ describe("startServer", () => {
     expect(listen).not.toHaveBeenCalled();
   });
 
+  it("rejects a malformed COOKIE_SAME_SITE value before connecting", async () => {
+    const previous = process.env.COOKIE_SAME_SITE;
+    process.env.COOKIE_SAME_SITE = "invalid";
+    const connect = vi.fn();
+    const listen = vi.fn();
+
+    try {
+      await expect(
+        startServer({ connect, serverApp: { listen }, port: 4321 })
+      ).rejects.toThrow("Invalid COOKIE_SAME_SITE value");
+    } finally {
+      if (previous === undefined) {
+        delete process.env.COOKIE_SAME_SITE;
+      } else {
+        process.env.COOKIE_SAME_SITE = previous;
+      }
+    }
+
+    expect(connect).not.toHaveBeenCalled();
+    expect(listen).not.toHaveBeenCalled();
+  });
+
   it("validates email configuration before connecting", async () => {
     const connect = vi.fn();
     const listen = vi.fn();

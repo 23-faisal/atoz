@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
+import { resolveCookieSameSite } from "../config/cookieConfig.js";
 
 /**
  * Access-token and refresh-session helpers.
@@ -31,7 +32,7 @@ export const refreshTtlMs = () =>
 const cookieOptions = () => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "strict",
+  sameSite: resolveCookieSameSite(),
 });
 
 export const signAccessToken = (user) =>
