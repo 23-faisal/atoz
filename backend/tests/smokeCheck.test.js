@@ -8,6 +8,7 @@ import {
   checkHealth,
   DEFAULT_API_URL,
   healthUrl,
+  resolveApiUrl,
 } from "../scripts/smoke-check.js";
 
 const execFileAsync = promisify(execFile);
@@ -55,6 +56,31 @@ describe("smoke-check helpers", () => {
     expect(() => healthUrl("ftp://example.com/api")).toThrow(
       "must use http or https"
     );
+  });
+
+  it("resolves SMOKE_API_URL first and falls back to BACKEND_HOSTNAME", () => {
+    expect(
+      resolveApiUrl({
+        SMOKE_API_URL: "https://api.example.com/api/",
+        BACKEND_HOSTNAME: "ignored.onrender.com",
+      })
+    ).toBe("https://api.example.com/api");
+    expect(
+      resolveApiUrl({ BACKEND_HOSTNAME: "atoz-api.onrender.com" })
+    ).toBe("https://atoz-api.onrender.com/api");
+    expect(
+      resolveApiUrl({ BACKEND_HOSTNAME: "https://atoz-api.onrender.com/" })
+    ).toBe("https://atoz-api.onrender.com/api");
+    expect(resolveApiUrl({})).toBe(DEFAULT_API_URL);
+  });
+
+  it("rejects malformed BACKEND_HOSTNAME values", () => {
+    expect(() =>
+      resolveApiUrl({ BACKEND_HOSTNAME: "bad host" })
+    ).toThrow("Invalid BACKEND_HOSTNAME");
+    expect(() =>
+      resolveApiUrl({ BACKEND_HOSTNAME: "https://atoz-api.onrender.com/path" })
+    ).toThrow("Invalid BACKEND_HOSTNAME");
   });
 });
 

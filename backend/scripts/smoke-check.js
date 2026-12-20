@@ -25,7 +25,40 @@ const normalizeApiUrl = (apiUrl) => {
   return withoutTrailingSlash;
 };
 
-export const healthUrl = (apiUrl = process.env.SMOKE_API_URL || DEFAULT_API_URL) =>
+/**
+ * Resolve the API base URL for smoke checks and the Render health-ping cron.
+ *
+ * Precedence: explicit SMOKE_API_URL, then BACKEND_HOSTNAME (converted to
+ * `https://<hostname>/api`), then the local default.
+ *
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {string}
+ */
+export const resolveApiUrl = (env = process.env) => {
+  const smokeApiUrl =
+    typeof env.SMOKE_API_URL === "string" ? env.SMOKE_API_URL.trim() : "";
+  if (smokeApiUrl) {
+    return normalizeApiUrl(smokeApiUrl);
+  }
+
+  const backendHostname =
+    typeof env.BACKEND_HOSTNAME === "string" ? env.BACKEND_HOSTNAME.trim() : "";
+  if (backendHostname) {
+    const hostname = backendHostname
+      .replace(/^https?:\/\//i, "")
+      .replace(/\/+$/, "");
+
+    if (!hostname || /[\s/?#]/.test(hostname)) {
+      throw new Error(`Invalid BACKEND_HOSTNAME: ${backendHostname}`);
+    }
+
+    return normalizeApiUrl(`https://${hostname}/api`);
+  }
+
+  return normalizeApiUrl(DEFAULT_API_URL);
+};
+
+export const healthUrl = (apiUrl = resolveApiUrl()) =>
   `${normalizeApiUrl(apiUrl)}/health`;
 
 /**
@@ -38,7 +71,7 @@ export const healthUrl = (apiUrl = process.env.SMOKE_API_URL || DEFAULT_API_URL)
  * @returns {Promise<{ url: string, status: number, body: object }>}
  */
 export const checkHealth = async ({
-  apiUrl = process.env.SMOKE_API_URL || DEFAULT_API_URL,
+  apiUrl = resolveApiUrl(),
   fetchImpl = globalThis.fetch,
   timeoutMs = DEFAULT_TIMEOUT_MS,
 } = {}) => {

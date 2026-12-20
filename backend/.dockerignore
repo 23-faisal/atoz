@@ -1,0 +1,10 @@
+node_modules
+coverage
+.env
+.env.*
+!.env.example
+tests
+vitest.config.js
+eslint.config.js
+*.log
+.git

@@ -1,0 +1,116 @@
+# Render Blueprint for AtoZ.
+#
+# Services:
+#   atoz-api          Docker web service (backend/Dockerfile)
+#   atoz-web          Docker web service (frontend/Dockerfile + nginx)
+#   atoz-health-ping  Docker cron job that calls GET /api/health every 14 min
+#
+# Secrets use `sync: false` so Render prompts for them in the Dashboard.
+# Never commit real credentials to this file.
+#
+# Notes:
+# - MongoDB is not offered by Render; use MongoDB Atlas (or another MongoDB
+#   provider) and set MONGO_URI.
+# - The cron job uses `*/14 * * * *` (UTC): minutes 0, 14, 28, 42, and 56 of
+#   each hour. Standard cron cannot express an exact rolling 14-minute interval
+#   across hour boundaries, so the 56-to-00 interval is 4 minutes; the longest
+#   interval is 14 minutes, still inside Render's 15-minute idle timeout.
+# - Render cron jobs require a paid cron service (minimum monthly charge applies).
+
+services:
+  - type: web
+    name: atoz-api
+    runtime: docker
+    region: singapore
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      # Render terminates TLS at its proxy; trust one hop for rate-limit IPs.
+      - key: TRUST_PROXY
+        value: "1"
+      # Derived from the frontend service's public URL (CORS + email links).
+      - key: CLIENT_URL
+        fromService:
+          name: atoz-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SALT_ROUNDS
+        value: "10"
+      - key: SSLCZ_STORE_ID
+        sync: false
+      - key: SSLCZ_STORE_PASSWD
+        sync: false
+      # Keep true while testing with SSLCommerz sandbox credentials; set false
+      # only when switching to live credentials.
+      - key: SSLCZ_IS_SANDBOX
+        value: "true"
+      - key: SSLCZ_SUCCESS_URL
+        sync: false
+      - key: SSLCZ_FAIL_URL
+        sync: false
+      - key: SSLCZ_CANCEL_URL
+        sync: false
+      - key: SSLCZ_IPN_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+
+  - type: web
+    name: atoz-web
+    runtime: docker
+    region: singapore
+    plan: free
+    rootDir: frontend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      # The frontend Dockerfile turns this hostname into
+      # https://<api-host>/api at build time. Set VITE_API_URL explicitly to
+      # override it (for example when using a custom API domain).
+      - key: API_HOST
+        fromService:
+          name: atoz-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+
+  - type: cron
+    name: atoz-health-ping
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    schedule: "*/14 * * * *"
+    # Runs the existing smoke-check script against the API's public URL, then
+    # exits. The script derives https://<BACKEND_HOSTNAME>/api.
+    dockerCommand: node scripts/smoke-check.js
+    autoDeployTrigger: commit
+    envVars:
+      - key: BACKEND_HOSTNAME
+        fromService:
+          name: atoz-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
