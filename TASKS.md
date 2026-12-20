@@ -3,7 +3,7 @@
 > **Repository:** `23-faisal/atoz` · branch `main`
 > **Last refreshed:** 2026-12-20
 > **Source of truth:** verified against `backend/src`, `frontend/src`, and both test suites.
-> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, payments, admin, catalog depth including catalogue filter facet counts, and persisted light/dark/system theming). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, the log aggregation/alerting baseline, frontend dependency remediation (`SEC-01`), backend dependency remediation (`SEC-02`), production Dockerfiles plus a Render Blueprint with a 14-minute health-ping cron (`DEPLOY-10`), and the same-origin nginx API proxy (`DEPLOY-11`) are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains.
+> **Session status:** Phases 0–8 are **complete** (tooling, backend correctness, auth, frontend integration, cart, orders, admin, catalog depth including catalogue filter facet counts, and persisted light/dark/system theming). Phase 9 (Quality & Release) is in progress: automated tests, coverage gates, CI, API docs, rate limiting, error handling, accessibility passes, deployment configuration, email verification/resend, password reset request/confirmation, order confirmation/status notifications, the frontend auth-email screens, the safe index-creation script, the manual colour-contrast review, the log aggregation/alerting baseline, frontend dependency remediation (`SEC-01`), backend dependency remediation (`SEC-02`), production Dockerfiles plus a Render Blueprint with a 14-minute health-ping cron (`DEPLOY-10`), the same-origin nginx API proxy (`DEPLOY-11`), and removal of the SSLCommerz payment integration (`PAY-09`) are complete. Staging provisioning and its post-deploy smoke test (`DEPLOY-09`) are **BLOCKED** pending a staging target and credentials; provisioning a production log drain and alert rules remains.
 
 ## Status legend
 
@@ -21,9 +21,9 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 625 tests passing (52 files, incl. in-memory MongoDB, the index-creation script, smoke-check host resolution, and cookie SameSite configuration); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 564 tests passing (48 files, incl. in-memory MongoDB, the index-creation script, smoke-check host resolution, and cookie SameSite configuration); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 507 tests passing across 73 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout/payments + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 494 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout + saved addresses, order history/confirmation, admin orders/users/products/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
 | Frontend dependency audit | `cd frontend && npm audit` | **available** — 0 vulnerabilities (clean lockfile with React Router 7, Zod 4, React Hook Form 7.94, and a patched transitive `glob` override) |
 | Backend dependency audit | `cd backend && npm audit` | **available** — 0 vulnerabilities across production and dev dependencies (scoped `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -39,12 +39,12 @@
 | Backend auth API | `DONE` | Cookie + Bearer auth, atomic rotating refresh sessions, password change, email verification/resend, password reset with session revocation, logout, logout-all with token-version revocation, and saved addresses |
 | Backend product API | `DONE` | CRUD, published-only reads, trimmed/typed payload validation, SEO metadata storage, escaped search, validated price filters, pagination, disjunctive filter facet counts, malformed-id 404s, and targeted schema indexes |
 | Cart API | `DONE` | Guest carts, authenticated carts with atomic line mutations, guarded single-flight merge on login, and an atomic per-cart checkout claim |
-| Order/payment/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; single-order concurrent checkout, atomically claimed order/payment transitions with race-safe single stock restoration, single-flight payment session creation/reuse, store-id-enforced IPN callbacks; SSLCommerz sandbox/live-ready with idempotent IPN |
+| Order/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; single-order concurrent checkout, atomically claimed order status transitions with race-safe single stock restoration, cash-on-delivery checkout only; SSLCommerz integration removed (`PAY-09`) |
 | Admin API | `DONE` | Users, products, orders, coupons, dashboard metrics, audit logs, and Cloudinary uploads |
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1132 automated tests (625 backend + 507 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, production Dockerfiles, Render Blueprint with 14-minute health-ping cron (`DEPLOY-10`), same-origin nginx API proxy (`DEPLOY-11`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
+| Tests / CI / docs / deployment config | `DONE` | 1058 automated tests (564 backend + 494 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, production Dockerfiles, Render Blueprint with 14-minute health-ping cron (`DEPLOY-10`), same-origin nginx API proxy (`DEPLOY-11`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
 | Dependency security | `DONE` | Frontend audit is clean (0 vulnerabilities) and backend production and dev dependencies have 0 advisories; backend `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line (`SEC-02`) |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), the README log aggregation/alerting baseline (MON-02), Docker/Render deployment config with a 14-minute health-ping cron (`DEPLOY-10`), and the same-origin nginx API proxy (`DEPLOY-11`) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
@@ -67,7 +67,7 @@ Phase 4  Cart                     (CART)
    ↓
 Phase 5  Orders                   (ORDER)
    ↓
-Phase 6  Payments                 (PAY)
+Phase 6  Payments — removed       (PAY)
    ↓
 Phase 7  Admin APIs               (ADMIN)
    ↓
@@ -730,11 +730,11 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-FE-01.
 - **Acceptance criteria:** accessible after checkout; direct access with invalid id shows not-found.
 - **Testing:** route/component tests.
-- **Status:** `DONE` — added the protected `/orders/:orderId/confirmation` route backed by `useOrder` and `GET /api/orders/:id`; the page shows the order id, date, status/payment badges, item lines with totals, address, and a full price breakdown. COD checkout now navigates to it, the SSLCommerz retry view links to it, and My Orders links each order id to it; 404/foreign ids show a not-found state and other failures remain retryable; 8 new tests (6 page + 2 hook); commit `b9fd9f7`.
+- **Status:** `DONE` — added the protected `/orders/:orderId/confirmation` route backed by `useOrder` and `GET /api/orders/:id`; the page shows the order id, date, status/payment badges, item lines with totals, address, and a full price breakdown. COD checkout now navigates to it, and My Orders links each order id to it; 404/foreign ids show a not-found state and other failures remain retryable; 8 new tests (6 page + 2 hook); commit `b9fd9f7`.
 
 ---
 
-# Phase 6 — Payments
+# Phase 6 — Payments (removed by PAY-09)
 
 ### PAY-01 — Add SSLCommerz configuration
 - **Priority:** P1
@@ -744,7 +744,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-02.
 - **Acceptance criteria:** config is validated at startup; sandbox/live is selectable by env; no secrets committed.
 - **Testing:** config validation test (missing keys fail fast).
-- **Status:** `DONE` — SSLCommerz env keys are documented in `.env.example`/`README`, a Zod schema validates them, startup aborts before connecting when configuration is incomplete, sandbox is the safe default and `SSLCZ_IS_SANDBOX=false` selects live, and the service stub refuses to fake a session; 10 tests; commit `205eec6`.
+- **Status:** `DONE` — SSLCommerz env keys are documented in `.env.example`/`README`, a Zod schema validates them, startup aborts before connecting when configuration is incomplete, sandbox is the safe default and `SSLCZ_IS_SANDBOX=false` selects live, and the service stub refuses to fake a session; 10 tests; commit `205eec6`. Removed by `PAY-09` on 2026-12-20.
 
 ### PAY-02 — Create payment intent/session
 - **Priority:** P1
@@ -754,7 +754,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** PAY-01.
 - **Acceptance criteria:** client cannot set the amount; response includes the provider reference.
 - **Testing:** mocked provider tests.
-- **Status:** `DONE` — `POST /api/payments/session` requires auth, looks up only the caller's order, rejects paid/cancelled/COD orders, builds the SSLCommerz payload from the stored total (client amounts are ignored), validates the gateway response, and persists the transaction id/session key; 11 route tests and 6 provider tests; commit `904b4de`.
+- **Status:** `DONE` — `POST /api/payments/session` requires auth, looks up only the caller's order, rejects paid/cancelled/COD orders, builds the SSLCommerz payload from the stored total (client amounts are ignored), validates the gateway response, and persists the transaction id/session key; 11 route tests and 6 provider tests; commit `904b4de`. Removed by `PAY-09` on 2026-12-20.
 
 ### PAY-03 — Confirm payment via webhook
 - **Priority:** P1
@@ -764,7 +764,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** PAY-02.
 - **Acceptance criteria:** forged webhooks rejected; duplicate events are safe.
 - **Testing:** signature + idempotency tests.
-- **Status:** `DONE` — `POST /api/payments/ipn` matches the order by transaction id, rejects foreign store ids and amount/currency mismatches, exchanges `val_id` with the SSLCommerz validation API before marking the order paid once (duplicates are no-ops), and cancels unpaid orders with a single stock restore on failure; 12 IPN tests plus 4 validation-client tests; commit `91ed6b4`.
+- **Status:** `DONE` — `POST /api/payments/ipn` matches the order by transaction id, rejects foreign store ids and amount/currency mismatches, exchanges `val_id` with the SSLCommerz validation API before marking the order paid once (duplicates are no-ops), and cancels unpaid orders with a single stock restore on failure; 12 IPN tests plus 4 validation-client tests; commit `91ed6b4`. Removed by `PAY-09` on 2026-12-20.
 
 ### PAY-04 — Wire the checkout payment button
 - **Priority:** P1
@@ -774,7 +774,17 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** PAY-02.
 - **Acceptance criteria:** payment success/failure reflected in UI and order status.
 - **Testing:** component test with mocked provider.
-- **Status:** `DONE` — checkout offers cash on delivery or SSLCommerz; online orders are created first, then `POST /api/payments/session` returns the gateway URL and the browser redirects there. A failed session keeps the order with a retry action, and `?payment=success|failed|cancelled` return states never claim the order is paid before the IPN arrives; 5 new component tests plus 1 hook test; commit `69964af`.
+- **Status:** `DONE` — checkout offers cash on delivery or SSLCommerz; online orders are created first, then `POST /api/payments/session` returns the gateway URL and the browser redirects there. A failed session keeps the order with a retry action, and `?payment=success|failed|cancelled` return states never claim the order is paid before the IPN arrives; 5 new component tests plus 1 hook test; commit `69964af`. Removed by `PAY-09` on 2026-12-20.
+
+### PAY-09 — Remove SSLCommerz payment integration
+- **Priority:** P1
+- **Module:** Payments / checkout
+- **Objective:** Remove all SSLCommerz functionality and environment requirements so the app runs as a cash-on-delivery storefront without payment-provider credentials.
+- **Likely files:** backend payment routes/config/controllers/services/validators, order model/service/route/validator, `backend/.env.example`, `render.yaml`, frontend checkout/payment/refund UI and hooks, tests, README, `docs/API.md`, `progress.md`.
+- **Dependencies:** PAY-01–PAY-08, ORDER-FE-06.
+- **Acceptance criteria:** no SSLCommerz routes, config validation, env variables, client code, or refund/session UI remain; server starts without any `SSLCZ_*` variables; order creation accepts only `cod`; COD checkout, order confirmation, cancellation, admin order management, and notifications keep working; docs and tests reflect COD-only behavior.
+- **Testing:** backend lint, full Vitest suite, and coverage; frontend lint, full Vitest suite, coverage, and production build; Render Blueprint validation; repository-wide search for remaining SSLCommerz references.
+- **Status:** `DONE` — removed SSLCommerz config/service/controllers/routes/validators, order payment-session and refund fields, `PATCH /api/orders/:id/refund`, frontend payment/refund hooks and UI, and all `SSLCZ_*` env entries from `.env.example`/`render.yaml`/docs. Order payment method is COD-only. Backend 564 tests (48 files), frontend 494 tests (72 files), lint, coverage, and build pass.
 
 ---
 
@@ -952,7 +962,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-02.
 - **Acceptance criteria:** expired/invalid codes rejected; discount cannot be forged.
 - **Testing:** tests per rule.
-- **Status:** `DONE` — added a `Coupon` model (case-insensitive unique code, percentage/fixed value, minimum order, expiry, active flag, optional percentage cap) and an authenticated `POST /api/coupons/validate` that rebuilds the cart subtotal from catalogue prices and returns the server-computed discount. Order creation accepts an optional `couponCode`, re-validates it before reserving stock, and stores `couponCode`/`discountAmount` with a reduced `totalPrice` (which payment sessions already consume); forged totals are ignored. 21 integration tests cover auth, validation, inactive/expired codes, minimums, caps, rounding, case-insensitivity, forged payloads, and order-time rejection without stock changes; backend now at 350 tests; commit `db9228b`.
+- **Status:** `DONE` — added a `Coupon` model (case-insensitive unique code, percentage/fixed value, minimum order, expiry, active flag, optional percentage cap) and an authenticated `POST /api/coupons/validate` that rebuilds the cart subtotal from catalogue prices and returns the server-computed discount. Order creation accepts an optional `couponCode`, re-validates it before reserving stock, and stores `couponCode`/`discountAmount` with a reduced `totalPrice`; forged totals are ignored. 21 integration tests cover auth, validation, inactive/expired codes, minimums, caps, rounding, case-insensitivity, forged payloads, and order-time rejection without stock changes; backend now at 350 tests; commit `db9228b`.
 
 ### COUP-02 — Add coupon UI
 - **Priority:** P2
@@ -1214,7 +1224,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Objective:** Make the README's stack, repository layout, environment table, and status text reflect the implemented app.
 - **Likely files:** `README.md`.
 - **Dependencies:** DOC-03, PAY-01, IMG-01, DEPLOY-02, DEPLOY-03.
-- **Acceptance criteria:** SSLCommerz and Cloudinary are no longer labelled planned; repository layout has no `(in progress)` labels; the backend env table lists Cloudinary, low-stock, logging, and rate-limit variables; known limitations include missing email flows and dark mode.
+- **Acceptance criteria:** payment and Cloudinary features are no longer labelled planned; repository layout has no `(in progress)` labels; the backend env table lists Cloudinary, low-stock, logging, and rate-limit variables; known limitations include missing email flows and dark mode.
 - **Testing:** cross-check against package manifests, env example, route/service directories, and deployment config; review the diff.
 - **Status:** `DONE` — updated tech stack, current repository layout (including services, validators, API helpers, query hooks), backend env table, startup-validation wording, project status summary, and known limitations (email flows, staging, alerting, contrast, dark mode). Documentation-only change.
 
@@ -1526,7 +1536,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-06, PAY-03.
 - **Acceptance criteria:** a validated success callback for a cancelled order leaves the order cancelled and the payment unconfirmed, writes a structured warning naming the order and transaction, and still returns `200` so the gateway stops retrying.
 - **Testing:** an IPN case for a cancelled order asserting the response, the unchanged order/payment state, and the warning line.
-- **Status:** `DONE` — the paid-path `findOneAndUpdate` now also requires `status: { $ne: "cancelled" }`. When the update matches nothing, the handler re-reads the order: a still-uncancelled order keeps the existing "already confirmed" response, while a cancelled one returns `200` with "Payment received for a cancelled order" and logs a `payment_after_cancellation` warning (order id, transaction id, amount) for a manual refund. One IPN test covers the cancelled-order path, the unchanged payment state, and the warning; backend now at 418 tests; commit `27a74a9`.
+- **Status:** `DONE` — the paid-path `findOneAndUpdate` now also requires `status: { $ne: "cancelled" }`. When the update matches nothing, the handler re-reads the order: a still-uncancelled order keeps the existing "already confirmed" response, while a cancelled one returns `200` with "Payment received for a cancelled order" and logs a `payment_after_cancellation` warning (order id, transaction id, amount) for a manual refund. One IPN test covers the cancelled-order path, the unchanged payment state, and the warning; backend now at 418 tests; commit `27a74a9`. Removed by `PAY-09` on 2026-12-20.
 
 ### PAY-06 — Flag and track refunds for cancelled-order payments
 - **Priority:** P2
@@ -1536,7 +1546,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** PAY-05.
 - **Acceptance criteria:** the order's payment gains `needsRefund` (default `false`) and `refundedAt`; a post-cancellation payment sets `needsRefund`; admin-only `PATCH /api/orders/:id/refund` records the refund and clears the flag; admin orders show a "Refund needed" badge and a "Mark refunded" action.
 - **Testing:** backend tests for flagging and refund success/repeat/non-admin/unflagged/missing; frontend hook and table tests for the badge, success toast, and failure toast.
-- **Status:** `DONE` — added `payment.needsRefund`/`payment.refundedAt`, set the flag in the cancelled-order IPN path, and exposed an admin-only `PATCH /api/orders/:id/refund` (`markOrderRefunded`) that moves the payment to `refunded`, stamps `refundedAt`, and clears the flag with a 409 when nothing is owed. The admin orders table shows a "Refund needed" badge and a "Mark refunded" button wired to a new `useRefundOrder` mutation. Three backend and two frontend tests plus a hook test cover it; backend 420 tests, frontend 384 tests; commit `100015b`.
+- **Status:** `DONE` — added `payment.needsRefund`/`payment.refundedAt`, set the flag in the cancelled-order IPN path, and exposed an admin-only `PATCH /api/orders/:id/refund` (`markOrderRefunded`) that moves the payment to `refunded`, stamps `refundedAt`, and clears the flag with a 409 when nothing is owed. The admin orders table shows a "Refund needed" badge and a "Mark refunded" button wired to a new `useRefundOrder` mutation. Three backend and two frontend tests plus a hook test cover it; backend 420 tests, frontend 384 tests; commit `100015b`. Removed by `PAY-09` on 2026-12-20.
 
 ### ORDER-FE-06 — Show the refund state on customer order views
 - **Priority:** P2
@@ -1546,7 +1556,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** PAY-06.
 - **Acceptance criteria:** My Orders and the confirmation page show a "Refund pending" label when a cancelled order has `payment.needsRefund: true`, show a "Refunded" label when a cancelled order has `payment.status: "refunded"`, and show neither label for an ordinary cancelled order.
 - **Testing:** component tests for both refund states on each page plus an ordinary cancelled order, and axe scans including the refund-pending state.
-- **Status:** `DONE` — added a shared `RefundBadge` used by the My Orders status cell and the confirmation page's payment-status row. It renders "Refund pending" for cancelled orders flagged by `payment.needsRefund`, "Refunded" for cancelled orders with `payment.status: "refunded"`, and nothing otherwise. Four tests cover both labels on My Orders, both states on the confirmation page, the ordinary cancelled order, and axe scans including the refund-pending badge; frontend now at 388 tests; commit `587eea2`.
+- **Status:** `DONE` — added a shared `RefundBadge` used by the My Orders status cell and the confirmation page's payment-status row. It renders "Refund pending" for cancelled orders flagged by `payment.needsRefund`, "Refunded" for cancelled orders with `payment.status: "refunded"`, and nothing otherwise. Four tests cover both labels on My Orders, both states on the confirmation page, the ordinary cancelled order, and axe scans including the refund-pending badge; frontend now at 388 tests; commit `587eea2`. Removed by `PAY-09` on 2026-12-20.
 
 ### ORDER-FE-07 — Show the coupon discount on order confirmation
 - **Priority:** P2
@@ -1686,7 +1696,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** ORDER-BE-06, PAY-06, NOTIFY-02.
 - **Acceptance criteria:** admin status transitions are claimed atomically against the observed status and retry on concurrent changes; customer/admin/failed-payment cancellation paths share one atomic stock-restoration claim so reserved stock is returned exactly once; failed-payment callbacks atomically mark payment failed without overwriting `paid` and only one callback can cancel the order, restore stock, and send the cancellation email.
 - **Testing:** API concurrency tests racing two admin cancellations, customer/admin cancellations, duplicate failure IPNs, and failed-payment notification races; direct service check that the failure transition ignores paid orders; full backend coverage, lint, and production audit.
-- **Status:** `DONE` — added an atomic stock-restoration claim in `order.service.js` and replaced read-modify-save admin status writes with conditional status transitions and bounded retries; customer cancellation, admin cancellation, and failed-payment cancellation now share the same single-restore path. Added `failOrderPaymentWithResult` and wired the SSLCommerz IPN failure branch to it so failed callbacks never overwrite paid orders and only the winning cancellation transition sends email/restores stock. Five new tests cover racing admin cancels, racing customer/admin cancels, racing failure callbacks (including one cancellation email), and paid-payment protection; backend now at 596 tests (51 files), coverage thresholds (95.89% statements / 95.89% lines), lint, and production audit pass; commit `f5d8771`.
+- **Status:** `DONE` — added an atomic stock-restoration claim in `order.service.js` and replaced read-modify-save admin status writes with conditional status transitions and bounded retries; customer cancellation, admin cancellation, and failed-payment cancellation now share the same single-restore path. Added `failOrderPaymentWithResult` and wired the SSLCommerz IPN failure branch to it so failed callbacks never overwrite paid orders and only the winning cancellation transition sends email/restores stock. Five new tests cover racing admin cancels, racing customer/admin cancels, racing failure callbacks (including one cancellation email), and paid-payment protection; backend now at 596 tests (51 files), coverage thresholds (95.89% statements / 95.89% lines), lint, and production audit pass; commit `f5d8771`. The payment-specific failure helpers were later removed by `PAY-09`; the atomic order status and stock-restoration behavior remains.
 
 ### ORDER-BE-08 — Make checkout claim the cart atomically
 - **Priority:** P2
@@ -1706,7 +1716,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** PAY-02, PAY-03.
 - **Acceptance criteria:** a stored pending session is reused on repeat requests without calling SSLCommerz again; concurrent creation attempts use an atomic hidden expiring claim so only one provider call happens and the loser gets `409`; expired claims are reclaimable; provider failures/interrupted writes release the claim with no session fields persisted; existing partial/legacy or failed-payment session fields are rejected rather than overwritten; an order cancelled while creating the session does not persist it; hidden lock fields are never exposed.
 - **Testing:** API tests for repeat reuse, active-claim conflict, expired-claim recovery, provider-failure retry, cancellation during provider creation, partial/failed legacy fields, and persisted transaction/reference/gateway fields; full backend coverage, lint, and production audit.
-- **Status:** `DONE` — added `payment.gatewayUrl` plus hidden `paymentSessionLockToken`/`paymentSessionLockExpiresAt` on orders, and a new `paymentSession.service.js` with single-flight claim/release, conditional persistence, stored-session reuse, and conflict resolution. The controller now delegates to `startPaymentSession`. Six new tests cover reuse, legacy/failed session refusal, concurrent requests calling the provider once, expired-claim recovery, cancellation during creation, and provider-failure retry; backend now at 606 tests (51 files), coverage thresholds (95.65% statements / 95.65% lines), lint, and production audit pass; commit `d860a91`.
+- **Status:** `DONE` — added `payment.gatewayUrl` plus hidden `paymentSessionLockToken`/`paymentSessionLockExpiresAt` on orders, and a new `paymentSession.service.js` with single-flight claim/release, conditional persistence, stored-session reuse, and conflict resolution. The controller now delegates to `startPaymentSession`. Six new tests cover reuse, legacy/failed session refusal, concurrent requests calling the provider once, expired-claim recovery, cancellation during creation, and provider-failure retry; backend now at 606 tests (51 files), coverage thresholds (95.65% statements / 95.65% lines), lint, and production audit pass; commit `d860a91`. Removed by `PAY-09` on 2026-12-20.
 
 ### PAY-08 — Require a matching store id on every IPN callback
 - **Priority:** P2
@@ -1716,7 +1726,7 @@ Phase 9  Quality & release        (TEST, A11Y, DOC, DEPLOY)
 - **Dependencies:** PAY-03, PAY-07.
 - **Acceptance criteria:** `store_id` is required and non-blank for every IPN callback; callbacks with a missing/blank or different `store_id` return `400` before any payment, order, stock, or email change; the requirement covers success and failure notifications.
 - **Testing:** Supertest cases for missing `store_id` on success and failure callbacks and a mismatched store on failure, asserting unchanged payment/order state, unchanged reserved stock, and no validation call; full backend coverage, lint, and production audit.
-- **Status:** `DONE` — made `store_id` a required trimmed non-empty string in the IPN schema and replaced the optional conditional check with strict equality against the configured store id. Three new tests cover missing store ids on success/failure and wrong-store failure callbacks with order/stock state assertions; backend now at 609 tests (51 files), coverage thresholds (95.65% statements / 95.65% lines), lint, and production audit pass; commit `9ac49cf`.
+- **Status:** `DONE` — made `store_id` a required trimmed non-empty string in the IPN schema and replaced the optional conditional check with strict equality against the configured store id. Three new tests cover missing store ids on success/failure and wrong-store failure callbacks with order/stock state assertions; backend now at 609 tests (51 files), coverage thresholds (95.65% statements / 95.65% lines), lint, and production audit pass; commit `9ac49cf`. Removed by `PAY-09` on 2026-12-20.
 
 ### ORDER-BE-09 — Make cart mutations atomic
 - **Priority:** P2
@@ -1772,7 +1782,7 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Dependencies:** NOTIFY-01, ORDER-03, PAY-03.
 - **Acceptance criteria:** creating an order sends an order-confirmation email best-effort (failures are logged and never fail or roll back the order); admin status transitions and customer cancellation send the matching status email only when the status actually changes; payment confirmation/failure handling stays consistent; notification delivery is injectable and does not send duplicates for idempotent retries.
 - **Testing:** service/controller tests with mocked email transport for confirmation, each status transition, cancellation, no-op repeated transitions, and email failure tolerance; full backend coverage/lint.
-- **Status:** `DONE` — added `backend/src/services/orderNotification.service.js` with injectable senders, customer resolution, a `/orders/:id/confirmation` link, and secret-free failure logging. Order creation sends a confirmation; admin transitions and customer cancellation send status updates only on real changes; failed payments that cancel an order send one cancellation; duplicate/no-op retries send nothing; payment confirmation sends no extra status email. Delivery failures never fail or roll back an order. 13 new tests cover confirmation payload/failure tolerance, all status transitions, no-op retries, ownership rejection, payment failure cancellation, duplicate IPN behavior, URL building, injection, and missing recipients; backend now at 560 tests (50 files). Commit `ff4dcb0`.
+- **Status:** `DONE` — added `backend/src/services/orderNotification.service.js` with injectable senders, customer resolution, a `/orders/:id/confirmation` link, and secret-free failure logging. Order creation sends a confirmation; admin transitions and customer cancellation send status updates only on real changes; duplicate/no-op retries send nothing; payment-specific notification paths were removed with SSLCommerz by `PAY-09`. Delivery failures never fail or roll back an order. The original 13 tests covered confirmation payload/failure tolerance, all status transitions, no-op retries, ownership rejection, URL building, injection, and missing recipients (payment/IPN notification cases were later removed by `PAY-09`); backend now at 560 tests (50 files). Commit `ff4dcb0`.
 
 ### AUTH-14 — Frontend verification and password-reset screens
 - **Priority:** P2
@@ -1820,7 +1830,7 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Objective:** Stand up a staging environment, apply database indexes safely, and verify the deployed stack end to end.
 - **Likely files:** `README.md`, `progress.md`, `TASKS.md` (environment configuration itself stays outside the repo; secrets are never committed).
 - **Dependencies:** DEPLOY-01, DEPLOY-04, DEPLOY-08, DEPLOY-10, DEPLOY-11, AUTH-14, NOTIFY-02.
-- **Acceptance criteria:** staging backend and frontend deploy using the documented production env checklist; the release runs `npm run db:indexes`; `npm run smoke` passes against the deployed API; manual smoke checks cover registration/verification/password reset, catalogue/cart/checkout, COD order confirmation/status emails (if the provider is configured), admin dashboard, image upload, and SSLCommerz sandbox; results are recorded and no credentials are committed.
+- **Acceptance criteria:** staging backend and frontend deploy using the documented production env checklist; the release runs `npm run db:indexes`; `npm run smoke` passes against the deployed API; manual smoke checks cover registration/verification/password reset, catalogue/cart/checkout, COD order confirmation/status emails (if the provider is configured), admin dashboard, and image upload; results are recorded and no credentials are committed.
 - **Testing:** deployed smoke command, manual flow checks, and documentation review; no production credentials in the repo.
 - **Status:** `BLOCKED` — this environment has no staging host/target, staging provider credentials, or deployment tooling (no `.env` staging configuration, Docker/Podman, or provider CLI), and secrets must not be committed. Provision a target and supply staging configuration outside the repo, then deploy both apps, run `npm run db:indexes` during release, run `npm run smoke`, complete the manual flow checks, and record the results.
 
@@ -1838,7 +1848,7 @@ Why: `SEC-02` cleared the final backend dev-tooling advisories, so both audits n
 
 # Recorded decisions
 
-1. Payments: **SSLCommerz** (sandbox first) — `PAY-01`.
+1. Payments: **cash on delivery (COD)**; SSLCommerz integration removed — `PAY-09`.
 2. Media storage: **Cloudinary** — `IMG-01`.
 3. Auth transport: support **both** the `httpOnly` cookie and `Authorization: Bearer`.
 4. Server state: **TanStack React Query**; client state: **Zustand** — `INT-01`, `INT-01A`.
@@ -1849,4 +1859,4 @@ Why: `SEC-02` cleared the final backend dev-tooling advisories, so both audits n
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (apply the Render Blueprint/staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, SEC-01, SEC-02, DEPLOY-10, DEPLOY-11, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-07, PAY-08, and ORDER-BE-09 complete.
+- **P2:** DEPLOY-09 (apply the Render Blueprint/staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, DARK-01, SEC-01, SEC-02, DEPLOY-10, DEPLOY-11, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-09 (SSLCommerz removed), and ORDER-BE-09 complete.

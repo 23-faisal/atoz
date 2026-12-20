@@ -12,7 +12,7 @@ Express/MongoDB API. This repository contains two applications:
 
 - **Frontend:** React 19, Vite, React Router 7, Tailwind CSS, React Hook Form + Zod 4, next-themes (light/dark/system), Zustand, TanStack Query
 - **Backend:** Node.js, Express, MongoDB, Mongoose, JWT, Zod 4
-- **Payments:** SSLCommerz (sandbox by default; live-ready)
+- **Payments:** Cash on delivery (COD)
 - **Images:** Cloudinary (product image uploads)
 - **Email:** Resend transactional email API (verification, password reset, order updates)
 
@@ -31,12 +31,12 @@ atoz/
 │   │   ├── app.js              # Express app (middleware + routes)
 │   │   ├── index.js            # Server entry point
 │   │   ├── server.js           # Connect-then-listen bootstrap
-│   │   ├── config/             # Environment, database, payments, proxy trust, email
+│   │   ├── config/             # Environment, database, proxy trust, email
 │   │   ├── controllers/        # Request handlers
 │   │   ├── middlewares/        # Auth, roles, rate limits, logging, uploads
 │   │   ├── models/             # Mongoose schemas
 │   │   ├── routes/             # API route definitions
-│   │   ├── services/           # Cart, orders, coupons, reviews, wishlist, payments, uploads, email
+│   │   ├── services/           # Cart, orders, coupons, reviews, wishlist, uploads, email
 │   │   ├── utils/              # Auth sessions, errors, logging, responses
 │   │   └── validator/          # Zod request schemas
 │   ├── scripts/                # Smoke check and safe index creation
@@ -84,13 +84,6 @@ force-closed, MongoDB is still disconnected, and the process exits non-zero.
 | `SALT_ROUNDS` | Yes      | bcrypt salt rounds used when hashing passwords.                    |
 | `TRUST_PROXY` | No       | Set when behind a reverse proxy/load balancer so rate limits use the client IP (`1` for one hop, or trusted proxy IPs/CIDR ranges). Ignored by default; invalid or permissive values stop startup. |
 | `REFRESH_TOKEN_TTL_DAYS` | No | Refresh-session lifetime in days. Defaults to `30`.       |
-| `SSLCZ_STORE_ID` | Yes   | SSLCommerz store id (sandbox by default).                          |
-| `SSLCZ_STORE_PASSWD` | Yes | SSLCommerz store password.                                     |
-| `SSLCZ_IS_SANDBOX` | No  | `true` (default) uses the gateway sandbox; `false` uses live.      |
-| `SSLCZ_SUCCESS_URL` | Yes | Absolute URL the gateway redirects to after a successful payment. |
-| `SSLCZ_FAIL_URL` | Yes    | Absolute URL the gateway redirects to after a failed payment.      |
-| `SSLCZ_CANCEL_URL` | Yes  | Absolute URL the gateway redirects to when payment is cancelled.   |
-| `SSLCZ_IPN_URL` | Yes     | Absolute URL for SSLCommerz instant payment notifications.         |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes | Cloudinary credentials for product image uploads; uploads return `503` until all three are set. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Production | Resend API key and sender address (`no-reply@example.com` or `AtoZ <no-reply@example.com>`) for transactional email. Required together in production; omitting both outside production disables delivery with a secret-free skipped-email warning. |
 | `EMAIL_REPLY_TO` | No | Optional reply-to address for transactional email. |
@@ -98,10 +91,10 @@ force-closed, MongoDB is still disconnected, and the process exits non-zero.
 | `LOG_REQUESTS` | No | Structured JSON request logs. Defaults to on outside tests. |
 | `API_RATE_LIMIT_*`, `AUTH_RATE_LIMIT_*`, `CART_RATE_LIMIT_*` | No | Optional rate-limit window/max overrides; defaults are documented in `.env.example`. |
 
-Auth, payment, proxy, and email configuration are validated during server
-startup, so a missing/short production `JWT_SECRET`, a missing/malformed payment
-value, an invalid/permissive `TRUST_PROXY` value, or missing/malformed
-production email settings stop the process before it accepts requests.
+Auth, proxy, and email configuration are validated during server startup, so a
+missing/short production `JWT_SECRET`, an invalid/permissive `TRUST_PROXY`
+value, or missing/malformed production email settings stop the process before
+it accepts requests.
 
 Never commit the real `.env` file. Commit only `.env.example`.
 
@@ -302,15 +295,11 @@ build time** (Vite inlines it).
    `JWT_SECRET` is generated automatically; `CLIENT_URL`, `API_HOST`,
    `API_SCHEME`, and `BACKEND_HOSTNAME` are wired between the services by the
    Blueprint, and the frontend is built with `VITE_API_URL=/api`.
-4. After the first deploy, set the SSLCommerz callback URLs to the actual
-   `atoz-web` and `atoz-api` `onrender.com` URLs (or your custom domains):
-   `https://<frontend>/checkout?payment=success`, `...?payment=failed`,
-   `...?payment=cancelled`, and `https://<api>/api/payments/ipn`.
-5. Apply MongoDB indexes once before sending traffic (see **Database indexes**).
+4. Apply MongoDB indexes once before sending traffic (see **Database indexes**).
    Render's free web plan does not support pre-deploy commands; run
    `npm run db:indexes` from a machine with the production `MONGO_URI`, or
    upgrade the service and add `preDeployCommand: npm run db:indexes`.
-6. Verify the deployed API with `SMOKE_API_URL=https://<api>/api npm run smoke`
+5. Verify the deployed API with `SMOKE_API_URL=https://<api>/api npm run smoke`
    from `backend/`, then complete the manual smoke-test checks below.
 
 MongoDB is not offered by Render; use MongoDB Atlas (or another MongoDB
@@ -358,19 +347,14 @@ the cron's `BACKEND_HOSTNAME`; the frontend also sets `API_SCHEME=https` and
 | `LOW_STOCK_THRESHOLD` | No | Defaults to `5`. |
 | `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. Admin mutations are also written as `level: "audit"` lines with the admin id and outcome, and persisted to the `auditlogs` collection. |
 | `API_RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX`, `CART_RATE_LIMIT_WINDOW_MS`, `CART_RATE_LIMIT_MAX` | No | Optional rate-limit overrides; see `backend/.env.example` for defaults. |
-| `SSLCZ_STORE_ID`, `SSLCZ_STORE_PASSWD` | Yes | SSLCommerz credentials (sandbox or live). |
-| `SSLCZ_IS_SANDBOX` | Yes | `true` for sandbox, `false` for live. Blueprint defaults to `true`. |
-| `SSLCZ_SUCCESS_URL`, `SSLCZ_FAIL_URL`, `SSLCZ_CANCEL_URL` | Yes | Public frontend URLs, e.g. `https://<frontend>/checkout?payment=success`. |
-| `SSLCZ_IPN_URL` | Yes | Public `https://<api>/api/payments/ipn`. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes | Image uploads return `503` until all three are set. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Yes | Transactional email via Resend; verified sender address. Startup fails in production when missing or when the example placeholder key is used. |
 | `EMAIL_REPLY_TO` | No | Optional reply-to mailbox for transactional email. |
 
 The backend refuses to start when `JWT_SECRET` is missing (or weak in
-production), SSLCommerz configuration is incomplete, production email settings
-are missing/malformed, `TRUST_PROXY` is invalid, or `COOKIE_SAME_SITE` is not
-`strict`, `lax`, or `none`. CORS only allows the exact origins listed in
-`CLIENT_URL`.
+production), production email settings are missing/malformed, `TRUST_PROXY` is
+invalid, or `COOKIE_SAME_SITE` is not `strict`, `lax`, or `none`. CORS only
+allows the exact origins listed in `CLIENT_URL`.
 
 #### Frontend (`atoz-web`)
 
@@ -394,8 +378,8 @@ database or application credentials.
 
 ### Database indexes
 
-Models declare indexes for the main storefront, admin listing, payment lookup,
-cart owner, review, wishlist, and refresh-token query paths. Index definitions
+Models declare indexes for the main storefront, admin listing, cart owner,
+review, wishlist, and refresh-token query paths. Index definitions
 live beside the schemas. Apply them with the safe release step before sending
 traffic (and after deploying schema/index changes):
 
@@ -450,7 +434,6 @@ timeout, HTTP, or payload failures. It complements the manual flow checks:
 4. Place a COD order and open its confirmation page.
 5. Sign in as an admin and load the dashboard metrics.
 6. Upload one image in the admin product editor.
-7. Start an SSLCommerz sandbox payment before switching to live credentials.
 
 ### Log aggregation and alerting baseline
 
@@ -482,9 +465,7 @@ Structured lines to route and retain:
   `path`, and `status` for state-changing admin requests. The same entries are
   also persisted and viewable through the admin audit log.
 - **Warnings** (`level: "warn"`, stderr): operational events such as
-  `email_skipped`, `email_delivery_failed`, and
-  `payment_after_cancellation`. A payment-after-cancellation warning includes
-  the order, transaction, and amount so the refund can be handled manually.
+  `email_skipped` and `email_delivery_failed`.
 
 Request bodies, headers, cookies, query strings, and credentials are
 deliberately omitted from application logs. Keep those exclusions when adding
@@ -521,10 +502,9 @@ route alerts through the hosting/observability platform of your choice:
   logs intentionally omit client IPs, so use proxy/platform metrics if
   per-IP investigation is needed, and verify `TRUST_PROXY` is configured when
   the API sits behind a proxy.
-- **Other actionable events:** route `payment_after_cancellation` warnings to
-  the operations queue for refund follow-up, and alert on
-  `email_delivery_failed` or `audit_persist_failed` if notification delivery
-  or the durable audit trail is business-critical.
+- **Other actionable events:** alert on `email_delivery_failed` or
+  `audit_persist_failed` if notification delivery or the durable audit trail
+  is business-critical.
 
 Keep enough retention to investigate incidents and audit investigations.
 After deploying a new environment, verify that both stdout and stderr reach the
@@ -540,7 +520,7 @@ prioritized roadmap. Development rules are documented in `AGENTS.md`.
 Core commerce flows are implemented and API-driven: cookie/Bearer auth with
 rotating refresh sessions, catalogue search/filter/sort/pagination with
 disjunctive filter facet counts, cart and
-guest merge, coupons, checkout, SSLCommerz payments and order lifecycle,
+guest merge, coupons, cash-on-delivery checkout and order lifecycle,
 reviews, wishlist, Cloudinary uploads, Resend email verification and password
 reset with matching verification, forgot-password, and reset-password screens,
 order confirmation/status emails, the admin dashboard/management screens

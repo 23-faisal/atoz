@@ -75,7 +75,7 @@ Errors:
 | `413` | Request body too large |
 | `429` | Rate limit exceeded |
 | `500` | Unexpected server error (logged with the request id) |
-| `502` / `503` | Payment or image provider unavailable/not configured |
+| `502` / `503` | External provider (email/image) unavailable/not configured |
 
 ## Rate limits
 
@@ -142,10 +142,7 @@ ignored. Invalid or permissive values such as `true` or `*` stop server startup 
 | GET | `/api/orders/:id` | Auth |
 | GET | `/api/orders/admin/all` | Admin |
 | PATCH | `/api/orders/:id/cancel` | Auth |
-| PATCH | `/api/orders/:id/refund` | Admin |
 | PATCH | `/api/orders/:id/status` | Admin |
-| POST | `/api/payments/session` | Auth |
-| POST | `/api/payments/ipn` | Public (SSLCommerz) |
 | GET | `/api/admin/users` | Admin |
 | POST | `/api/admin/users` | Admin |
 | PATCH | `/api/admin/users/:id/role` | Admin |
@@ -870,27 +867,22 @@ inactive ones in a way that leaks campaign data beyond the message.
 
 Order objects contain `items` (product snapshot: `productId`, `name`, `image`,
 `price`, `size`, `color`, `quantity`), `shippingAddress`, `payment`
-(`method`: `cod`/`sslcommerz`, `status`: `pending`/`paid`/`failed`/`refunded`,
-`transactionId`, `reference`, `gatewayUrl`, `paidAt`), `status`
+(`method`: `cod`, `status`: `pending`/`paid`), `status`
 (`pending`/`processing`/`shipped`/`delivered`/`cancelled`), `itemsPrice`,
 `discountAmount`, `couponCode`, `shippingPrice`, `taxPrice`, `totalPrice`, and
 timestamps.
 
 Order emails are best-effort and never change the order result: creating an
-order sends a confirmation email; a real admin status transition, a customer
-cancellation, or a failed payment that cancels the order sends the matching
-status email. No email is sent for an idempotent no-op or duplicate callback,
-and a delivery failure is logged without failing or rolling back the order.
-Payment confirmation changes only the payment status, so it does not send a
-status email.
+order sends a confirmation email; a real admin status transition or a customer
+cancellation sends the matching status email. No email is sent for an
+idempotent no-op, and a delivery failure is logged without failing or rolling
+back the order.
 
 Order status transitions and stock restoration are claimed atomically on the
-backend. Concurrent admin/customer cancellations or duplicate failure callbacks
-cannot both cancel an order or return its reserved stock twice, and retrying a
-cancelled order never restores its stock again. A failed-payment notification
-never overwrites a payment that was already marked paid. If concurrent status
-updates keep contending, the status endpoint returns `409` and asks for a
-retry.
+backend. Concurrent admin/customer cancellations cannot both cancel an order or
+return its reserved stock twice, and retrying a cancelled order never restores
+its stock again. If concurrent status updates keep contending, the status
+endpoint returns `409` and asks for a retry.
 
 ### POST `/api/orders`
 
@@ -960,32 +952,11 @@ cancelled order without returning the stock again. Another customer's order is
 `404`; a paid or already-processing order is `409`. Only the first real
 cancellation sends the cancellation email; a retry does not send another one.
 
-If the hosted SSLCommerz page is still open and the customer pays after
-cancelling, the IPN handler acknowledges the callback so retries stop but never
-marks the cancelled order paid; it sets `payment.needsRefund` and writes a
-`payment_after_cancellation` warning for a manual refund.
-
 ```json
 {
   "success": true,
   "message": "Order cancelled successfully",
   "order": { "status": "cancelled", "stockRestored": true }
-}
-```
-
-### PATCH `/api/orders/:id/refund`
-
-Admin. Records that a refund was issued for an order flagged with
-`payment.needsRefund: true`. Sets `payment.status` to `refunded`,
-`payment.needsRefund` to `false`, and `payment.refundedAt`. An unflagged order
-returns `409` ("This order does not need a refund"); an unknown id returns
-`404`.
-
-```json
-{
-  "success": true,
-  "message": "Order marked as refunded",
-  "order": { "payment": { "status": "refunded", "needsRefund": false } }
 }
 ```
 
@@ -1003,79 +974,6 @@ no-op and sends nothing.
 ```json
 { "success": true, "message": "Order status updated successfully", "order": {} }
 ```
-
----
-
-## Payments (SSLCommerz)
-
-Sandbox is used unless `SSLCZ_IS_SANDBOX=false`. Credentials live only in the
-backend environment.
-
-### POST `/api/payments/session`
-
-Auth. Starts a hosted checkout for one of the caller's unpaid `sslcommerz`
-orders, or returns the stored session when one already exists. The amount is
-read from the stored order.
-
-An atomic two-minute claim ensures only one request can create a provider
-session for an order at a time. Repeating the request after creation returns
-the same `transactionId`, `sessionKey`, and `gatewayUrl` without contacting
-the provider again. A concurrent attempt while creation is in progress returns
-`409` ("Payment session creation is already in progress"); incomplete legacy
-session fields also return `409` ("Payment session already exists") instead of
-being overwritten. Provider failures or an order becoming ineligible release
-the claim without persisting session fields, so the customer can retry.
-
-```json
-{ "orderId": "<order id>" }
-```
-
-`200`:
-
-```json
-{
-  "success": true,
-  "message": "Payment session created",
-  "payment": {
-    "orderId": "...",
-    "transactionId": "ATOZ-...",
-    "sessionKey": "...",
-    "gatewayUrl": "https://sandbox.sslcommerz.com/...",
-    "amount": 2250,
-    "currency": "BDT"
-  }
-}
-```
-
-`404` for an unknown/foreign order; `400` for a cancelled order, an already
-paid order, or an order whose method is not `sslcommerz`; `409` when a session
-is already being created or stored session fields cannot be reused; `502`/`503`
-when the provider is unreachable or not configured.
-
-### POST `/api/payments/ipn`
-
-Public webhook called by SSLCommerz (`application/x-www-form-urlencoded`).
-Requires `tran_id`, `status`, and `store_id`; accepts optional `val_id`,
-`amount`, and `currency`.
-
-A missing or blank `store_id` returns `400` ("Validation failed") and a
-`store_id` that differs from the configured SSLCommerz store returns `400`
-("Invalid payment notification"). Both checks apply to success and failure
-callbacks before any payment, order, stock, or notification state changes.
-
-- Successful, validated payments mark the payment `paid`; the order status is
-  unchanged and no extra status email is sent.
-- Failed/cancelled notifications atomically mark the payment `failed` without
-  overwriting a paid record; a pending or processing order is cancelled, its
-  reserved stock is restored exactly once, and one cancellation email is sent
-  even when callbacks race or replay.
-- Replays are idempotent, return `{ "success": true, "message": "Payment already confirmed" }`
-  for successful duplicates, and do not send duplicate emails.
-- Invalid store ids/signatures/amounts return `400`; unknown transactions
-  return `404`.
-
-Orders are never marked paid from a browser redirect — only this verified
-server-side notification does that.
 
 ---
 
