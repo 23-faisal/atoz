@@ -213,11 +213,12 @@ cd backend && npm run test:coverage && npm run lint
 cd frontend && npm run test:coverage && npm run lint && npm run build
 ```
 
-After changing dependencies, run `npm audit` in both apps. The frontend audit
-is currently clean (0 vulnerabilities); its lockfile also overrides the
-transitive `glob` used by Tailwind's `sucrase` CLI to a patched release. The
-backend production dependencies are clean, while its dev-only
-`nodemon`/`minimatch` advisory is tracked as `SEC-02`.
+After changing dependencies, run `npm audit` in both apps. Both audits are
+currently clean (0 vulnerabilities). The frontend lockfile overrides the
+transitive `glob` used by Tailwind's `sucrase` CLI to a patched release, and
+`backend/package.json` overrides `nodemon`'s transitive `minimatch` to the
+patched 11.x line so fresh installs stay clean even though the backend
+lockfile is gitignored.
 
 These same checks run automatically in GitHub Actions for every push and pull
 request to `main` (see `.github/workflows/ci.yml`). The backend job runs ESLint
@@ -427,9 +428,6 @@ theme toggle and prepaint handling to avoid a light flash.
 
 - Deployment is documented and the health probe exists, but no staging or
   production environment has been provisioned or smoke-tested yet.
-- The frontend dependency audit is clean and backend production dependencies
-  have no advisories; the backend dev-only `nodemon`/`minimatch` toolchain has
-  a moderate advisory tracked as `SEC-02`.
 - Request, error, audit, and warning logs are single-line JSON; request,
   server-error, and admin-audit lines carry the response's `x-request-id`.
   The README documents a provider-neutral aggregation and alerting baseline,

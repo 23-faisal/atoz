@@ -3,7 +3,7 @@
 > **Repository:** https://github.com/23-faisal/atoz
 > **Original audit commit:** `5a3bebf5e33d45dd2cfb0699516f3b620d96f954` (`main`, 2025-04-19)
 > **Document scope:** current implementation state unless a section is explicitly marked as the original audit record (section 2).
-> **Last update to this document:** 2026-12-19
+> **Last update to this document:** 2026-12-20
 
 ---
 
@@ -24,7 +24,7 @@ All core commerce flows are implemented and connected: registration and login wi
 | End-to-end flows | Register/login → browse → cart → coupon → checkout → COD or SSLCommerz → order history, with admin user/product/order/coupon/audit-log management, against the real API |
 | Automated tests | **Backend:** Vitest + Supertest (617 tests across 51 files: smoke, CORS, bootstrap, products incl. facet counts and SEO metadata, auth, refresh sessions incl. concurrent rotation, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart incl. concurrent atomic mutations and guarded login merge, orders incl. atomic cart checkout claims, atomic cancellation/failure transitions, and notification emails, admin audit, payments incl. single-flight session creation/reuse, store-id-checked IPN callbacks, post-cancellation handling, and concurrent failure callbacks, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, email config/service/templates, MongoDB, and safe index creation). **Frontend:** Vitest + Testing Library (507 tests across 73 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail with filter facet counts, reviews, wishlist, cart, checkout/coupons/payments, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, theme toggling/persistence, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and light/dark colour-contrast regression guards). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
-| Dependency audits | **Frontend:** 0 known vulnerabilities after upgrading to React Router 7, Zod 4, React Hook Form 7.94, and `@hookform/resolvers` 7.0.22, refreshing the lockfile, and overriding Tailwind/sucrase's transitive `glob` to a patched release. **Backend:** production dependencies have 0 advisories; the dev-only `nodemon`/`minimatch` moderate advisory is tracked as `SEC-02`. |
+| Dependency audits | **Frontend:** 0 known vulnerabilities after upgrading to React Router 7, Zod 4, React Hook Form 7.94, and `@hookform/resolvers` 7.0.22, refreshing the lockfile, and overriding Tailwind/sucrase's transitive `glob` to a patched release. **Backend:** 0 vulnerabilities across production and dev dependencies; a scoped `overrides` entry pins `nodemon`'s transitive `minimatch` to the patched 11.x line so clean installs stay clean (`SEC-02`). |
 | Documentation | Root `README.md` (setup, env, scripts, deployment, index-creation script, log aggregation/alerting baseline, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `TASKS.md`, and this file. |
 | Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; build/start commands, fail-fast auth/payment/proxy config validation, graceful SIGTERM/SIGINT shutdown, the env checklist, health probe, `npm run smoke` check, and manual smoke-test steps are documented. No hosting environment has been provisioned or smoke-tested yet. |
 
@@ -266,13 +266,14 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
   + Bearer authentication, atomically rotating hashed refresh sessions, ownership and role
   checks, server-authoritative pricing/stock, no-store headers, Zod validation,
   centralized safe error mapping (Zod, Mongoose, `CastError`, body-parser),
-  durable admin audit trail, secret-free logging, and a clean frontend
+  durable admin audit trail, secret-free logging, a clean frontend
   dependency audit (React Router 7, Zod 4, refreshed lockfile with a patched
-  transitive `glob`).
+  transitive `glob`), and a clean backend audit (`npm audit` reports 0
+  vulnerabilities; a scoped override moves `nodemon`'s `minimatch` to the
+  patched 11.x line).
 - **Open:** provisioning log aggregation/alerting in a hosting environment
-  (baseline documented in the README), a provisioned staging environment
-  (`DEPLOY-09` is blocked pending a staging target and credentials), and the
-  backend dev-only `nodemon`/`minimatch` advisory (`SEC-02`).
+  (baseline documented in the README) and a provisioned staging environment
+  (`DEPLOY-09` is blocked pending a staging target and credentials).
 
 ---
 
@@ -379,7 +380,6 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 2. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes. A few legacy endpoint response shapes remain as documented there.
 3. **No environment has been provisioned yet**; the deployment procedure, health probe, safe `db:indexes` script, and post-deploy smoke check are documented/implemented (`DEPLOY-01`, `DEPLOY-04`, `DEPLOY-08`), but staging deployment and the smoke test (`DEPLOY-09`) are **BLOCKED** because this environment has no staging target, provider credentials, or deployment tooling.
 4. **Accessibility scans** cover the shell, auth and auth-email screens, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); admin tables have captions and `scope="col"` headers (`A11Y-05`). The manual colour-contrast review is complete with automated ratio/class regression tests (`A11Y-06`), and both shells have a skip-to-content link and focusable `<main>` landmark (`A11Y-04`).
-5. **Backend dev-tooling advisory:** production backend dependencies have no advisories, but the dev-only `nodemon`/`minimatch` chain reports two moderate advisories (`SEC-02`). The frontend audit is clean (`SEC-01`).
 
 ### Required environment variables
 
@@ -481,7 +481,7 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 - [ ] Provision a log drain and alert rules in the hosting environment.
 - [x] Manual colour-contrast review (A11Y-06) with automated regression tests.
 - [x] Remediate frontend dependency vulnerabilities and refresh the lockfile (`SEC-01`; 0 frontend audit advisories).
-- [ ] Remediate backend dev-only `nodemon`/`minimatch` advisories (`SEC-02`).
+- [x] Remediate backend dev-only `nodemon`/`minimatch` advisories (`SEC-02`; 0 backend audit advisories via a scoped `overrides` entry).
 
 ---
 
@@ -495,7 +495,7 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 - None remaining (catalogue facet counts and dark mode are complete).
 
 **Dependency security follow-up:**
-- Remediate the backend dev-only `nodemon`/`minimatch` moderate advisories (`SEC-02`); frontend and backend production dependencies are clean.
+- None remaining; frontend and backend audits are both clean (0 vulnerabilities).
 
 ---
 
@@ -555,9 +555,8 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Remediate the backend dev-only dependency advisories** (`SEC-02`) and verify `npm audit` is clean without breaking `nodemon`, lint, or the backend tests.
-2. **Provision a staging environment** and run the documented smoke test against it (`DEPLOY-09`; blocked pending a staging target/credentials).
-3. **Apply the README log aggregation and alerting baseline** in the chosen hosting environment (log drain, retention, and 5xx/health/rate-limit alerts).
+1. **Provision a staging environment** and run the documented smoke test against it (`DEPLOY-09`; blocked pending a staging target/credentials).
+2. **Apply the README log aggregation and alerting baseline** in the chosen hosting environment (log drain, retention, and 5xx/health/rate-limit alerts).
 
 All optional UI polish (catalogue facet counts and dark mode) is complete.
 
