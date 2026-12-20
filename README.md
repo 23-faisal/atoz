@@ -234,21 +234,33 @@ Both apps have production Dockerfiles:
 
 - `backend/Dockerfile` installs runtime dependencies on Node 22 Alpine and runs
   `node src/index.js` on port `10000` as the unprivileged `node` user.
-- `frontend/Dockerfile` builds the Vite app with `VITE_API_URL` (or `API_HOST`)
-  and serves `dist/` from an unprivileged nginx image on port `10000`, with
-  SPA fallback to `index.html` and long-lived caching for hashed assets.
+- `frontend/Dockerfile` builds the Vite app with `VITE_API_URL` (or derives the
+  same-origin `/api` path from `API_HOST`) and serves `dist/` from an
+  unprivileged nginx image on port `10000`. nginx proxies `/api/*` to the
+  backend, with SPA fallback to `index.html` and long-lived caching for hashed
+  assets.
 
 ```bash
 # Backend image
 docker build -t atoz-api ./backend
 docker run --rm -p 3000:10000 --env-file backend/.env -e PORT=10000 atoz-api
 
-# Frontend image (VITE_API_URL is inlined at build time)
+# Frontend image: nginx proxies /api to API_HOST at runtime.
 docker build \
-  --build-arg VITE_API_URL=http://localhost:3000/api \
+  --build-arg API_HOST=host.docker.internal:3000 \
   -t atoz-web ./frontend
-docker run --rm -p 8080:10000 atoz-web
+docker run --rm -p 8080:10000 \
+  -e API_SCHEME=http \
+  -e API_HOST=host.docker.internal:3000 \
+  atoz-web
 ```
+
+On Linux, `host.docker.internal` requires
+`--add-host=host.docker.internal:host-gateway` on `docker run` (and a backend
+listening on `0.0.0.0`). To call an API directly instead of through the nginx
+proxy, build with an absolute `--build-arg VITE_API_URL=https://<api>/api` and
+set `COOKIE_SAME_SITE=none` on the backend when the frontend and API are on
+different sites.
 
 For a local container connecting to a MongoDB running on the host, use a
 reachable `MONGO_URI` (for example a MongoDB Atlas connection string).
@@ -277,8 +289,8 @@ build time** (Vite inlines it).
 
 - `atoz-api` — Docker web service built from `backend/Dockerfile`, health check
   `/api/health`.
-- `atoz-web` — Docker web service built from `frontend/Dockerfile`, served by
-  nginx, health check `/`.
+- `atoz-web` — Docker web service built from `frontend/Dockerfile`; nginx
+  serves the SPA, proxies `/api/*` to `atoz-api`, and checks `/` for health.
 - `atoz-health-ping` — Docker cron job built from the backend image that runs
   `node scripts/smoke-check.js` against `GET /api/health` on a
   `*/14 * * * *` schedule.
@@ -287,8 +299,9 @@ build time** (Vite inlines it).
 2. In the Render Dashboard choose **New → Blueprint**, select the repository,
    and apply `render.yaml`.
 3. Provide values for the `sync: false` environment variables listed below.
-   `JWT_SECRET` is generated automatically; `CLIENT_URL`, `API_HOST`, and
-   `BACKEND_HOSTNAME` are wired between the services by the Blueprint.
+   `JWT_SECRET` is generated automatically; `CLIENT_URL`, `API_HOST`,
+   `API_SCHEME`, and `BACKEND_HOSTNAME` are wired between the services by the
+   Blueprint, and the frontend is built with `VITE_API_URL=/api`.
 4. After the first deploy, set the SSLCommerz callback URLs to the actual
    `atoz-web` and `atoz-api` `onrender.com` URLs (or your custom domains):
    `https://<frontend>/checkout?payment=success`, `...?payment=failed`,
@@ -313,11 +326,12 @@ API awake leaves room for the frontend to spin down when idle, so check the
 Render free-tier limits before running multiple always-on services.
 
 Because `onrender.com` is on the Public Suffix List, the two `onrender.com`
-subdomains are cross-site. The Blueprint therefore sets `COOKIE_SAME_SITE=none`
-on the API so `Secure` auth cookies are sent with cross-origin API requests.
-Browsers with stricter third-party-cookie blocking (for example Safari by
-default) may still require placing both apps on the same site, such as custom
-domains under one registrable domain or a reverse proxy.
+subdomains are cross-site. The Blueprint keeps browser requests same-origin by
+having the frontend nginx proxy `/api/*` to `atoz-api`, so auth cookies stay
+first-party and `COOKIE_SAME_SITE=strict` works even in browsers that block
+third-party cookies (for example Safari). `COOKIE_SAME_SITE=none` remains
+available for deployments where the browser calls the API directly across
+sites.
 
 ### Environment variables
 
@@ -325,7 +339,8 @@ Render automatically provides `RENDER_EXTERNAL_URL` and
 `RENDER_EXTERNAL_HOSTNAME`; do not set them manually. The Blueprint uses
 `RENDER_EXTERNAL_URL` from `atoz-web` for the API's `CLIENT_URL`, and
 `RENDER_EXTERNAL_HOSTNAME` from `atoz-api` for the frontend's `API_HOST` and
-the cron's `BACKEND_HOSTNAME`.
+the cron's `BACKEND_HOSTNAME`; the frontend also sets `API_SCHEME=https` and
+`VITE_API_URL=/api`.
 
 #### Backend (`atoz-api`)
 
@@ -335,7 +350,7 @@ the cron's `BACKEND_HOSTNAME`.
 | `PORT` | No | Defaults to `3000`; the Docker image and Blueprint use `10000`. |
 | `CLIENT_URL` | Yes | Comma-separated exact frontend origins allowed by CORS, e.g. `https://atoz-web.onrender.com`. Blueprint derives it from `atoz-web`'s `RENDER_EXTERNAL_URL`. |
 | `TRUST_PROXY` | No | Set to `1` on Render (the Blueprint does this) so rate limiting uses the client IP behind Render's proxy. |
-| `COOKIE_SAME_SITE` | No | `strict` (default), `lax`, or `none`. Set to `none` when the frontend and API are on different sites; production also sets `Secure`. The Blueprint sets `none` because separate `onrender.com` subdomains are cross-site (`onrender.com` is a public suffix). Invalid values stop startup. |
+| `COOKIE_SAME_SITE` | No | `strict` (default), `lax`, or `none`. Set to `none` only when the browser calls the API directly across sites; production also sets `Secure`. The Blueprint keeps requests same-origin via the frontend proxy and sets `strict`. Invalid values stop startup. |
 | `MONGO_URI` | Yes | MongoDB Atlas/production connection string. |
 | `JWT_SECRET` | Yes | Random secret of at least 32 characters in production; the Blueprint generates it. Never reuse the development value. |
 | `SALT_ROUNDS` | Yes | bcrypt cost, e.g. `10`. |
@@ -361,8 +376,9 @@ are missing/malformed, `TRUST_PROXY` is invalid, or `COOKIE_SAME_SITE` is not
 
 | Variable | Required | Notes |
 | -------- | -------- | ----- |
-| `API_HOST` | Yes (or `VITE_API_URL`) | Blueprint derives it from `atoz-api`'s `RENDER_EXTERNAL_HOSTNAME`; the Docker build turns it into `https://<API_HOST>/api`. |
-| `VITE_API_URL` | No | Explicit API base URL baked in at build time; overrides `API_HOST` and is required for a local `docker build`. |
+| `API_HOST` | Yes (or `VITE_API_URL`) | API hostname (no scheme) used by the nginx `/api/*` proxy and as the build-time fallback. Blueprint derives it from `atoz-api`'s `RENDER_EXTERNAL_HOSTNAME`. |
+| `API_SCHEME` | No | Scheme for the nginx API proxy; defaults to `https`. Set to `http` for a local plain-HTTP backend. |
+| `VITE_API_URL` | No | API base URL baked in at build time. Blueprint sets `/api` so browser requests go through nginx; set an absolute URL only for direct cross-origin API calls. Required for a local `docker build` unless `API_HOST` is supplied as a build arg. |
 | `VITE_API_TIMEOUT_MS` | No | Optional request timeout in milliseconds; defaults to `15000`. |
 
 #### Health-ping cron (`atoz-health-ping`)

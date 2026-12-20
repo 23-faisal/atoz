@@ -26,9 +26,9 @@ All core commerce flows are implemented and connected: registration and login wi
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Dependency audits | **Frontend:** 0 known vulnerabilities after upgrading to React Router 7, Zod 4, React Hook Form 7.94, and `@hookform/resolvers` 7.0.22, refreshing the lockfile, and overriding Tailwind/sucrase's transitive `glob` to a patched release. **Backend:** 0 vulnerabilities across production and dev dependencies; a scoped `overrides` entry pins `nodemon`'s transitive `minimatch` to the patched 11.x line so clean installs stay clean (`SEC-02`). |
 | Documentation | Root `README.md` (setup, env, scripts, Docker/Render deployment, index-creation script, log aggregation/alerting baseline, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `render.yaml`, `TASKS.md`, and this file. |
-| Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; production Dockerfiles for both apps and a Render Blueprint (`atoz-api`, `atoz-web`, and the 14-minute `atoz-health-ping` cron) are checked in; fail-fast auth/payment/proxy config validation, graceful SIGTERM/SIGINT shutdown, the env checklist, health probe, `npm run smoke` check, and manual smoke-test steps are documented. The underlying Docker build steps and Blueprint YAML were verified locally, but no live Docker build or Render deployment/smoke test has been run yet. |
+| Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; production Dockerfiles for both apps and a Render Blueprint (`atoz-api`, `atoz-web`, and the 14-minute `atoz-health-ping` cron) are checked in; the frontend nginx container proxies `/api` to the backend so browser requests stay same-origin, and fail-fast auth/cookie/payment/proxy config validation, graceful SIGTERM/SIGINT shutdown, the env checklist, health probe, `npm run smoke` check, and manual smoke-test steps are documented. The underlying Docker build steps and Blueprint YAML were verified locally, but no live Docker build or Render deployment/smoke test has been run yet. |
 
-**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including catalogue filter facet counts, persisted light/dark/system theming, the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Resend email delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `db:indexes` release script, the manual colour-contrast review, the README log aggregation/alerting baseline, and the Docker/Render Blueprint with health-ping cron (`DEPLOY-10`) are implemented; remaining work is applying the Blueprint in a Render account and completing deployment/staging verification (`DEPLOY-09`, blocked pending staging target/credentials), plus provisioning log aggregation/alerts in a hosting environment.
+**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including catalogue filter facet counts, persisted light/dark/system theming, the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation/refunds, and hardening. Resend email delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `db:indexes` release script, the manual colour-contrast review, the README log aggregation/alerting baseline, the Docker/Render Blueprint with health-ping cron (`DEPLOY-10`), and the same-origin nginx API proxy (`DEPLOY-11`) are implemented; remaining work is applying the Blueprint in a Render account and completing deployment/staging verification (`DEPLOY-09`, blocked pending staging target/credentials), plus provisioning log aggregation/alerts in a hosting environment.
 
 ---
 
@@ -70,7 +70,7 @@ atoz/
 │   └── tests/                   # Vitest + Supertest (51 test files + setup.js)
 ├── frontend/
 │   ├── Dockerfile               # Vite build + nginx unprivileged runtime
-│   ├── nginx.conf               # Port 10000, SPA fallback, asset caching
+│   ├── nginx.conf.template      # Port 10000, /api proxy, SPA fallback, asset caching
 │   ├── package.json
 │   ├── .env.example
 │   ├── src/
@@ -382,13 +382,13 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 1. **Log aggregation/alerting baseline is documented, not provisioned**; structured request/error/audit/warning lines are emitted and the audit trail is stored in MongoDB and filterable in the admin Audit Log page. The README covers forwarding stdout/stderr, `x-request-id` correlation, and 5xx/health/429 alert signals (`MON-02`), but no production log drain or alert rules have been configured.
 2. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes. A few legacy endpoint response shapes remain as documented there.
-3. **No live environment has been deployed yet**; the Docker images and Render Blueprint (API, frontend, and 14-minute health-ping cron) are implemented and their build steps verified locally (`DEPLOY-10`), alongside the deployment procedure, health probe, safe `db:indexes` script, and post-deploy smoke check (`DEPLOY-01`, `DEPLOY-04`, `DEPLOY-08`). Staging deployment and the smoke test (`DEPLOY-09`) are **BLOCKED** because this environment has no staging target, Render credentials, or Docker daemon.
+3. **No live environment has been deployed yet**; the Docker images and Render Blueprint (API, frontend, and 14-minute health-ping cron) are implemented and their build steps verified locally (`DEPLOY-10`), with the frontend nginx proxy keeping browser API calls same-origin (`DEPLOY-11`), alongside the deployment procedure, health probe, safe `db:indexes` script, and post-deploy smoke check (`DEPLOY-01`, `DEPLOY-04`, `DEPLOY-08`). Staging deployment and the smoke test (`DEPLOY-09`) are **BLOCKED** because this environment has no staging target, Render credentials, or Docker daemon.
 4. **Accessibility scans** cover the shell, auth and auth-email screens, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); admin tables have captions and `scope="col"` headers (`A11Y-05`). The manual colour-contrast review is complete with automated ratio/class regression tests (`A11Y-06`), and both shells have a skip-to-content link and focusable `<main>` landmark (`A11Y-04`).
 
 ### Required environment variables
 
 Backend (see `backend/.env.example`): `NODE_ENV`, `PORT`, `CLIENT_URL`, `TRUST_PROXY`, `COOKIE_SAME_SITE`, `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, optional `REFRESH_TOKEN_TTL_DAYS`, `LOW_STOCK_THRESHOLD`, `LOG_REQUESTS`, rate-limit overrides, `SSLCZ_*`, `CLOUDINARY_*`, `RESEND_API_KEY`, `EMAIL_FROM`, and optional `EMAIL_REPLY_TO`.
-Frontend: `VITE_API_URL` (defaults to `http://localhost:3000/api`), optional `VITE_API_TIMEOUT_MS`; the Render Docker build derives `VITE_API_URL` from `API_HOST`.
+Frontend: `VITE_API_URL` (defaults to `http://localhost:3000/api`; Blueprint sets `/api` to use the nginx proxy), runtime `API_HOST`/`API_SCHEME` for that proxy, and optional `VITE_API_TIMEOUT_MS`; the Render Docker build derives `VITE_API_URL=/api` from `API_HOST` when it is unset.
 Render cron (`atoz-health-ping`): `BACKEND_HOSTNAME` (Blueprint-derived from the API's `RENDER_EXTERNAL_HOSTNAME`) or an explicit `SMOKE_API_URL`; it calls `GET /api/health` via `node scripts/smoke-check.js` on `*/14 * * * *`. The full variable table and Docker/Render instructions are in `README.md`.
 
 ---
@@ -488,6 +488,7 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 - [x] Remediate frontend dependency vulnerabilities and refresh the lockfile (`SEC-01`; 0 frontend audit advisories).
 - [x] Remediate backend dev-only `nodemon`/`minimatch` advisories (`SEC-02`; 0 backend audit advisories via a scoped `overrides` entry).
 - [x] Add production Dockerfiles and a Render Blueprint with a 14-minute health-ping cron (`DEPLOY-10`).
+- [x] Proxy `/api` through the frontend nginx container for same-origin cookies and Safari compatibility (`DEPLOY-11`).
 
 ---
 
@@ -537,7 +538,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 95% | All screens built and responsive, including the login-styled auth-email flows, catalogue filter facet counts, and persisted system/light/dark theming with accessible toggle and dark contrast coverage; admin tables/captions scoped; manual colour-contrast review complete |
 | Frontend — data & state | 98% | Auth with silent renewal, password changes, verification/resend, password reset, product/facet queries, cart, checkout, saved addresses, payments with order cancellation, order history with refund state and confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, payments, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 96% | 1132 automated tests (625 backend + 507 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; Dockerfiles and Render Blueprint with health-ping cron; README log aggregation/alerting baseline; frontend/backend dependency audits clean |
+| Testing / CI / docs | 96% | 1132 automated tests (625 backend + 507 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; Dockerfiles and Render Blueprint with health-ping cron and same-origin nginx API proxy; README log aggregation/alerting baseline; frontend/backend dependency audits clean |
 | **Overall project** | **~94%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -555,7 +556,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | M9 — Checkout & orders | ✅ |
 | M10 — Payments | ✅ (sandbox-ready) |
 | M11 — Reviews/wishlist/coupons/inventory/uploads | ✅ |
-| M12 — Tests, CI/CD, docs | 🟡 (tests, docs, CI, Dockerfiles, and Render Blueprint with health-ping cron are done; live deployment is blocked pending a target/credentials, and log aggregation/alerting is documented but not provisioned) |
+| M12 — Tests, CI/CD, docs | 🟡 (tests, docs, CI, Dockerfiles, Render Blueprint with health-ping cron, and same-origin nginx API proxy are done; live deployment is blocked pending a target/credentials, and log aggregation/alerting is documented but not provisioned) |
 
 ---
 
