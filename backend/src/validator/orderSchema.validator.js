@@ -11,7 +11,7 @@ export const createOrderSchema = z.object({
   }),
   payment: z
     .object({
-      method: z.enum(["cod", "sslcommerz"]).optional(),
+      method: z.enum(["cod"]).optional(),
     })
     .optional(),
   couponCode: z

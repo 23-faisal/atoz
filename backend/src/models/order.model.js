@@ -8,9 +8,9 @@ export const ORDER_STATUSES = [
   "cancelled",
 ];
 
-export const PAYMENT_METHODS = ["cod", "sslcommerz"];
+export const PAYMENT_METHODS = ["cod"];
 
-export const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"];
+export const PAYMENT_STATUSES = ["pending", "paid"];
 
 const orderItemSchema = new mongoose.Schema(
   {
@@ -72,14 +72,6 @@ const orderSchema = new mongoose.Schema(
         enum: PAYMENT_STATUSES,
         default: "pending",
       },
-      transactionId: { type: String },
-      reference: { type: String },
-      gatewayUrl: { type: String },
-      paidAt: { type: Date },
-      // Set when money was taken for an order that can no longer be
-      // fulfilled; an admin clears it once the refund is issued.
-      needsRefund: { type: Boolean, default: false },
-      refundedAt: { type: Date },
     },
     status: {
       type: String,
@@ -97,10 +89,6 @@ const orderSchema = new mongoose.Schema(
     // units have been returned. This keeps cancellation idempotent.
     stockReserved: { type: Boolean, default: false },
     stockRestored: { type: Boolean, default: false },
-    // Hidden single-flight fields prevent concurrent payment-session requests
-    // from creating multiple gateway sessions for the same order.
-    paymentSessionLockToken: { type: String, select: false },
-    paymentSessionLockExpiresAt: { type: Date, select: false },
   },
   { timestamps: true }
 );
@@ -109,10 +97,6 @@ const orderSchema = new mongoose.Schema(
 // newest-first listings.
 orderSchema.index({ user: 1, createdAt: -1, _id: -1 });
 orderSchema.index({ createdAt: -1, _id: -1 });
-
-// SSLCommerz IPN lookups by transaction id; sparse because unpaid orders may
-// not have one yet.
-orderSchema.index({ "payment.transactionId": 1 }, { sparse: true });
 
 const Order = mongoose.model("Order", orderSchema);
 

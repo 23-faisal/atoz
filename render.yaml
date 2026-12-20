@@ -55,22 +55,6 @@ services:
         generateValue: true
       - key: SALT_ROUNDS
         value: "10"
-      - key: SSLCZ_STORE_ID
-        sync: false
-      - key: SSLCZ_STORE_PASSWD
-        sync: false
-      # Keep true while testing with SSLCommerz sandbox credentials; set false
-      # only when switching to live credentials.
-      - key: SSLCZ_IS_SANDBOX
-        value: "true"
-      - key: SSLCZ_SUCCESS_URL
-        sync: false
-      - key: SSLCZ_FAIL_URL
-        sync: false
-      - key: SSLCZ_CANCEL_URL
-        sync: false
-      - key: SSLCZ_IPN_URL
-        sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY

@@ -99,6 +99,10 @@ export const createOrderFromCart = async ({
     throw errorHandler(401, "Authentication required");
   }
 
+  if (paymentMethod !== "cod") {
+    throw errorHandler(400, "Unsupported payment method");
+  }
+
   const { cart, items, itemsPrice } = await buildCartItems(user);
 
   let discountAmount = 0;
@@ -167,7 +171,7 @@ const MAX_STATUS_UPDATE_ATTEMPTS = 5;
 /**
  * Claim and perform stock restoration for an order exactly once.
  *
- * Multiple paths can cancel an order (customer, admin, failed payment), so the
+ * Multiple paths can cancel an order (customer or admin), so the
  * `stockRestored` flag is flipped atomically before touching the catalogue.
  * If the catalogue write fails, the claim is released so a retry can finish.
  */
@@ -215,7 +219,7 @@ const assertStatusTransition = (fromStatus, toStatus) => {
  * status actually changed, so notifications are not sent for idempotent no-ops.
  *
  * Each transition is claimed with a conditional update on the status that was
- * read, so concurrent admin/customer/payment transitions cannot both apply or
+ * read, so concurrent admin/customer transitions cannot both apply or
  * restore stock twice. Setting the current status again is a no-op.
  */
 export const updateOrderStatusWithResult = async ({ orderId, status }) => {
@@ -319,90 +323,3 @@ export const cancelOwnOrderWithResult = async ({ orderId, userId }) => {
 
 export const cancelOwnOrder = async (input) =>
   (await cancelOwnOrderWithResult(input)).order;
-
-/**
- * Record a failed online payment and cancel the order if it can still be
- * fulfilled.
- *
- * The payment flip excludes paid orders, and the cancellation is a separate
- * atomic transition. A racing verified success is therefore never downgraded,
- * and only one failure callback can cancel the order, restore stock, and send
- * the customer notification.
- */
-export const failOrderPaymentWithResult = async ({ orderId }) => {
-  const failed = await Order.findOneAndUpdate(
-    { _id: orderId, "payment.status": { $ne: "paid" } },
-    { $set: { "payment.status": "failed" } },
-    { returnDocument: "after" }
-  );
-
-  if (!failed) {
-    return { order: null, changed: false, alreadyPaid: true };
-  }
-
-  const cancelled = await Order.findOneAndUpdate(
-    {
-      _id: orderId,
-      status: { $in: ["pending", "processing"] },
-      "payment.status": "failed",
-    },
-    { $set: { status: "cancelled" } },
-    { returnDocument: "after" }
-  );
-
-  if (!cancelled) {
-    const current = await Order.findById(orderId);
-    const restored =
-      current?.status === "cancelled"
-        ? await restoreReservedStock(orderId)
-        : null;
-
-    return {
-      order: restored ?? current ?? failed,
-      changed: false,
-      alreadyPaid: current?.payment?.status === "paid",
-    };
-  }
-
-  const restored = await restoreReservedStock(orderId);
-
-  return {
-    order: restored ?? cancelled,
-    changed: true,
-    alreadyPaid: false,
-  };
-};
-
-/**
- * Mark a flagged order as refunded after an administrator has sent the money
- * back. Orders without the flag are rejected rather than silently mutated.
- */
-export const markOrderRefunded = async ({ orderId }) => {
-  if (!mongoose.isValidObjectId(orderId)) {
-    throw errorHandler(404, "Order not found");
-  }
-
-  const order = await Order.findOneAndUpdate(
-    { _id: orderId, "payment.needsRefund": true },
-    {
-      $set: {
-        "payment.status": "refunded",
-        "payment.needsRefund": false,
-        "payment.refundedAt": new Date(),
-      },
-    },
-    { returnDocument: "after" }
-  );
-
-  if (!order) {
-    const existing = await Order.findById(orderId);
-
-    if (!existing) {
-      throw errorHandler(404, "Order not found");
-    }
-
-    throw errorHandler(409, "This order does not need a refund");
-  }
-
-  return order;
-};

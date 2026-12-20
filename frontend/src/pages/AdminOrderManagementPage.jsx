@@ -6,7 +6,6 @@ import ErrorState from "@/components/Common/ErrorState";
 import Loader from "@/components/Common/Loader";
 import {
   useAllOrders,
-  useRefundOrder,
   useUpdateOrderStatus,
 } from "@/hooks/useOrders";
 
@@ -39,22 +38,7 @@ const AdminOrderManagementPage = () => {
   const { data: orders = [], isPending, isError, error, refetch } =
     useAllOrders();
   const { mutateAsync } = useUpdateOrderStatus();
-  const refund = useRefundOrder();
   const [updatingId, setUpdatingId] = useState(null);
-  const [refundingId, setRefundingId] = useState(null);
-
-  const handleRefund = async (orderId) => {
-    setRefundingId(orderId);
-
-    try {
-      await refund.mutateAsync(orderId);
-      toast.success(`Order #${orderId} marked as refunded`);
-    } catch (err) {
-      toast.error(err?.message || "Could not record the refund");
-    } finally {
-      setRefundingId(null);
-    }
-  };
 
   const handleStatusChange = async (orderId, status) => {
     setUpdatingId(orderId);
@@ -119,7 +103,6 @@ const AdminOrderManagementPage = () => {
                 const nextStatuses =
                   ALLOWED_STATUS_TRANSITIONS[status] ?? [];
                 const isUpdating = updatingId === order._id;
-                const needsRefund = Boolean(order.payment?.needsRefund);
 
                 return (
                   <tr key={order._id} className="border-b">
@@ -145,29 +128,12 @@ const AdminOrderManagementPage = () => {
                       >
                         {status}
                       </span>
-                      {needsRefund && (
-                        <span className="ml-2 rounded-full bg-red-100 px-2 py-1 text-xs text-red-700">
-                          Refund needed
-                        </span>
-                      )}
                     </td>
                     <td className="px-4 py-2">
-                      {nextStatuses.length === 0 && !needsRefund ? (
+                      {nextStatuses.length === 0 ? (
                         <span className="text-slate-600">No actions</span>
                       ) : (
                         <div className="flex flex-wrap gap-2">
-                          {needsRefund && (
-                            <Button
-                              size="sm"
-                              variant="destructive"
-                              disabled={refundingId === order._id}
-                              onClick={() => handleRefund(order._id)}
-                            >
-                              {refundingId === order._id
-                                ? "Recording…"
-                                : "Mark refunded"}
-                            </Button>
-                          )}
                           {nextStatuses.map((nextStatus) => (
                             <Button
                               key={nextStatus}

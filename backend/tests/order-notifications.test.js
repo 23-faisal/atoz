@@ -21,17 +21,12 @@ process.env.RESEND_API_KEY = "re_test_key";
 process.env.EMAIL_FROM = "AtoZ <no-reply@example.com>";
 process.env.AUTH_RATE_LIMIT_MAX = "1000";
 
-const {
-  sendOrderConfirmationEmailMock,
-  sendOrderStatusEmailMock,
-  getSslCommerzConfigMock,
-  validateSslCommerzPaymentMock,
-} = vi.hoisted(() => ({
-  sendOrderConfirmationEmailMock: vi.fn(),
-  sendOrderStatusEmailMock: vi.fn(),
-  getSslCommerzConfigMock: vi.fn(),
-  validateSslCommerzPaymentMock: vi.fn(),
-}));
+const { sendOrderConfirmationEmailMock, sendOrderStatusEmailMock } = vi.hoisted(
+  () => ({
+    sendOrderConfirmationEmailMock: vi.fn(),
+    sendOrderStatusEmailMock: vi.fn(),
+  })
+);
 
 vi.mock("../src/services/email.service.js", async (importOriginal) => {
   const actual = await importOriginal();
@@ -42,11 +37,6 @@ vi.mock("../src/services/email.service.js", async (importOriginal) => {
     sendOrderStatusEmail: sendOrderStatusEmailMock,
   };
 });
-
-vi.mock("../src/services/sslcommerz.service.js", () => ({
-  getSslCommerzConfig: getSslCommerzConfigMock,
-  validateSslCommerzPayment: validateSslCommerzPaymentMock,
-}));
 
 const mongoVersion = process.env.MONGOMS_VERSION || "8.2.6";
 const cachedBinary = path.join(
@@ -182,18 +172,6 @@ beforeEach(async () => {
     id: "order-status-email",
     skipped: false,
   });
-  getSslCommerzConfigMock.mockReturnValue({
-    storeId: "store-1",
-    storePassword: "super-secret",
-    isSandbox: true,
-    baseUrl: "https://sandbox.sslcommerz.com",
-  });
-  validateSslCommerzPaymentMock.mockResolvedValue({
-    status: "VALID",
-    transactionId: "ATOZ-notify-1",
-    amount: 2000,
-    currency: "BDT",
-  });
 });
 
 const seedCart = (quantity = 2) =>
@@ -242,19 +220,6 @@ const cancelOrder = (orderId, token = customerToken) =>
   request(app)
     .patch(`/api/orders/${orderId}/cancel`)
     .set("Authorization", `Bearer ${token}`);
-
-const postIpn = (payload) =>
-  request(app).post("/api/payments/ipn").type("form").send(payload);
-
-const failureIpn = (overrides = {}) => ({
-  tran_id: "ATOZ-notify-1",
-  val_id: "",
-  status: "FAILED",
-  store_id: "store-1",
-  amount: "",
-  currency: "",
-  ...overrides,
-});
 
 describe("order creation notifications", () => {
   it("sends one confirmation email with the customer and order link", async () => {
@@ -376,93 +341,5 @@ describe("order status notifications", () => {
     expect(response.status).toBe(404);
     expect(sendOrderStatusEmailMock).not.toHaveBeenCalled();
     expect((await Order.findById(order._id)).status).toBe("pending");
-  });
-});
-
-describe("payment notifications", () => {
-  it("emails one cancellation when a failed payment cancels the order", async () => {
-    const order = await createOrderFor(customer._id, {
-      payment: {
-        method: "sslcommerz",
-        status: "pending",
-        transactionId: "ATOZ-notify-1",
-      },
-      stockReserved: true,
-    });
-    await Product.updateOne({ _id: product._id }, { countInStock: 18 });
-
-    const first = await postIpn(failureIpn());
-    const retry = await postIpn(failureIpn());
-
-    expect(first.status).toBe(200);
-    expect(first.body.message).toBe("Payment marked as failed");
-    expect(retry.status).toBe(200);
-    expect(sendOrderStatusEmailMock).toHaveBeenCalledTimes(1);
-    expect(sendOrderStatusEmailMock.mock.calls[0][0]).toMatchObject({
-      to: customer.email,
-      name: customer.name,
-      status: "cancelled",
-    });
-
-    const stored = await Order.findById(order._id);
-    expect(stored.status).toBe("cancelled");
-    expect(stored.payment.status).toBe("failed");
-    expect(stored.stockRestored).toBe(true);
-    expect((await Product.findById(product._id)).countInStock).toBe(20);
-  });
-
-  it("sends one cancellation email when failed payment callbacks race", async () => {
-    await createOrderFor(customer._id, {
-      payment: {
-        method: "sslcommerz",
-        status: "pending",
-        transactionId: "ATOZ-notify-1",
-      },
-      stockReserved: true,
-    });
-    await Product.updateOne({ _id: product._id }, { countInStock: 18 });
-
-    const [first, second] = await Promise.all([
-      postIpn(failureIpn()),
-      postIpn(failureIpn()),
-    ]);
-
-    expect([first.status, second.status]).toEqual([200, 200]);
-    expect(sendOrderStatusEmailMock).toHaveBeenCalledTimes(1);
-    expect((await Product.findById(product._id)).countInStock).toBe(20);
-  });
-
-  it("does not send status emails for payment confirmation or duplicate IPNs", async () => {
-    const order = await createOrderFor(customer._id, {
-      payment: {
-        method: "sslcommerz",
-        status: "pending",
-        transactionId: "ATOZ-notify-1",
-      },
-    });
-
-    const first = await postIpn({
-      tran_id: "ATOZ-notify-1",
-      val_id: "val-1",
-      status: "VALID",
-      store_id: "store-1",
-      amount: "2000.00",
-      currency: "BDT",
-    });
-    const retry = await postIpn({
-      tran_id: "ATOZ-notify-1",
-      val_id: "val-1",
-      status: "VALID",
-      store_id: "store-1",
-      amount: "2000.00",
-      currency: "BDT",
-    });
-
-    expect(first.status).toBe(200);
-    expect(first.body.message).toBe("Payment confirmed");
-    expect(retry.body.message).toBe("Payment already confirmed");
-    expect(sendOrderStatusEmailMock).not.toHaveBeenCalled();
-    expect(sendOrderConfirmationEmailMock).not.toHaveBeenCalled();
-    expect((await Order.findById(order._id)).payment.status).toBe("paid");
   });
 });

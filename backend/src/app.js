@@ -16,7 +16,6 @@ import adminRouter from "./routes/admin.route.js";
 import productsRouter from "./routes/product.route.js";
 import cartRouter from "./routes/cart.route.js";
 import ordersRouter from "./routes/order.route.js";
-import paymentRouter from "./routes/payment.route.js";
 import wishlistRouter from "./routes/wishlist.route.js";
 import couponRouter from "./routes/coupon.route.js";
 import errorHandler from "./utils/errorHandler.js";
@@ -82,9 +81,6 @@ app.use("/api/cart", noStore, cartRateLimiter, cartRouter);
 
 // @api/orders
 app.use("/api/orders", noStore, adminAudit, ordersRouter);
-
-// @api/payments
-app.use("/api/payments", noStore, paymentRouter);
 
 // @api/wishlist
 app.use("/api/wishlist", noStore, wishlistRouter);

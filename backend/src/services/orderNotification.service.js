@@ -29,8 +29,8 @@ const emailRecipient = (user) => {
  * Resolve the customer who should receive an order email.
  *
  * Callers with a loaded user (customer cancellation, order creation) pass it
- * directly; admin status updates and payment callbacks only carry the order's
- * user id, so the recipient is loaded without changing the API response shape.
+ * directly; admin status updates only carry the order's user id, so the
+ * recipient is loaded without changing the API response shape.
  */
 export const resolveOrderRecipient = async (order, user) => {
   const provided = emailRecipient(user);

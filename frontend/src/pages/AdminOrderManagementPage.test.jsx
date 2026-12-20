@@ -10,7 +10,6 @@ import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useOrders", () => ({
   useAllOrders: vi.fn(),
-  useRefundOrder: vi.fn(),
   useUpdateOrderStatus: vi.fn(),
 }));
 vi.mock("sonner", () => ({
@@ -18,11 +17,7 @@ vi.mock("sonner", () => ({
 }));
 
 import AdminOrderManagementPage from "@/pages/AdminOrderManagementPage";
-import {
-  useAllOrders,
-  useRefundOrder,
-  useUpdateOrderStatus,
-} from "@/hooks/useOrders";
+import { useAllOrders, useUpdateOrderStatus } from "@/hooks/useOrders";
 import { toast } from "sonner";
 
 const makeOrder = (overrides = {}) => ({
@@ -43,15 +38,12 @@ const orderState = (overrides = {}) => ({
 });
 
 let mutateAsync;
-let refundAsync;
 
 beforeEach(() => {
   vi.clearAllMocks();
   mutateAsync = vi.fn().mockResolvedValue({ success: true });
-  refundAsync = vi.fn().mockResolvedValue({ success: true });
   useAllOrders.mockReturnValue(orderState());
   useUpdateOrderStatus.mockReturnValue({ mutateAsync });
-  useRefundOrder.mockReturnValue({ mutateAsync: refundAsync });
 });
 
 describe("AdminOrderManagementPage", () => {
@@ -174,56 +166,6 @@ describe("AdminOrderManagementPage", () => {
       screen.getByRole("button", { name: "Start processing" })
     ).toBeEnabled();
     expect(toast.success).not.toHaveBeenCalled();
-  });
-
-  it("flags a refund and records it when the admin is done", async () => {
-    useAllOrders.mockReturnValue(
-      orderState({
-        data: [
-          makeOrder({
-            status: "cancelled",
-            payment: { status: "pending", needsRefund: true },
-          }),
-        ],
-      })
-    );
-
-    render(<AdminOrderManagementPage />);
-
-    expect(screen.getByText("Refund needed")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Mark refunded" }));
-
-    await waitFor(() => expect(refundAsync).toHaveBeenCalledWith("order-1"));
-    expect(toast.success).toHaveBeenCalledWith(
-      "Order #order-1 marked as refunded"
-    );
-  });
-
-  it("reports a failed refund and leaves the button usable", async () => {
-    refundAsync.mockRejectedValue(new Error("This order does not need a refund"));
-    useAllOrders.mockReturnValue(
-      orderState({
-        data: [
-          makeOrder({
-            status: "cancelled",
-            payment: { status: "pending", needsRefund: true },
-          }),
-        ],
-      })
-    );
-
-    render(<AdminOrderManagementPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Mark refunded" }));
-
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        "This order does not need a refund"
-      )
-    );
-    expect(
-      screen.getByRole("button", { name: "Mark refunded" })
-    ).toBeEnabled();
   });
 
   it("has no serious or critical axe violations", async () => {

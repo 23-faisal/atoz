@@ -32,14 +32,9 @@ describe("schema indexes for hot query paths", () => {
     expectIndex(Product, { createdAt: -1 });
   });
 
-  it("declares order history, admin listing, and payment lookup indexes", () => {
+  it("declares order history, admin listing, and status indexes", () => {
     expectIndex(Order, { user: 1, createdAt: -1, _id: -1 });
     expectIndex(Order, { createdAt: -1, _id: -1 });
-    expectIndex(
-      Order,
-      { "payment.transactionId": 1 },
-      { sparse: true }
-    );
     expectIndex(Order, { status: 1 });
   });
 

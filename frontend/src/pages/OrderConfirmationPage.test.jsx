@@ -18,7 +18,7 @@ const makeOrder = (overrides = {}) => ({
   shippingPrice: 120,
   taxPrice: 80,
   totalPrice: 2000,
-  payment: { method: "sslcommerz", status: "paid" },
+  payment: { method: "cod", status: "pending" },
   items: [
     {
       productId: "p1",
@@ -90,8 +90,8 @@ describe("OrderConfirmationPage", () => {
       )
     ).toBeInTheDocument();
     expect(screen.getByText("processing")).toBeInTheDocument();
-    expect(screen.getByText("Online (SSLCommerz)")).toBeInTheDocument();
-    expect(screen.getByText("paid")).toBeInTheDocument();
+    expect(screen.getByText("Cash on delivery")).toBeInTheDocument();
+    expect(screen.getByText("pending")).toBeInTheDocument();
 
     expect(screen.getByText("Order Shirt")).toBeInTheDocument();
     expect(screen.getByAltText("Order Shirt")).toHaveAttribute(
@@ -230,58 +230,6 @@ describe("OrderConfirmationPage", () => {
     expect(screen.getByText("Cash on delivery")).toBeInTheDocument();
     expect(screen.getByText("cancelled")).toBeInTheDocument();
   });
-  it("shows a refund-pending label for a cancelled order awaiting refund", async () => {
-    useOrder.mockReturnValue(
-      orderState({
-        data: makeOrder({
-          status: "cancelled",
-          payment: {
-            method: "sslcommerz",
-            status: "pending",
-            needsRefund: true,
-          },
-        }),
-      })
-    );
-
-    renderPage();
-
-    expect(screen.getByText("Refund pending")).toBeInTheDocument();
-
-    await expectAccessible();
-  });
-
-  it("shows a refunded label for a refunded cancelled order", () => {
-    useOrder.mockReturnValue(
-      orderState({
-        data: makeOrder({
-          status: "cancelled",
-          payment: { method: "sslcommerz", status: "refunded" },
-        }),
-      })
-    );
-
-    renderPage();
-
-    expect(screen.getByText("Refunded")).toBeInTheDocument();
-  });
-
-  it("shows no refund label for an ordinary cancelled order", () => {
-    useOrder.mockReturnValue(
-      orderState({
-        data: makeOrder({
-          status: "cancelled",
-          payment: { method: "cod", status: "pending" },
-        }),
-      })
-    );
-
-    renderPage();
-
-    expect(screen.queryByText("Refund pending")).not.toBeInTheDocument();
-    expect(screen.queryByText("Refunded")).not.toBeInTheDocument();
-  });
-
   it("has no serious or critical axe violations", async () => {
     renderPage();
 

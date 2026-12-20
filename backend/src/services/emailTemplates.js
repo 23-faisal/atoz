@@ -49,7 +49,6 @@ const ORDER_STATUS_LABELS = {
   shipped: "Shipped",
   delivered: "Delivered",
   cancelled: "Cancelled",
-  refunded: "Refunded",
 };
 
 const orderDetails = (order) => {

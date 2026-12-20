@@ -2,7 +2,6 @@ import { Link, useParams } from "react-router-dom";
 import EmptyState from "@/components/Common/EmptyState";
 import ErrorState from "@/components/Common/ErrorState";
 import Loader from "@/components/Common/Loader";
-import RefundBadge from "@/components/Orders/RefundBadge";
 import { useOrder } from "@/hooks/useOrders";
 
 const formatPrice = (value) => `$ ${Number(value || 0).toLocaleString()}`;
@@ -27,14 +26,11 @@ const statusStyles = {
 
 const paymentLabels = {
   cod: "Cash on delivery",
-  sslcommerz: "Online (SSLCommerz)",
 };
 
 const paymentStatusStyles = {
   pending: "bg-amber-100 text-amber-700",
   paid: "bg-green-100 text-green-700",
-  failed: "bg-red-100 text-red-700",
-  refunded: "bg-slate-100 text-slate-700",
 };
 
 const BackLinks = () => (
@@ -143,7 +139,6 @@ const OrderConfirmationPage = () => {
               >
                 {paymentStatus}
               </span>
-              <RefundBadge order={order} className="ml-2" />
             </p>
           </div>
 

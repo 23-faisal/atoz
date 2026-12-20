@@ -223,7 +223,7 @@ describe("MyOrders", () => {
           makeOrder({
             _id: "paid-1",
             status: "pending",
-            payment: { method: "sslcommerz", status: "paid" },
+            payment: { method: "cod", status: "paid" },
           }),
           makeOrder({ _id: "cancelled-1", status: "cancelled" }),
         ],
@@ -239,42 +239,6 @@ describe("MyOrders", () => {
     expect(
       screen.queryByRole("button", { name: /cancel order/i })
     ).not.toBeInTheDocument();
-  });
-
-  it("shows refund state labels for cancelled orders", async () => {
-    useMyOrders.mockReturnValue(
-      orderState({
-        data: [
-          makeOrder({
-            _id: "refund-pending",
-            status: "cancelled",
-            payment: { status: "pending", needsRefund: true },
-          }),
-          makeOrder({
-            _id: "refunded",
-            status: "cancelled",
-            payment: { status: "refunded" },
-          }),
-          makeOrder({
-            _id: "plain-cancelled",
-            status: "cancelled",
-            payment: { status: "pending" },
-          }),
-        ],
-      })
-    );
-
-    render(
-      <MemoryRouter>
-        <MyOrders />
-      </MemoryRouter>
-    );
-
-    expect(screen.getAllByText("Refund pending")).toHaveLength(1);
-    expect(screen.getAllByText("Refunded")).toHaveLength(1);
-    expect(screen.getAllByText("cancelled")).toHaveLength(3);
-
-    await expectAccessible();
   });
 
   it("has no serious or critical axe violations", async () => {

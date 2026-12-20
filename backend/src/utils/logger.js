@@ -50,20 +50,3 @@ export const logServerError = (
     })
   );
 };
-
-/**
- * Report a validated payment that landed on an order that can no longer be
- * fulfilled (for example a cancelled order). It needs a manual refund, so the
- * entry is explicit and greppable.
- */
-export const logPaymentConflict = ({ orderId, transactionId, amount }) => {
-  console.warn(
-    JSON.stringify({
-      level: "warn",
-      event: "payment_after_cancellation",
-      orderId: String(orderId),
-      transactionId,
-      amount,
-    })
-  );
-};
