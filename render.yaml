@@ -37,10 +37,12 @@ services:
       - key: TRUST_PROXY
         value: "1"
       # The frontend and API use separate onrender.com subdomains, which are
-      # cross-site because onrender.com is a public suffix. Auth cookies need
-      # SameSite=None (plus Secure, enabled in production) to be sent.
+      # cross-site because onrender.com is a public suffix. The frontend
+      # proxies /api to the API so browser requests stay same-origin and
+      # first-party Strict cookies work. Keep this override for deployments
+      # that call the API cross-site directly.
       - key: COOKIE_SAME_SITE
-        value: none
+        value: strict
       # Derived from the frontend service's public URL (CORS + email links).
       - key: CLIENT_URL
         fromService:
@@ -91,9 +93,12 @@ services:
     healthCheckPath: /
     autoDeployTrigger: commit
     envVars:
-      # The frontend Dockerfile turns this hostname into
-      # https://<api-host>/api at build time. Set VITE_API_URL explicitly to
-      # override it (for example when using a custom API domain).
+      # nginx serves the SPA and proxies /api/* to the API service, so the
+      # browser talks to one origin and auth cookies stay first-party.
+      - key: VITE_API_URL
+        value: /api
+      - key: API_SCHEME
+        value: https
       - key: API_HOST
         fromService:
           name: atoz-api
