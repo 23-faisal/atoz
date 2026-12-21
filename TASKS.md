@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 581 tests passing (50 files, incl. in-memory MongoDB, monolith SPA/static serving, the index-creation script, smoke-check host resolution, and cookie SameSite configuration); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 502 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts/material facets/featured filter/top-rated sort, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout + saved addresses, order history/confirmation, admin orders/users/products/product creation/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 503 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts/empty-facet filter fallbacks/material facets/featured filter/top-rated sort, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout + saved addresses, order history/confirmation, admin orders/users/products/product creation/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
 | Frontend dependency audit | `cd frontend && npm audit` | **available** — 0 vulnerabilities (clean lockfile with React Router 7, Zod 4, React Hook Form 7.94, and a patched transitive `glob` override) |
 | Backend dependency audit | `cd backend && npm audit` | **available** — 0 vulnerabilities across production and dev dependencies (scoped `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -44,7 +44,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1083 automated tests (581 backend + 502 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, single free Render Node web service monolith with Express SPA serving (`DEPLOY-12`), alternative Dockerfiles/nginx proxy (`DEPLOY-10`, `DEPLOY-11`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
+| Tests / CI / docs / deployment config | `DONE` | 1084 automated tests (581 backend + 503 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, single free Render Node web service monolith with Express SPA serving (`DEPLOY-12`), alternative Dockerfiles/nginx proxy (`DEPLOY-10`, `DEPLOY-11`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
 | Dependency security | `DONE` | Frontend audit is clean (0 vulnerabilities) and backend production and dev dependencies have 0 advisories; backend `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line (`SEC-02`) |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), the README log aggregation/alerting baseline (MON-02), the single-service Render monolith with Express SPA serving (`DEPLOY-12`), and the alternative Docker/nginx config (`DEPLOY-10`, `DEPLOY-11`) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
@@ -1864,6 +1864,16 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Testing:** backend Supertest coverage for material filtering and material facet counts (including draft exclusion); frontend component/hook tests for material selection/removal, facet counts, selected zero-count values, and the Top Rated label; full backend/frontend coverage, lint, and production build.
 - **Status:** `DONE` — added the `materials` facet to the product facets aggregation and a Material checkbox group in `FilterSidebar` with fallback options, facet counts, selected-value visibility, and URL updates; added the **Top Rated** (`popularity`) option to `SortOptions` and documented the material facet in `docs/API.md`. Added 1 backend filter test, extended facet assertions, and 3 frontend tests; backend 581 tests (50 files) and frontend 502 tests (72 files), coverage thresholds, lint, and production build pass.
 
+### CAT-05 — Restore default catalogue filters when facets are empty
+- **Priority:** P2
+- **Module:** Products / Storefront
+- **Objective:** Keep the catalogue sidebar populated with the original default filter options when the facets API returns empty arrays (for example, when no products are published).
+- **Likely files:** `frontend/src/components/Products/FilterSidebar.jsx`, `frontend/src/components/Products/FilterSidebar.test.jsx`, `progress.md`, `TASKS.md`.
+- **Dependencies:** CAT-01, CAT-04.
+- **Acceptance criteria:** an empty facet array falls back to the default options for that dimension while preserving selected URL values; non-empty facet lists still use API values and counts; the sidebar renders Category, Gender, Colors, Sizes, Brand, Material, and Price Range controls even with zero published products.
+- **Testing:** component regression test for empty facet arrays plus existing facet-count and selected-value tests; full frontend tests, coverage thresholds, lint, and production build.
+- **Status:** `DONE` — `resolveOptions` now uses fallback defaults when a facet dimension is missing or empty and still appends selected values from the URL. Added a regression test for empty facet lists; frontend 503 tests (72 files), coverage thresholds, lint, and production build pass.
+
 ### DEPLOY-09 — Provision staging and run the post-deploy smoke test
 - **Priority:** P2
 - **Module:** Deployment / operations
@@ -1899,4 +1909,4 @@ Why: `SEC-02` cleared the final backend dev-tooling advisories, so both audits n
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (create the Render Web Service/staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, CAT-02, CAT-03, CAT-04, DARK-01, SEC-01, SEC-02, DEPLOY-10, DEPLOY-11, DEPLOY-12, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-09 (SSLCommerz removed), and ORDER-BE-09 complete.
+- **P2:** DEPLOY-09 (create the Render Web Service/staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, CAT-02, CAT-03, CAT-04, CAT-05, DARK-01, SEC-01, SEC-02, DEPLOY-10, DEPLOY-11, DEPLOY-12, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-09 (SSLCommerz removed), and ORDER-BE-09 complete.
