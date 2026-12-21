@@ -150,6 +150,15 @@ describe("GET /api/products/all-products filters", () => {
     );
   });
 
+  it("filters by material", async () => {
+    const response = await getProducts("?material=Wool,Cotton");
+
+    expect(response.status).toBe(200);
+    expect(response.body.products.map((product) => product.name).sort()).toEqual(
+      ["Classic Cotton Tee", "Winter Wool Coat"]
+    );
+  });
+
   it("combines collection, size, and color filters", async () => {
     const response = await getProducts(
       "?collection=Summer&size=M&color=Red"
@@ -300,6 +309,11 @@ describe("GET /api/products/facets", () => {
           { value: "XL", count: 1 },
         ],
         brands: [{ value: "AtoZ", count: 3 }],
+        materials: [
+          { value: "Cotton", count: 1 },
+          { value: "Linen", count: 1 },
+          { value: "Wool", count: 1 },
+        ],
       },
     });
   });
@@ -327,6 +341,9 @@ describe("GET /api/products/facets", () => {
     expect(response.body.facets.brands).toEqual([
       { value: "AtoZ", count: 1 },
     ]);
+    expect(response.body.facets.materials).toEqual([
+      { value: "Linen", count: 1 },
+    ]);
   });
 
   it("returns empty facets when the other filters match no products", async () => {
@@ -342,6 +359,7 @@ describe("GET /api/products/facets", () => {
     expect(response.body.facets.colors).toEqual([]);
     expect(response.body.facets.sizes).toEqual([]);
     expect(response.body.facets.brands).toEqual([]);
+    expect(response.body.facets.materials).toEqual([]);
   });
 
   it("honours collection, search, and price filters", async () => {
@@ -356,10 +374,12 @@ describe("GET /api/products/facets", () => {
         { value: "Red", count: 1 },
         { value: "White", count: 1 },
       ],
+      materials: [{ value: "Linen", count: 1 }],
     });
     expect(searched.body.facets).toMatchObject({
       categories: [{ value: "T-Shirts", count: 1 }],
       genders: [{ value: "Unisex", count: 1 }],
+      materials: [{ value: "Cotton", count: 1 }],
     });
     expect(priced.body.facets).toMatchObject({
       categories: [{ value: "T-Shirts", count: 1 }],
@@ -373,6 +393,7 @@ describe("GET /api/products/facets", () => {
         { value: "M", count: 1 },
       ],
       brands: [{ value: "AtoZ", count: 1 }],
+      materials: [{ value: "Cotton", count: 1 }],
     });
   });
 
@@ -706,6 +727,11 @@ describe("public reads hide unpublished products", () => {
     ).not.toContain("XXXL");
     expect(response.body.facets.brands).toEqual([
       { value: "AtoZ", count: 3 },
+    ]);
+    expect(response.body.facets.materials).toEqual([
+      { value: "Cotton", count: 1 },
+      { value: "Linen", count: 1 },
+      { value: "Wool", count: 1 },
     ]);
   });
 

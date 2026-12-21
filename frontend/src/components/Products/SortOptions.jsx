@@ -13,6 +13,7 @@ const SORT_OPTIONS = [
   { value: "default", label: "Default" },
   { value: "priceAsc", label: "Price: Low To High" },
   { value: "priceDesc", label: "Price: High To Low" },
+  { value: "popularity", label: "Top Rated" },
 ];
 
 const SortOptions = () => {

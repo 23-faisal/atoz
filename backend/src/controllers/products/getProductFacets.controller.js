@@ -9,6 +9,7 @@ const FACET_DEFINITIONS = [
   { key: "colors", field: "colors", isArray: true },
   { key: "sizes", field: "sizes", isArray: true },
   { key: "brands", field: "brand", isArray: false },
+  { key: "materials", field: "material", isArray: false },
 ];
 
 const presentValue = {

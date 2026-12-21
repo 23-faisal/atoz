@@ -27,6 +27,12 @@ describe("SortOptions", () => {
     );
   });
 
+  it("labels popularity sorting as top rated", () => {
+    renderSort("/collections/all?sort=popularity");
+
+    expect(screen.getByRole("combobox")).toHaveTextContent("Top Rated");
+  });
+
   it("falls back to the default label", () => {
     renderSort();
 

@@ -52,6 +52,31 @@ describe("FilterSidebar", () => {
     );
   });
 
+  it("adds and removes a material filter in the URL", async () => {
+    renderSidebar("/collections/all?sort=popularity");
+
+    fireEvent.click(screen.getByLabelText("Linen"));
+
+    await waitFor(() => {
+      const search = new URLSearchParams(
+        screen.getByTestId("search").textContent
+      );
+
+      expect(search.get("material")).toBe("Linen");
+      expect(search.get("sort")).toBe("popularity");
+    });
+
+    fireEvent.click(screen.getByLabelText("Linen"));
+
+    await waitFor(() =>
+      expect(
+        new URLSearchParams(screen.getByTestId("search").textContent).has(
+          "material"
+        )
+      ).toBe(false)
+    );
+  });
+
   it("labels the price range slider", () => {
     renderSidebar();
 
@@ -121,6 +146,7 @@ describe("FilterSidebar", () => {
                   colors: [{ value: "Red", count: 2 }],
                   sizes: [{ value: "M", count: 2 }],
                   brands: [{ value: "AtoZ", count: 2 }],
+                  materials: [{ value: "Linen", count: 2 }],
                 }}
               />
             }
@@ -144,6 +170,9 @@ describe("FilterSidebar", () => {
     expect(
       screen.getByRole("checkbox", { name: "AtoZ, 2 products" })
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Linen, 2 products" })
+    ).toBeInTheDocument();
     expect(screen.getAllByText("2").length).toBeGreaterThan(0);
   });
 
@@ -164,6 +193,7 @@ describe("FilterSidebar", () => {
                   colors: [{ value: "Blue", count: 1 }],
                   sizes: [{ value: "S", count: 1 }],
                   brands: [{ value: "AtoZ", count: 1 }],
+                  materials: [{ value: "Cotton", count: 1 }],
                 }}
               />
             }
@@ -178,6 +208,9 @@ describe("FilterSidebar", () => {
     expect(
       screen.getByRole("radio", { name: "Outerwear, 0 products" })
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Cotton, 1 product" })
+    ).toBeInTheDocument();
     expect(screen.getByText("0")).toBeInTheDocument();
   });
 
@@ -187,6 +220,7 @@ describe("FilterSidebar", () => {
     expect(screen.getByRole("radio", { name: "Top Wear" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Red" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "XS" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Linen" })).toBeInTheDocument();
   });
 
   it("keeps the loaded option list instead of placeholders", () => {
@@ -223,7 +257,7 @@ describe("FilterSidebar", () => {
     render(
       <MemoryRouter
         initialEntries={[
-          "/collections/all?category=Coats&size=XL&brand=MissingBrand",
+          "/collections/all?category=Coats&size=XL&brand=MissingBrand&material=Velvet",
         ]}
       >
         <Routes>
@@ -237,6 +271,7 @@ describe("FilterSidebar", () => {
                   colors: [],
                   sizes: [{ value: "S", count: 1 }],
                   brands: [{ value: "AtoZ", count: 1 }],
+                  materials: [{ value: "Linen", count: 1 }],
                 }}
               />
             }
@@ -255,6 +290,9 @@ describe("FilterSidebar", () => {
     expect(selectedSize).toBeChecked();
     expect(
       screen.getByRole("checkbox", { name: "MissingBrand, 0 products" })
+    ).toBeChecked();
+    expect(
+      screen.getByRole("checkbox", { name: "Velvet, 0 products" })
     ).toBeChecked();
   });
 });

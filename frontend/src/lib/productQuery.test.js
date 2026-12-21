@@ -65,6 +65,9 @@ describe("buildProductQuery", () => {
     expect(buildProductQuery("all", params("sort=priceDesc")).sortBy).toBe(
       "priceDesc"
     );
+    expect(buildProductQuery("all", params("sort=popularity")).sortBy).toBe(
+      "popularity"
+    );
     expect(buildProductQuery("all", params("sort=default"))).not.toHaveProperty(
       "sortBy"
     );

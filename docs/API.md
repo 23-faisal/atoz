@@ -521,7 +521,7 @@ treated as "no filter" for the list filters):
 
 Public; only published products contribute. Returns deterministic option/count
 pairs for the catalogue sidebar facets (`categories`, `genders`, `colors`,
-`sizes`, `brands`) using the same filter parameters as
+`sizes`, `brands`, `materials`) using the same filter parameters as
 `GET /api/products/all-products` (`collection`, `category`, `gender`,
 `material`, `brand`, `size`, `color`, `minPrice`, `maxPrice`, `featured`,
 `search`);
@@ -543,7 +543,8 @@ bounds return the same `400` errors as the list endpoint.
     "genders": [{ "value": "Men", "count": 2 }],
     "colors": [{ "value": "Red", "count": 2 }],
     "sizes": [{ "value": "M", "count": 2 }],
-    "brands": [{ "value": "AtoZ", "count": 2 }]
+    "brands": [{ "value": "AtoZ", "count": 2 }],
+    "materials": [{ "value": "Linen", "count": 2 }]
   }
 }
 ```

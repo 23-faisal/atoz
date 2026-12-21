@@ -28,6 +28,7 @@ const DEFAULT_BRANDS = [
   "Fashionista",
   "ChickStyle",
 ];
+const DEFAULT_MATERIALS = ["Cotton", "Linen", "Wool"];
 
 const resolveOptions = (facets, key, fallback, selected = []) => {
   const options = facets?.[key];
@@ -99,6 +100,12 @@ const FilterSidebar = ({ facets } = {}) => {
     filters.gender,
   ]);
   const brands = resolveOptions(facets, "brands", DEFAULT_BRANDS, filters.brand);
+  const materials = resolveOptions(
+    facets,
+    "materials",
+    DEFAULT_MATERIALS,
+    filters.material
+  );
 
   const renderCount = (key, value) => {
     const count = getFacetCount(facets, key, value);
@@ -350,6 +357,26 @@ const FilterSidebar = ({ facets } = {}) => {
                 />
                 <span>{brand}</span>
                 {renderCount("brands", brand)}
+              </label>
+            ))}
+          </div>
+
+          {/* Material Filter */}
+          <div>
+            <Label className="mb-2 text-xl">Material</Label>
+            {materials.map((material) => (
+              <label key={material} className="flex items-center my-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="material"
+                  value={material}
+                  aria-label={optionLabel(facets, "materials", material)}
+                  onChange={handleFilterChange}
+                  checked={filters.material.includes(material)}
+                  className="mr-2"
+                />
+                <span>{material}</span>
+                {renderCount("materials", material)}
               </label>
             ))}
           </div>
