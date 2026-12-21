@@ -552,7 +552,9 @@ remain visible with a count of `0` in the storefront sidebar.
 
 ### GET `/api/products/best-seller`
 
-Public. Up to 4 published products ordered by rating.
+Public. Up to 4 published products ordered by total units sold in non-cancelled
+orders (descending), with rating descending and then newest first as
+tie-breakers. Products with no sales therefore still appear in a stable order.
 
 ```json
 { "success": true, "message": "Best seller products found successfully", "bestSellerProduct": [] }

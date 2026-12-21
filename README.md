@@ -431,7 +431,10 @@ timeout, HTTP, or payload failures. It complements the manual flow checks:
    cart.
 4. Place a COD order and open its confirmation page.
 5. Sign in as an admin and load the dashboard metrics.
-6. Upload one image in the admin product editor.
+6. Create a published product from **Admin → Products → Add Product** and
+   confirm it appears in All Products, New Arrivals, and (with orders) Best
+   Sellers.
+7. Upload one image in the admin product editor.
 
 ### Log aggregation and alerting baseline
 

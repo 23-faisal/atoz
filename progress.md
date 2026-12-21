@@ -3,7 +3,7 @@
 > **Repository:** https://github.com/23-faisal/atoz
 > **Original audit commit:** `5a3bebf5e33d45dd2cfb0699516f3b620d96f954` (`main`, 2025-04-19)
 > **Document scope:** current implementation state unless a section is explicitly marked as the original audit record (section 2).
-> **Last update to this document:** 2026-12-20
+> **Last update to this document:** 2026-12-21
 
 ---
 
@@ -22,7 +22,7 @@ All core commerce flows are implemented and connected: registration and login wi
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders (cash on delivery), reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
 | Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout (cash on delivery) → order history, with admin user/product/order/coupon/audit-log management, against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (576 tests across 50 files: smoke, CORS, bootstrap, monolith SPA/static serving and frontend asset config, products incl. facet counts and SEO metadata, auth, refresh sessions incl. concurrent rotation, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart incl. concurrent atomic mutations and guarded login merge, orders incl. atomic cart checkout claims, atomic cancellation transitions, and notification emails, admin audit, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, cookie SameSite config, email config/service/templates, MongoDB, safe index creation, and smoke-check host resolution). **Frontend:** Vitest + Testing Library (494 tests across 72 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail with filter facet counts, reviews, wishlist, cart, checkout/coupons, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, theme toggling/persistence, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and light/dark colour-contrast regression guards). |
+| Automated tests | **Backend:** Vitest + Supertest (579 tests across 50 files: smoke, CORS, bootstrap, monolith SPA/static serving and frontend asset config, products incl. facet counts, SEO metadata, and sales-based best sellers, auth, refresh sessions incl. concurrent rotation, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart incl. concurrent atomic mutations and guarded login merge, orders incl. atomic cart checkout claims, atomic cancellation transitions, and notification emails, admin audit, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, cookie SameSite config, email config/service/templates, MongoDB, safe index creation, and smoke-check host resolution). **Frontend:** Vitest + Testing Library (499 tests across 72 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail with filter facet counts, reviews, wishlist, cart, checkout/coupons, order history with cancellation/confirmation, admin users/products/product create+editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, theme toggling/persistence, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and light/dark colour-contrast regression guards). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Dependency audits | **Frontend:** 0 known vulnerabilities after upgrading to React Router 7, Zod 4, React Hook Form 7.94, and `@hookform/resolvers` 7.0.22, refreshing the lockfile, and overriding Tailwind/sucrase's transitive `glob` to a patched release. **Backend:** 0 vulnerabilities across production and dev dependencies; a scoped `overrides` entry pins `nodemon`'s transitive `minimatch` to the patched 11.x line so clean installs stay clean (`SEC-02`). |
 | Documentation | Root `README.md` (setup, env, scripts, Render New Web Service monolith deployment, Docker alternative, index-creation script, log aggregation/alerting baseline, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `render.yaml`, `TASKS.md`, and this file. |
@@ -299,7 +299,7 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
 | `/checkout` | `CheckOutPage` | `ProtectedRoute` (auth) |
 | `/wishlist` | `WishlistPage` | `ProtectedRoute` (auth) |
 | `/orders/:orderId/confirmation` | `OrderConfirmationPage` | `ProtectedRoute` (auth) |
-| `/admin` (+ `users`, `products`, `products/:productId/edit`, `orders`, `coupons`, `coupons/new`, `coupons/:couponId/edit`, `audit-logs`) | Admin pages | `ProtectedRoute requireAdmin` + `AdminLayout` |
+| `/admin` (+ `users`, `products`, `products/new`, `products/:productId/edit`, `orders`, `coupons`, `coupons/new`, `coupons/:couponId/edit`, `audit-logs`) | Admin pages | `ProtectedRoute requireAdmin` + `AdminLayout` |
 | `*` | `NotFoundPage` | none |
 
 ### 7.2 Screens & wiring status
@@ -319,8 +319,8 @@ and saved-products features; `AuditLog` stores durable admin mutation records.
 | Order confirmation | ✅ | ✅ API | persists across reloads, shows payment status and coupon discount |
 | Wishlist | ✅ | ✅ API | list, open product, remove |
 | Admin dashboard | ✅ | ✅ API metrics | recent orders, revenue/order/product/user counts |
-| Admin products | ✅ | ✅ API | search/status filter, paginate, edit, delete, low-stock badge |
-| Admin edit product | ✅ | ✅ API | save, upload/preview/remove images |
+| Admin products | ✅ | ✅ API | search/status filter, paginate, create, edit, delete, low-stock badge |
+| Admin edit product | ✅ | ✅ API | create or update, upload/preview/remove images |
 | Admin users | ✅ | ✅ API | search/role filter, paginate, create, change role, delete |
 | Admin orders | ✅ | ✅ API | status transitions |
 | Admin coupons | ✅ | ✅ API | search/status filter, paginate, create, edit, delete |
@@ -489,6 +489,7 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 - [x] Add production Dockerfiles and a Render Blueprint with a 14-minute health-ping cron (`DEPLOY-10`).
 - [x] Proxy `/api` through the frontend nginx container for same-origin cookies and Safari compatibility (`DEPLOY-11`).
 - [x] Serve the built SPA from Express with a root `package.json` build/start flow for a single free Render Web Service, removing the paid cron requirement (`DEPLOY-12`).
+- [x] Add the admin **Add Product** screen and rank Best Sellers by units sold in non-cancelled orders with rating/newest tie-breakers (`CAT-02`).
 
 ---
 
@@ -538,7 +539,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 95% | All screens built and responsive, including the login-styled auth-email flows, catalogue filter facet counts, and persisted system/light/dark theming with accessible toggle and dark contrast coverage; admin tables/captions scoped; manual colour-contrast review complete |
 | Frontend — data & state | 98% | Auth with silent renewal, password changes, verification/resend, password reset, product/facet queries, cart, checkout, saved addresses, order cancellation, order history with confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 96% | 1070 automated tests (576 backend + 494 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; single-service Render monolith (root build/start, Express SPA serving, one free Node web service) plus alternative Dockerfiles/nginx proxy; README log aggregation/alerting baseline; frontend/backend dependency audits clean |
+| Testing / CI / docs | 96% | 1078 automated tests (579 backend + 499 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; single-service Render monolith (root build/start, Express SPA serving, one free Node web service) plus alternative Dockerfiles/nginx proxy; README log aggregation/alerting baseline; frontend/backend dependency audits clean |
 | **Overall project** | **~94%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
