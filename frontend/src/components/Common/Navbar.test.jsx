@@ -65,6 +65,13 @@ beforeEach(() => {
 });
 
 describe("Navbar links", () => {
+  it("points All at the full catalogue", () => {
+    renderNavbar();
+
+    expect(hrefs(/^all$/i).length).toBeGreaterThan(0);
+    hrefs(/^all$/i).forEach((href) => expect(href).toBe("/collections/all"));
+  });
+
   it("points Men at the male collection", () => {
     renderNavbar();
 

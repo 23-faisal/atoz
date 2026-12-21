@@ -68,6 +68,12 @@ const Navbar = () => {
         {/* center - Navigation Links */}
         <div className="hidden md:flex space-x-6">
           <Link
+            to="/collections/all"
+            className="text-slate-700 hover:text-black text-sm font-medium uppercase"
+          >
+            All
+          </Link>
+          <Link
             to="/collections/all?gender=Men"
             className="text-slate-700 hover:text-black text-sm font-medium uppercase"
           >
@@ -212,6 +218,13 @@ const Navbar = () => {
             Menu
           </h2>
           <nav className="space-y-4 p-4  ">
+            <Link
+              onClick={mobileNavbarToggle}
+              to="/collections/all"
+              className="uppercase block text-slate-700 "
+            >
+              all
+            </Link>
             <Link
               onClick={mobileNavbarToggle}
               to="/collections/all?gender=Men"
