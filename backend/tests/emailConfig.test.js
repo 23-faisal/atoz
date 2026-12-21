@@ -81,6 +81,18 @@ describe("email configuration", () => {
     );
   });
 
+  it("falls back to RENDER_EXTERNAL_URL for Render monolith deployments", () => {
+    expect(
+      resolveAppUrl({ RENDER_EXTERNAL_URL: "https://atoz.onrender.com/" })
+    ).toBe("https://atoz.onrender.com");
+    expect(
+      resolveAppUrl({
+        CLIENT_URL: "https://shop.example.com",
+        RENDER_EXTERNAL_URL: "https://atoz.onrender.com",
+      })
+    ).toBe("https://shop.example.com");
+  });
+
   it("rejects malformed CLIENT_URL values used for email links", () => {
     expect(() => resolveAppUrl({ CLIENT_URL: "not-a-url" })).toThrow(
       "CLIENT_URL must be a valid http(s) URL for email links"

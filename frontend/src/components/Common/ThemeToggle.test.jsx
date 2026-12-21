@@ -106,9 +106,14 @@ describe("ThemeToggle", () => {
 
   it("keeps the prepaint script in the HTML entry point", () => {
     const html = readFileSync(join(process.cwd(), "index.html"), "utf8");
+    const script = readFileSync(
+      join(process.cwd(), "public", "theme.js"),
+      "utf8"
+    );
 
-    expect(html).toContain('localStorage.getItem("theme")');
-    expect(html).toContain("prefers-color-scheme: dark");
-    expect(html).toContain('classList.toggle("dark"');
+    expect(html).toContain('src="/theme.js"');
+    expect(script).toContain('localStorage.getItem("theme")');
+    expect(script).toContain("prefers-color-scheme: dark");
+    expect(script).toContain('classList.toggle("dark"');
   });
 });

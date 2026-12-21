@@ -1,0 +1,14 @@
+{
+  "name": "atoz",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AtoZ e-commerce monolith: Express API serving the built React storefront",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm --prefix frontend ci --include=dev --no-audit --no-fund && npm --prefix frontend run build && npm --prefix backend install --omit=dev --no-audit --no-fund",
+    "postinstall": "npm run build",
+    "start": "node backend/src/index.js"
+  }
+}

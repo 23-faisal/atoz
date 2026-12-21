@@ -1,9 +1,8 @@
-# Render Blueprint for AtoZ.
+# Render Blueprint for the AtoZ monolith.
 #
-# Services:
-#   atoz-api          Docker web service (backend/Dockerfile)
-#   atoz-web          Docker web service (frontend/Dockerfile + nginx)
-#   atoz-health-ping  Docker cron job that calls GET /api/health every 14 min
+# One free Node web service serves both the Express API and the built React
+# storefront from the same origin. No paid cron job or separate frontend
+# service is required.
 #
 # Secrets use `sync: false` so Render prompts for them in the Dashboard.
 # Never commit real credentials to this file.
@@ -11,44 +10,28 @@
 # Notes:
 # - MongoDB is not offered by Render; use MongoDB Atlas (or another MongoDB
 #   provider) and set MONGO_URI.
-# - The cron job uses `*/14 * * * *` (UTC): minutes 0, 14, 28, 42, and 56 of
-#   each hour. Standard cron cannot express an exact rolling 14-minute interval
-#   across hour boundaries, so the 56-to-00 interval is 4 minutes; the longest
-#   interval is 14 minutes, still inside Render's 15-minute idle timeout.
-# - Render cron jobs require a paid cron service (minimum monthly charge applies).
+# - Render provides RENDER_EXTERNAL_URL automatically; the backend uses it for
+#   CORS and email links when CLIENT_URL is not set.
 
 services:
   - type: web
-    name: atoz-api
-    runtime: docker
+    name: atoz
+    runtime: node
     region: singapore
     plan: free
-    rootDir: backend
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
+    buildCommand: npm run build
+    startCommand: npm start
     healthCheckPath: /api/health
     autoDeployTrigger: commit
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: "10000"
       # Render terminates TLS at its proxy; trust one hop for rate-limit IPs.
       - key: TRUST_PROXY
         value: "1"
-      # The frontend and API use separate onrender.com subdomains, which are
-      # cross-site because onrender.com is a public suffix. The frontend
-      # proxies /api to the API so browser requests stay same-origin and
-      # first-party Strict cookies work. Keep this override for deployments
-      # that call the API cross-site directly.
+      # The SPA and API share one origin, so first-party Strict cookies work.
       - key: COOKIE_SAME_SITE
         value: strict
-      # Derived from the frontend service's public URL (CORS + email links).
-      - key: CLIENT_URL
-        fromService:
-          name: atoz-web
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
       - key: MONGO_URI
         sync: false
       - key: JWT_SECRET
@@ -65,46 +48,3 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
-
-  - type: web
-    name: atoz-web
-    runtime: docker
-    region: singapore
-    plan: free
-    rootDir: frontend
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    healthCheckPath: /
-    autoDeployTrigger: commit
-    envVars:
-      # nginx serves the SPA and proxies /api/* to the API service, so the
-      # browser talks to one origin and auth cookies stay first-party.
-      - key: VITE_API_URL
-        value: /api
-      - key: API_SCHEME
-        value: https
-      - key: API_HOST
-        fromService:
-          name: atoz-api
-          type: web
-          envVarKey: RENDER_EXTERNAL_HOSTNAME
-
-  - type: cron
-    name: atoz-health-ping
-    runtime: docker
-    region: singapore
-    plan: 0.5c-512mb
-    rootDir: backend
-    dockerfilePath: ./Dockerfile
-    dockerContext: .
-    schedule: "*/14 * * * *"
-    # Runs the existing smoke-check script against the API's public URL, then
-    # exits. The script derives https://<BACKEND_HOSTNAME>/api.
-    dockerCommand: node scripts/smoke-check.js
-    autoDeployTrigger: commit
-    envVars:
-      - key: BACKEND_HOSTNAME
-        fromService:
-          name: atoz-api
-          type: web
-          envVarKey: RENDER_EXTERNAL_HOSTNAME

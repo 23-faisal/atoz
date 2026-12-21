@@ -58,7 +58,8 @@ const isProduction = (nodeEnv) =>
  * `CLIENT_URL` can be a comma-separated CORS allowlist.
  */
 export const resolveAppUrl = (env = process.env) => {
-  const raw = stringFromEnv(env.CLIENT_URL);
+  const raw =
+    stringFromEnv(env.CLIENT_URL) || stringFromEnv(env.RENDER_EXTERNAL_URL);
   const first = raw.split(",").map((origin) => origin.trim()).find(Boolean);
 
   if (!first) {
