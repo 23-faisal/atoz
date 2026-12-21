@@ -21,9 +21,9 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 579 tests passing (50 files, incl. in-memory MongoDB, monolith SPA/static serving, the index-creation script, smoke-check host resolution, and cookie SameSite configuration); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 580 tests passing (50 files, incl. in-memory MongoDB, monolith SPA/static serving, the index-creation script, smoke-check host resolution, and cookie SameSite configuration); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 499 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout + saved addresses, order history/confirmation, admin orders/users/products/product creation/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 500 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts/featured filter, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout + saved addresses, order history/confirmation, admin orders/users/products/product creation/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
 | Frontend dependency audit | `cd frontend && npm audit` | **available** — 0 vulnerabilities (clean lockfile with React Router 7, Zod 4, React Hook Form 7.94, and a patched transitive `glob` override) |
 | Backend dependency audit | `cd backend && npm audit` | **available** — 0 vulnerabilities across production and dev dependencies (scoped `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -37,14 +37,14 @@
 | Area | Status | Evidence |
 |---|---|---|
 | Backend auth API | `DONE` | Cookie + Bearer auth, atomic rotating refresh sessions, password change, email verification/resend, password reset with session revocation, logout, logout-all with token-version revocation, and saved addresses |
-| Backend product API | `DONE` | CRUD, published-only reads, trimmed/typed payload validation, SEO metadata storage, escaped search, validated price filters, pagination, disjunctive filter facet counts, malformed-id 404s, and targeted schema indexes |
+| Backend product API | `DONE` | CRUD, published-only reads, trimmed/typed payload validation, SEO metadata storage, escaped search, validated price filters, featured filtering, pagination, disjunctive filter facet counts, malformed-id 404s, and targeted schema indexes |
 | Cart API | `DONE` | Guest carts, authenticated carts with atomic line mutations, guarded single-flight merge on login, and an atomic per-cart checkout claim |
 | Order/review/wishlist/coupon domains | `DONE` | Models, routes, services, validation, and tests; single-order concurrent checkout, atomically claimed order status transitions with race-safe single stock restoration, cash-on-delivery checkout only; SSLCommerz integration removed (`PAY-09`) |
 | Admin API | `DONE` | Users, products, orders, coupons, dashboard metrics, audit logs, and Cloudinary uploads |
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1078 automated tests (579 backend + 499 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, single free Render Node web service monolith with Express SPA serving (`DEPLOY-12`), alternative Dockerfiles/nginx proxy (`DEPLOY-10`, `DEPLOY-11`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
+| Tests / CI / docs / deployment config | `DONE` | 1080 automated tests (580 backend + 500 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, single free Render Node web service monolith with Express SPA serving (`DEPLOY-12`), alternative Dockerfiles/nginx proxy (`DEPLOY-10`, `DEPLOY-11`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
 | Dependency security | `DONE` | Frontend audit is clean (0 vulnerabilities) and backend production and dev dependencies have 0 advisories; backend `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line (`SEC-02`) |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), the README log aggregation/alerting baseline (MON-02), the single-service Render monolith with Express SPA serving (`DEPLOY-12`), and the alternative Docker/nginx config (`DEPLOY-10`, `DEPLOY-11`) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
@@ -1844,6 +1844,16 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Testing:** component/API/hook tests for create success, validation, failure, and cache invalidation; backend integration tests for sales ranking, cancelled-order exclusion, rating tie-breaks, draft exclusion, and the 4-item limit; full backend/frontend coverage, lint, and production build.
 - **Status:** `DONE` — `AdminEditProductPage` now handles both create and edit routes, `AdminProductsManagement` has an Add Product action, and `useCreateProduct`/`createAdminProduct` wire the existing create endpoint while invalidating admin/public product queries. Best Sellers now aggregates non-cancelled order item quantities and ranks published products by units sold, then rating, then `createdAt` (newest first), preserving existing response fields/virtuals. Added 3 backend best-seller tests and 5 frontend tests; backend 579 tests (50 files) and frontend 499 tests (72 files), coverage thresholds, lint, and production build pass.
 
+### CAT-03 — Add featured product filtering and home page section
+- **Priority:** P2
+- **Module:** Products / Storefront
+- **Objective:** Make the admin `isFeatured` flag affect the storefront by exposing a public featured filter and rendering featured products on the home page.
+- **Likely files:** `backend/src/services/productQuery.service.js`, `backend/tests/products.test.js`, `frontend/src/pages/HomePage.jsx`, `frontend/src/pages/HomePage.test.jsx`, `frontend/src/hooks/useProducts.test.jsx`, `docs/API.md`, `progress.md`, `TASKS.md`.
+- **Dependencies:** ADMIN-FE-03, CAT-01.
+- **Acceptance criteria:** `GET /api/products/all-products?featured=true` returns only published featured products and excludes featured drafts; the home page requests featured products, renders them in a Featured Products section with loading/error/empty states, and passes the filter through the product query hook.
+- **Testing:** backend Supertest coverage for featured filtering and draft exclusion; frontend page/hook tests for the featured request, rendering, and section states; full backend/frontend coverage, lint, and production build.
+- **Status:** `DONE` — `buildPublicProductFilter` now applies `isFeatured: true` when `featured` is `true`/`"true"`/`"1"`; `HomePage` renders a Featured Products section using `useProducts({ featured: true, pageSize: 8 })` with loading/error/empty states; `docs/API.md` documents the filter on the catalogue and facets endpoints. Added 1 backend test and 1 frontend test (plus updated HomePage section tests); backend 580 tests (50 files) and frontend 500 tests (72 files), coverage thresholds, lint, and production build pass.
+
 ### DEPLOY-09 — Provision staging and run the post-deploy smoke test
 - **Priority:** P2
 - **Module:** Deployment / operations
@@ -1879,4 +1889,4 @@ Why: `SEC-02` cleared the final backend dev-tooling advisories, so both audits n
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (create the Render Web Service/staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, CAT-02, DARK-01, SEC-01, SEC-02, DEPLOY-10, DEPLOY-11, DEPLOY-12, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-09 (SSLCommerz removed), and ORDER-BE-09 complete.
+- **P2:** DEPLOY-09 (create the Render Web Service/staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, CAT-02, CAT-03, DARK-01, SEC-01, SEC-02, DEPLOY-10, DEPLOY-11, DEPLOY-12, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-09 (SSLCommerz removed), and ORDER-BE-09 complete.

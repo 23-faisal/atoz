@@ -433,7 +433,8 @@ timeout, HTTP, or payload failures. It complements the manual flow checks:
 5. Sign in as an admin and load the dashboard metrics.
 6. Create a published product from **Admin → Products → Add Product** and
    confirm it appears in All Products, New Arrivals, and (with orders) Best
-   Sellers.
+   Sellers; when marked featured it also appears in Featured Products on the
+   home page.
 7. Upload one image in the admin product editor.
 
 ### Log aggregation and alerting baseline
