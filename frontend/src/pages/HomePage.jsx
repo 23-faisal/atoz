@@ -11,9 +11,11 @@ import { useBestSellers, useProducts } from "@/hooks/useProducts";
 
 const HomePage = () => {
   const womenProductsQuery = useProducts({ gender: "Women", pageSize: 8 });
+  const featuredProductsQuery = useProducts({ featured: true, pageSize: 8 });
   const bestSellersQuery = useBestSellers();
 
   const womenProducts = womenProductsQuery.data ?? [];
+  const featuredProducts = featuredProductsQuery.data ?? [];
   const bestSellers = bestSellersQuery.data ?? [];
 
   return (
@@ -21,6 +23,37 @@ const HomePage = () => {
       <Hero />
       <GenderBasedCollection />
       <NewArrivals />
+
+      {/* Featured products */}
+
+      <div className="mx-4">
+        <h2 className="text-3xl text-center font-bold mb-4 py-10">
+          Featured Products
+        </h2>
+
+        {featuredProductsQuery.isPending && (
+          <Loader message="Loading featured products…" />
+        )}
+
+        {featuredProductsQuery.isError && (
+          <ErrorState
+            message="Unable to load featured products right now."
+            onRetry={() => featuredProductsQuery.refetch()}
+          />
+        )}
+
+        {!featuredProductsQuery.isPending &&
+          !featuredProductsQuery.isError &&
+          featuredProducts.length === 0 && (
+            <EmptyState message="No featured products yet. Check back soon." />
+          )}
+
+        {!featuredProductsQuery.isPending &&
+          !featuredProductsQuery.isError &&
+          featuredProducts.length > 0 && (
+            <ProductGrid products={featuredProducts} />
+          )}
+      </div>
 
       {/* Best seller */}
 

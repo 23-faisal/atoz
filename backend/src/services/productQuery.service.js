@@ -42,9 +42,14 @@ export const buildPublicProductFilter = (filters = {}) => {
     category,
     material,
     brand,
+    featured,
   } = filters;
 
   const query = { isPublished: true };
+
+  if (featured === true || featured === "true" || featured === "1") {
+    query.isFeatured = true;
+  }
 
   if (collection && collection.toLowerCase() !== "all") {
     query.collections = collection;

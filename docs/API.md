@@ -496,6 +496,7 @@ treated as "no filter" for the list filters):
 | `material`, `brand`, `size` | Comma-separated, OR match |
 | `color` | Exact match |
 | `minPrice`, `maxPrice` | Numeric price range |
+| `featured` | `true` returns only featured products (`isFeatured: true`) |
 | `search` | Case-insensitive name/description/brand search |
 | `sortBy` | `priceAsc`, `priceDesc`, `popularity` (rating) |
 | `page` | Default `1` |
@@ -522,7 +523,8 @@ Public; only published products contribute. Returns deterministic option/count
 pairs for the catalogue sidebar facets (`categories`, `genders`, `colors`,
 `sizes`, `brands`) using the same filter parameters as
 `GET /api/products/all-products` (`collection`, `category`, `gender`,
-`material`, `brand`, `size`, `color`, `minPrice`, `maxPrice`, `search`);
+`material`, `brand`, `size`, `color`, `minPrice`, `maxPrice`, `featured`,
+`search`);
 pagination and sorting parameters are ignored. Each facet ignores its own
 filter so every option in that dimension remains selectable while the other
 filters, collection, search, and price range still apply. Values are sorted

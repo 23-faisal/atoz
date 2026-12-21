@@ -176,6 +176,35 @@ describe("GET /api/products/all-products filters", () => {
     expect(response.body.products).toHaveLength(0);
   });
 
+  it("filters featured products and excludes featured drafts", async () => {
+    await Product.updateOne(
+      { sku: "TEST-SUMMER-SHIRT" },
+      { isFeatured: true }
+    );
+    await Product.create({
+      name: "Draft Featured Shirt",
+      description: "A featured draft that must stay hidden.",
+      price: 900,
+      countInStock: 3,
+      sku: "TEST-FEATURED-DRAFT",
+      category: "Shirts",
+      sizes: ["M"],
+      colors: ["White"],
+      collections: "Summer",
+      gender: "Men",
+      isPublished: false,
+      isFeatured: true,
+      user: ownerId,
+    });
+
+    const response = await getProducts("?featured=true");
+
+    expect(response.status).toBe(200);
+    expect(response.body.products.map((product) => product.name)).toEqual([
+      "Summer Linen Shirt",
+    ]);
+  });
+
   it("treats regex metacharacters in search literally", async () => {
     const wildcard = await getProducts("?search=.*");
     const brokenPattern = await getProducts("?search=[");

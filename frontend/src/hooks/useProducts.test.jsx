@@ -51,6 +51,19 @@ describe("useProducts", () => {
     expect(getProducts).toHaveBeenCalledWith({ gender: "Women", pageSize: 8 });
   });
 
+  it("passes featured filters through to the product API", async () => {
+    getProducts.mockResolvedValue({ products: [{ _id: "f1" }] });
+
+    const { result } = renderHook(
+      () => useProducts({ featured: true, pageSize: 8 }),
+      { wrapper: createWrapper() }
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(getProducts).toHaveBeenCalledWith({ featured: true, pageSize: 8 });
+  });
+
   it("falls back to an empty array for a malformed response", async () => {
     getProducts.mockResolvedValue({});
 
