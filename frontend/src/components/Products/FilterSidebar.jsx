@@ -32,12 +32,10 @@ const DEFAULT_MATERIALS = ["Cotton", "Linen", "Wool"];
 
 const resolveOptions = (facets, key, fallback, selected = []) => {
   const options = facets?.[key];
-
-  if (!Array.isArray(options)) {
-    return fallback;
-  }
-
-  const values = options.map((option) => option.value);
+  const values =
+    Array.isArray(options) && options.length > 0
+      ? options.map((option) => option.value)
+      : [...fallback];
 
   selected.forEach((value) => {
     if (value && !values.includes(value)) {

@@ -211,7 +211,7 @@ describe("FilterSidebar", () => {
     expect(
       screen.getByRole("checkbox", { name: "Cotton, 1 product" })
     ).toBeInTheDocument();
-    expect(screen.getByText("0")).toBeInTheDocument();
+    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
   });
 
   it("renders the full fallback options when no facets are available", () => {
@@ -221,6 +221,49 @@ describe("FilterSidebar", () => {
     expect(screen.getByRole("button", { name: "Red" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "XS" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Linen" })).toBeInTheDocument();
+  });
+
+  it("falls back to default options when the facet lists are empty", () => {
+    render(
+      <MemoryRouter initialEntries={["/collections/all"]}>
+        <Routes>
+          <Route
+            path="/collections/:collection"
+            element={
+              <FilterSidebar
+                facets={{
+                  categories: [],
+                  genders: [],
+                  colors: [],
+                  sizes: [],
+                  brands: [],
+                  materials: [],
+                }}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByRole("radio", { name: "Top Wear, 0 products" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Men, 0 products" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Red, 0 products" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "XS, 0 products" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Urban Threads, 0 products" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("checkbox", { name: "Linen, 0 products" })
+    ).toBeInTheDocument();
   });
 
   it("keeps the loaded option list instead of placeholders", () => {
