@@ -3,13 +3,19 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/admin", () => ({
+  createAdminProduct: vi.fn(),
   getAdminProduct: vi.fn(),
   updateAdminProduct: vi.fn(),
 }));
 
-import { getAdminProduct, updateAdminProduct } from "@/api/admin";
+import {
+  createAdminProduct,
+  getAdminProduct,
+  updateAdminProduct,
+} from "@/api/admin";
 import {
   useAdminProduct,
+  useCreateProduct,
   useUpdateProduct,
 } from "@/hooks/useAdminProduct";
 
@@ -58,6 +64,28 @@ describe("useAdminProduct", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toBeNull();
+  });
+});
+
+describe("useCreateProduct", () => {
+  it("sends a new product", async () => {
+    createAdminProduct.mockResolvedValue({ success: true });
+
+    const { result } = renderHook(() => useCreateProduct(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        name: "New Shirt",
+        price: 900,
+      });
+    });
+
+    expect(createAdminProduct).toHaveBeenCalledWith({
+      name: "New Shirt",
+      price: 900,
+    });
   });
 });
 

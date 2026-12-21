@@ -79,6 +79,7 @@ function App() {
               <Route index element={<AdminHomePage />} />
               <Route path="users" element={<AdminUserManagement />} />
               <Route path="products" element={<AdminProductsManagement />} />
+              <Route path="products/new" element={<AdminEditProductPage />} />
               <Route
                 path="products/:productId/edit"
                 element={<AdminEditProductPage />}

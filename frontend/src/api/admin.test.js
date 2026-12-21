@@ -7,6 +7,7 @@ vi.mock("@/lib/api", () => ({
 import { api } from "@/lib/api";
 import {
   createAdminCoupon,
+  createAdminProduct,
   deleteAdminCoupon,
   getAdminAuditLogs,
   getAdminCoupon,
@@ -71,6 +72,19 @@ describe("admin coupon mutations", () => {
     deleteAdminCoupon("c1");
 
     expect(api.delete).toHaveBeenCalledWith("/admin/coupons/c1");
+  });
+});
+
+describe("admin product mutations", () => {
+  it("creates a product", () => {
+    const product = { name: "New Shirt", price: 1200, sku: "NEW-1" };
+
+    createAdminProduct(product);
+
+    expect(api.post).toHaveBeenCalledWith(
+      "/products/create-product",
+      product
+    );
   });
 });
 

@@ -158,6 +158,9 @@ describe("AdminProductsManagement", () => {
       "href",
       "/admin/products/product-1/edit"
     );
+    expect(
+      screen.getByRole("link", { name: "Add Product" })
+    ).toHaveAttribute("href", "/admin/products/new");
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
   });
 

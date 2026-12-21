@@ -71,11 +71,16 @@ const AdminProductsManagement = () => {
 
   return (
     <div className="mx-auto max-w-7xl p-2 md:p-6">
-      <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <h1 className="text-2xl font-bold md:text-3xl">All Products</h1>
-        <p className="text-sm text-slate-500">
-          {total} {total === 1 ? "product" : "products"}
-        </p>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold md:text-3xl">All Products</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {total} {total === 1 ? "product" : "products"}
+          </p>
+        </div>
+        <Link to="/admin/products/new">
+          <Button>Add Product</Button>
+        </Link>
       </div>
 
       <form

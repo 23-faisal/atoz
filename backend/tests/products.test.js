@@ -22,6 +22,7 @@ const cachedBinary = path.join(
 let app;
 let mongo;
 let Product;
+let Order;
 let User;
 let adminToken;
 
@@ -88,6 +89,7 @@ beforeAll(async () => {
 
   ({ default: app } = await import("../src/app.js"));
   ({ default: Product } = await import("../src/models/product.model.js"));
+  ({ default: Order } = await import("../src/models/order.model.js"));
   ({ default: User } = await import("../src/models/user.model.js"));
 
   const admin = await User.create({
@@ -706,6 +708,117 @@ describe("public reads hide unpublished products", () => {
     expect(
       response.body.similarProduct.map((item) => item.name)
     ).not.toContain(draft.name);
+  });
+});
+
+describe("GET /api/products/best-seller", () => {
+  const shippingAddress = {
+    fullName: "Best Seller Buyer",
+    phone: "01700000000",
+    address: "1 Main Street",
+    city: "Dhaka",
+  };
+
+  const createOrder = (status, items) =>
+    Order.create({
+      user: ownerId,
+      items,
+      shippingAddress,
+      status,
+    });
+
+  const orderItem = (product, quantity) => ({
+    productId: product._id,
+    name: product.name,
+    price: product.price,
+    quantity,
+  });
+
+  beforeEach(async () => {
+    await Order.deleteMany({});
+  });
+
+  it("ranks published products by non-cancelled units sold", async () => {
+    const shirt = await Product.findOne({ sku: "TEST-SUMMER-SHIRT" });
+    const coat = await Product.findOne({ sku: "TEST-WINTER-COAT" });
+    const tee = await Product.findOne({ sku: "TEST-CLASSIC-TEE" });
+
+    await createOrder("delivered", [
+      orderItem(shirt, 5),
+      orderItem(coat, 2),
+    ]);
+    await createOrder("pending", [orderItem(coat, 4)]);
+    await createOrder("cancelled", [orderItem(tee, 100)]);
+
+    const response = await request(app).get("/api/products/best-seller");
+
+    expect(response.status).toBe(200);
+    expect(
+      response.body.bestSellerProduct.map((product) => product.name)
+    ).toEqual([coat.name, shirt.name, tee.name]);
+  });
+
+  it("breaks ties in units sold by rating", async () => {
+    const shirt = await Product.findOne({ sku: "TEST-SUMMER-SHIRT" });
+    const coat = await Product.findOne({ sku: "TEST-WINTER-COAT" });
+    const tee = await Product.findOne({ sku: "TEST-CLASSIC-TEE" });
+
+    await Product.updateOne({ _id: shirt._id }, { rating: 4.5 });
+    await Product.updateOne({ _id: coat._id }, { rating: 4.9 });
+    await Product.updateOne({ _id: tee._id }, { rating: 4.1 });
+
+    await createOrder("processing", [
+      orderItem(shirt, 2),
+      orderItem(coat, 2),
+      orderItem(tee, 2),
+    ]);
+
+    const response = await request(app).get("/api/products/best-seller");
+
+    expect(response.status).toBe(200);
+    expect(
+      response.body.bestSellerProduct.map((product) => product.name)
+    ).toEqual([coat.name, shirt.name, tee.name]);
+  });
+
+  it("returns at most four best sellers", async () => {
+    await Product.create([
+      {
+        name: "Extra Published Shirt",
+        description: "Extra product.",
+        price: 800,
+        countInStock: 5,
+        sku: "TEST-EXTRA-SHIRT",
+        category: "Shirts",
+        sizes: ["M"],
+        colors: ["Green"],
+        collections: "Summer",
+        gender: "Men",
+        isPublished: true,
+        rating: 5,
+        user: ownerId,
+      },
+      {
+        name: "Extra Published Coat",
+        description: "Extra product.",
+        price: 1800,
+        countInStock: 5,
+        sku: "TEST-EXTRA-COAT",
+        category: "Outerwear",
+        sizes: ["L"],
+        colors: ["Grey"],
+        collections: "Winter",
+        gender: "Women",
+        isPublished: true,
+        rating: 4.8,
+        user: ownerId,
+      },
+    ]);
+
+    const response = await request(app).get("/api/products/best-seller");
+
+    expect(response.status).toBe(200);
+    expect(response.body.bestSellerProduct).toHaveLength(4);
   });
 });
 

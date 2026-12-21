@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  createAdminProduct,
   getAdminProduct,
   updateAdminProduct,
   uploadAdminImage,
@@ -16,6 +17,23 @@ export const useAdminProduct = (productId) =>
     select: (payload) => payload?.product ?? null,
     enabled: Boolean(productId),
   });
+
+/**
+ * Create a product and refresh every cached admin/public product view.
+ */
+export const useCreateProduct = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (product) => createAdminProduct(product),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.admin.productsRoot,
+      });
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+};
 
 /**
  * Save a product and refresh every cached view of it: the admin editor/list

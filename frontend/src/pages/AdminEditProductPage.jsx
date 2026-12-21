@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +13,7 @@ import Loader from "@/components/Common/Loader";
 import ProductImageUploader from "@/components/Admin/ProductImageUploader";
 import {
   useAdminProduct,
+  useCreateProduct,
   useUpdateProduct,
 } from "@/hooks/useAdminProduct";
 
@@ -194,6 +195,8 @@ const productToFormValues = (product) => ({
 
 const AdminEditProductPage = () => {
   const { productId } = useParams();
+  const navigate = useNavigate();
+  const isEdit = Boolean(productId);
   const {
     data: product,
     isPending,
@@ -201,8 +204,11 @@ const AdminEditProductPage = () => {
     error,
     refetch,
   } = useAdminProduct(productId);
-  const { mutateAsync: updateProduct, isPending: isSaving } =
+  const { mutateAsync: createProduct, isPending: isCreating } =
+    useCreateProduct();
+  const { mutateAsync: updateProduct, isPending: isUpdating } =
     useUpdateProduct();
+  const isSaving = isCreating || isUpdating;
 
   const {
     register,
@@ -217,46 +223,59 @@ const AdminEditProductPage = () => {
   });
 
   useEffect(() => {
-    if (product) {
+    if (isEdit && product) {
       reset(productToFormValues(product));
     }
-  }, [product, reset]);
+  }, [isEdit, product, reset]);
 
   const onSubmit = async (data) => {
+    const payload = {
+      name: data.name,
+      description: data.description,
+      price: data.price,
+      discountPrice: data.discountPrice,
+      countInStock: data.countInStock,
+      sku: data.sku,
+      category: data.category,
+      brand: data.brand,
+      collections: data.collections,
+      material: data.material,
+      gender: data.gender,
+      sizes: data.sizes,
+      colors: data.colors,
+      images: data.images,
+      isPublished: Boolean(data.isPublished),
+      isFeatured: Boolean(data.isFeatured),
+    };
+
     try {
-      const result = await updateProduct({
-        productId,
-        product: {
-          name: data.name,
-          description: data.description,
-          price: data.price,
-          discountPrice: data.discountPrice,
-          countInStock: data.countInStock,
-          sku: data.sku,
-          category: data.category,
-          brand: data.brand,
-          collections: data.collections,
-          material: data.material,
-          gender: data.gender,
-          sizes: data.sizes,
-          colors: data.colors,
-          images: data.images,
-          isPublished: Boolean(data.isPublished),
-          isFeatured: Boolean(data.isFeatured),
-        },
-      });
+      if (isEdit) {
+        const result = await updateProduct({ productId, product: payload });
+        toast.success("Product updated successfully");
 
-      toast.success("Product updated successfully");
-
-      if (result?.product) {
-        reset(productToFormValues(result.product));
+        if (result?.product) {
+          reset(productToFormValues(result.product));
+        }
+      } else {
+        await createProduct(payload);
+        toast.success("Product created successfully");
+        navigate("/admin/products");
       }
     } catch (err) {
-      toast.error(err?.message || "Could not update the product");
+      toast.error(
+        err?.message ||
+          (isEdit
+            ? "Could not update the product"
+            : "Could not create the product")
+      );
     }
   };
 
   const imageLines = parseImageLines(watch("images"));
+  const showLoader = isEdit && isPending;
+  const showError = isEdit && isError;
+  const showNotFound = isEdit && !isPending && !isError && !product;
+  const showForm = !isEdit || (!isPending && !isError && Boolean(product));
 
   return (
     <div className="mx-auto max-w-3xl p-4 shadow-md rounded md:p-6">
@@ -267,19 +286,21 @@ const AdminEditProductPage = () => {
         >
           ← Back to products
         </Link>
-        <h1 className="mt-2 text-2xl font-bold md:text-3xl">Edit Product</h1>
+        <h1 className="mt-2 text-2xl font-bold md:text-3xl">
+          {isEdit ? "Edit Product" : "Add Product"}
+        </h1>
       </div>
 
-      {isPending && <Loader message="Loading product…" />}
+      {showLoader && <Loader message="Loading product…" />}
 
-      {isError && (
+      {showError && (
         <ErrorState
           message={error?.message || "Could not load the product"}
           onRetry={refetch}
         />
       )}
 
-      {!isPending && !isError && !product && (
+      {showNotFound && (
         <ErrorState
           message="Product not found"
           onRetry={refetch}
@@ -287,7 +308,7 @@ const AdminEditProductPage = () => {
         />
       )}
 
-      {!isPending && !isError && product && (
+      {showForm && (
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <div className="mb-4">
             <Label htmlFor="product-name">Product Name</Label>
@@ -516,7 +537,11 @@ const AdminEditProductPage = () => {
           </div>
 
           <Button type="submit" className="w-full" disabled={isSaving}>
-            {isSaving ? "Saving…" : "Update Product"}
+            {isSaving
+              ? "Saving…"
+              : isEdit
+                ? "Update Product"
+                : "Create Product"}
           </Button>
         </form>
       )}

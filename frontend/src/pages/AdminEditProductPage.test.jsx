@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/useAdminProduct", () => ({
   useAdminProduct: vi.fn(),
+  useCreateProduct: vi.fn(),
   useUpdateProduct: vi.fn(),
   useUploadProductImage: vi.fn(),
 }));
@@ -14,6 +15,7 @@ vi.mock("sonner", () => ({
 import AdminEditProductPage from "@/pages/AdminEditProductPage";
 import {
   useAdminProduct,
+  useCreateProduct,
   useUpdateProduct,
   useUploadProductImage,
 } from "@/hooks/useAdminProduct";
@@ -52,6 +54,7 @@ const productState = (overrides = {}) => ({
   ...overrides,
 });
 
+let createProduct;
 let updateProduct;
 let uploadImage;
 
@@ -68,12 +71,32 @@ const renderPage = (productId = "p1") =>
     </MemoryRouter>
   );
 
+const renderCreatePage = () =>
+  render(
+    <MemoryRouter initialEntries={["/admin/products/new"]}>
+      <Routes>
+        <Route
+          path="/admin/products/new"
+          element={<AdminEditProductPage />}
+        />
+        <Route path="/admin/products" element={<p>Products list</p>} />
+      </Routes>
+    </MemoryRouter>
+  );
+
 beforeEach(() => {
   vi.clearAllMocks();
+  createProduct = vi
+    .fn()
+    .mockResolvedValue({ success: true, product: makeProduct() });
   updateProduct = vi
     .fn()
     .mockResolvedValue({ success: true, product: makeProduct() });
   useAdminProduct.mockReturnValue(productState());
+  useCreateProduct.mockReturnValue({
+    mutateAsync: createProduct,
+    isPending: false,
+  });
   useUpdateProduct.mockReturnValue({
     mutateAsync: updateProduct,
     isPending: false,
@@ -93,6 +116,148 @@ beforeEach(() => {
 });
 
 describe("AdminEditProductPage", () => {
+  it("renders an empty Add Product form without loading a product", () => {
+    useAdminProduct.mockReturnValue(
+      productState({ data: undefined, isPending: true })
+    );
+
+    renderCreatePage();
+
+    expect(
+      screen.getByRole("heading", { name: "Add Product" })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Product Name")).toHaveValue("");
+    expect(screen.getByLabelText("Published")).not.toBeChecked();
+    expect(
+      screen.getByRole("button", { name: "Create Product" })
+    ).toBeEnabled();
+    expect(updateProduct).not.toHaveBeenCalled();
+  });
+
+  it("creates a product with normalized values and returns to the list", async () => {
+    renderCreatePage();
+
+    fireEvent.change(screen.getByLabelText("Product Name"), {
+      target: { value: "New Jacket" },
+    });
+    fireEvent.change(screen.getByLabelText("Description"), {
+      target: { value: "A warm jacket." },
+    });
+    fireEvent.change(screen.getByLabelText("Price"), {
+      target: { value: "2500" },
+    });
+    fireEvent.change(screen.getByLabelText("Discount Price"), {
+      target: { value: "2200" },
+    });
+    fireEvent.change(screen.getByLabelText("Stock"), {
+      target: { value: "8" },
+    });
+    fireEvent.change(screen.getByLabelText("SKU"), {
+      target: { value: "JACKET-1" },
+    });
+    fireEvent.change(screen.getByLabelText("Category"), {
+      target: { value: "Outerwear" },
+    });
+    fireEvent.change(screen.getByLabelText("Brand"), {
+      target: { value: "AtoZ" },
+    });
+    fireEvent.change(screen.getByLabelText("Collection"), {
+      target: { value: "Winter" },
+    });
+    fireEvent.change(screen.getByLabelText("Material"), {
+      target: { value: "Wool" },
+    });
+    fireEvent.change(screen.getByLabelText("Gender"), {
+      target: { value: "Unisex" },
+    });
+    fireEvent.change(screen.getByLabelText("Sizes (comma-separated)"), {
+      target: { value: "M, L" },
+    });
+    fireEvent.change(screen.getByLabelText("Colors (comma-separated)"), {
+      target: { value: "Black" },
+    });
+    fireEvent.change(screen.getByLabelText(/Image URLs/), {
+      target: { value: "https://example.com/jacket.jpg | Front" },
+    });
+    fireEvent.click(screen.getByLabelText("Published"));
+    fireEvent.click(screen.getByLabelText("Featured"));
+    fireEvent.click(screen.getByRole("button", { name: "Create Product" }));
+
+    await waitFor(() =>
+      expect(createProduct).toHaveBeenCalledWith({
+        name: "New Jacket",
+        description: "A warm jacket.",
+        price: 2500,
+        discountPrice: 2200,
+        countInStock: 8,
+        sku: "JACKET-1",
+        category: "Outerwear",
+        brand: "AtoZ",
+        collections: "Winter",
+        material: "Wool",
+        gender: "Unisex",
+        sizes: ["M", "L"],
+        colors: ["Black"],
+        images: [
+          { url: "https://example.com/jacket.jpg", altText: "Front" },
+        ],
+        isPublished: true,
+        isFeatured: true,
+      })
+    );
+    expect(toast.success).toHaveBeenCalledWith(
+      "Product created successfully"
+    );
+    expect(await screen.findByText("Products list")).toBeInTheDocument();
+  });
+
+  it("reports create failures without losing the form", async () => {
+    createProduct.mockRejectedValue(
+      new Error("A record with this sku already exists")
+    );
+
+    renderCreatePage();
+
+    fireEvent.change(screen.getByLabelText("Product Name"), {
+      target: { value: "New Jacket" },
+    });
+    fireEvent.change(screen.getByLabelText("Description"), {
+      target: { value: "A warm jacket." },
+    });
+    fireEvent.change(screen.getByLabelText("Price"), {
+      target: { value: "2500" },
+    });
+    fireEvent.change(screen.getByLabelText("Stock"), {
+      target: { value: "8" },
+    });
+    fireEvent.change(screen.getByLabelText("SKU"), {
+      target: { value: "JACKET-1" },
+    });
+    fireEvent.change(screen.getByLabelText("Category"), {
+      target: { value: "Outerwear" },
+    });
+    fireEvent.change(screen.getByLabelText("Collection"), {
+      target: { value: "Winter" },
+    });
+    fireEvent.change(screen.getByLabelText("Sizes (comma-separated)"), {
+      target: { value: "M" },
+    });
+    fireEvent.change(screen.getByLabelText("Colors (comma-separated)"), {
+      target: { value: "Black" },
+    });
+    fireEvent.change(screen.getByLabelText(/Image URLs/), {
+      target: { value: "https://example.com/jacket.jpg" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create Product" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "A record with this sku already exists"
+      )
+    );
+    expect(screen.getByLabelText("Product Name")).toHaveValue("New Jacket");
+  });
+
   it("shows a loader while the product is loading", () => {
     useAdminProduct.mockReturnValue(
       productState({ data: undefined, isPending: true })
