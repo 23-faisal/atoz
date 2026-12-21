@@ -13,7 +13,7 @@ AtoZ is a full-stack e-commerce application split into a **Node/Express + MongoD
 
 All core commerce flows are implemented and connected: registration and login with `httpOnly` cookie or Bearer tokens plus rotating refresh sessions, logout-all, password changes, email verification/resend, password reset, saved addresses, a published-only catalogue with search, filters, sorting, pagination, and disjunctive filter facet counts, a server-priced cart with atomic line mutations, single-flight guest merge, and an atomic checkout claim, coupons, cash-on-delivery orders with atomic stock reservation/cancellation and confirmation/status emails, reviews, a wishlist, Cloudinary image uploads, persisted light/dark/system theming with an accessible toggle, and an admin area for users, products, orders, coupons, dashboard metrics, and audit logs.
 
-**Bottom line:** the application is feature-complete and CI-verified for staging. Resend transactional email configuration, delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `npm run db:indexes` release script, the manual WCAG AA colour-contrast review with regression coverage, catalogue filter facet counts, persisted dark mode, a provider-neutral log aggregation/alerting baseline, and Docker/Render deployment configuration with a 14-minute health-ping cron are now in place. Remaining work is applying the Render Blueprint in an account with credentials and completing the post-deploy smoke test (`DEPLOY-09`, blocked pending a staging target/credentials), plus provisioning a log drain and alert rules in that environment.
+**Bottom line:** the application is feature-complete and CI-verified for staging. Resend transactional email configuration, delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `npm run db:indexes` release script, the manual WCAG AA colour-contrast review with regression coverage, catalogue filter facet counts, persisted dark mode, a provider-neutral log aggregation/alerting baseline, and single-service Render monolith deployment (Express serving the built React SPA from a free Node Web Service, with no paid cron) are now in place. Remaining work is creating the Render Web Service in an account with credentials and completing the post-deploy smoke test (`DEPLOY-09`, blocked pending a staging target/credentials), plus provisioning a log drain and alert rules in that environment.
 
 ### Snapshot
 
@@ -22,13 +22,13 @@ All core commerce flows are implemented and connected: registration and login wi
 | Backend API | Every planned commerce domain is implemented: auth/users, products, cart, orders (cash on delivery), reviews, wishlist, coupons, admin management/metrics, audit logs, and image uploads |
 | Frontend UI | All planned storefront and admin screens are built and API-driven; route-level code splitting and error boundaries are in place |
 | End-to-end flows | Register/login → browse → cart → coupon → checkout (cash on delivery) → order history, with admin user/product/order/coupon/audit-log management, against the real API |
-| Automated tests | **Backend:** Vitest + Supertest (564 tests across 48 files: smoke, CORS, bootstrap, products incl. facet counts and SEO metadata, auth, refresh sessions incl. concurrent rotation, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart incl. concurrent atomic mutations and guarded login merge, orders incl. atomic cart checkout claims, atomic cancellation transitions, and notification emails, admin audit, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, cookie SameSite config, email config/service/templates, MongoDB, safe index creation, and smoke-check host resolution). **Frontend:** Vitest + Testing Library (494 tests across 72 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail with filter facet counts, reviews, wishlist, cart, checkout/coupons, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, theme toggling/persistence, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and light/dark colour-contrast regression guards). |
+| Automated tests | **Backend:** Vitest + Supertest (576 tests across 50 files: smoke, CORS, bootstrap, monolith SPA/static serving and frontend asset config, products incl. facet counts and SEO metadata, auth, refresh sessions incl. concurrent rotation, logout-all, password changes, email verification/resend, password reset, saved addresses, cache headers, cart incl. concurrent atomic mutations and guarded login merge, orders incl. atomic cart checkout claims, atomic cancellation transitions, and notification emails, admin audit, reviews, wishlist, coupons, admin coupons, admin, uploads, request ids/error logging, rate limiting, cookie SameSite config, email config/service/templates, MongoDB, safe index creation, and smoke-check host resolution). **Frontend:** Vitest + Testing Library (494 tests across 72 files: API clients, query client/provider, stores, bootstrap, route guards, auth and auth-email screens, profile verification status/resend, catalog/detail with filter facet counts, reviews, wishlist, cart, checkout/coupons, order history with cancellation/confirmation, admin users/products/editor/dashboard/sidebar/audit log/coupons CRUD, saved addresses, address book, product grid, theme toggling/persistence, session renewal, session-expiry notice, request timeouts, skip links, change password, error boundary, 404, axe scans, and light/dark colour-contrast regression guards). |
 | Linting | **Backend and frontend:** ESLint exits 0 with no warnings. |
 | Dependency audits | **Frontend:** 0 known vulnerabilities after upgrading to React Router 7, Zod 4, React Hook Form 7.94, and `@hookform/resolvers` 7.0.22, refreshing the lockfile, and overriding Tailwind/sucrase's transitive `glob` to a patched release. **Backend:** 0 vulnerabilities across production and dev dependencies; a scoped `overrides` entry pins `nodemon`'s transitive `minimatch` to the patched 11.x line so clean installs stay clean (`SEC-02`). |
-| Documentation | Root `README.md` (setup, env, scripts, Docker/Render deployment, index-creation script, log aggregation/alerting baseline, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `render.yaml`, `TASKS.md`, and this file. |
-| Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; production Dockerfiles for both apps and a Render Blueprint (`atoz-api`, `atoz-web`, and the 14-minute `atoz-health-ping` cron) are checked in; the frontend nginx container proxies `/api` to the backend so browser requests stay same-origin, and fail-fast auth/cookie/proxy config validation, graceful SIGTERM/SIGINT shutdown, the env checklist, health probe, `npm run smoke` check, and manual smoke-test steps are documented. The underlying Docker build steps and Blueprint YAML were verified locally, but no live Docker build or Render deployment/smoke test has been run yet. |
+| Documentation | Root `README.md` (setup, env, scripts, Render New Web Service monolith deployment, Docker alternative, index-creation script, log aggregation/alerting baseline, current stack/limitations), `docs/API.md` (complete route reference), `.env.example` files, `render.yaml`, `TASKS.md`, and this file. |
+| Deployability | Production builds pass; CI runs lint, tests, coverage thresholds, and build; the root `package.json` builds the frontend and installs backend production dependencies, and in production Express serves the built SPA and API from one origin (`DEPLOY-12`). `render.yaml` defines a single free Node web service (no paid cron), and manual **Render → New Web Service** instructions, the env checklist, fail-fast auth/cookie/proxy config validation, graceful SIGTERM/SIGINT shutdown, health probe, `npm run smoke` check, and manual smoke-test steps are documented. Production Dockerfiles for a separate frontend/API topology remain available as an alternative. The root build, SPA serving tests, and Blueprint YAML were verified locally, but no live Render deployment/smoke test has been run yet. |
 
-**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including catalogue filter facet counts, persisted light/dark/system theming, the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation, and hardening. The SSLCommerz online-payment integration was removed (`PAY-09`); checkout is cash-on-delivery only and startup no longer requires payment-provider environment variables. Resend email delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `db:indexes` release script, the manual colour-contrast review, the README log aggregation/alerting baseline, the Docker/Render Blueprint with health-ping cron (`DEPLOY-10`), and the same-origin nginx API proxy (`DEPLOY-11`) are implemented; remaining work is applying the Blueprint in a Render account and completing deployment/staging verification (`DEPLOY-09`, blocked pending staging target/credentials), plus provisioning log aggregation/alerts in a hosting environment.
+**Current phase:** Phase 9 (Quality & Release). Phases 0–8 are complete, including catalogue filter facet counts, persisted light/dark/system theming, the admin coupon UI, Cloudinary uploads, audit trail, refresh rotation, order cancellation, and hardening. The SSLCommerz online-payment integration was removed (`PAY-09`); checkout is cash-on-delivery only and startup no longer requires payment-provider environment variables. Resend email delivery, templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, the frontend auth-email screens, the safe `db:indexes` release script, the manual colour-contrast review, the README log aggregation/alerting baseline, the single-service Render monolith (`DEPLOY-12`: root `package.json` build/start, Express static + SPA fallback, same-origin `/api` production build, one free Node web service in `render.yaml`), and the alternative Docker/nginx setup (`DEPLOY-10`, `DEPLOY-11`) are implemented; remaining work is creating the Render Web Service in an account and completing deployment/staging verification (`DEPLOY-09`, blocked pending staging target/credentials), plus provisioning log aggregation/alerts in a hosting environment.
 
 ---
 
@@ -52,13 +52,14 @@ No source files were modified during the audit. This document is the only added 
 ```
 atoz/
 ├── .github/workflows/ci.yml     # lint, coverage, tests, build
+├── package.json                 # Monolith build/postinstall/start scripts
 ├── backend/
 │   ├── Dockerfile               # Production Docker image (Node 22 Alpine)
 │   ├── package.json
 │   ├── .env.example
 │   ├── src/
 │   │   ├── app.js, index.js, server.js
-│   │   ├── config/              # MongoDB connection, trust proxy, email config
+│   │   ├── config/              # MongoDB connection, trust proxy, email config, frontend assets
 │   │   ├── controllers/         # users, products, cart, orders, reviews, wishlist, coupons, addresses, admin
 │   │   ├── middlewares/         # auth, optionalAuth, isAdmin, rate limits, no-store, audit, request id/logger, error, upload
 │   │   ├── models/              # User, Product, Cart, Order, Coupon, Review, Wishlist, AuditLog
@@ -67,12 +68,14 @@ atoz/
 │   │   ├── utils/               # auth session/token, error handling, logging, response helpers
 │   │   └── validator/           # Zod schemas for each domain
 │   ├── scripts/                 # Smoke check and safe index creation
-│   └── tests/                   # Vitest + Supertest (48 test files + setup.js)
+│   └── tests/                   # Vitest + Supertest (50 test files + setup.js)
 ├── frontend/
 │   ├── Dockerfile               # Vite build + nginx unprivileged runtime
 │   ├── nginx.conf.template      # Port 10000, /api proxy, SPA fallback, asset caching
+│   ├── public/theme.js          # Pre-paint theme script (CSP-safe external file)
 │   ├── package.json
 │   ├── .env.example
+│   ├── .env.production          # Same-origin /api default for production builds
 │   ├── src/
 │   │   ├── main.jsx, App.jsx    # lazy routes + error boundary
 │   │   ├── api/                 # auth, products, cart, orders, wishlist, admin, addresses, coupons
@@ -84,13 +87,13 @@ atoz/
 │   │   └── test/                # test setup + axe helper
 │   └── ...                      # tests colocated with source (72 test files)
 ├── docs/API.md
-├── render.yaml                  # Render Blueprint: API, frontend, health-ping cron
+├── render.yaml                  # Render Blueprint: one free Node web service
 ├── README.md
 ├── TASKS.md
 └── progress.md
 ```
 
-There is no `docker-compose`; production Dockerfiles and a Render Blueprint are checked in, CI is configured in `.github/workflows/ci.yml`, and both apps have environment templates and test harnesses.
+There is no `docker-compose`; the root `package.json` and one-service `render.yaml` deploy the monolith on Render, production Dockerfiles remain for a separate-service topology, CI is configured in `.github/workflows/ci.yml`, and both apps have environment templates and test harnesses.
 
 ---
 
@@ -380,14 +383,14 @@ Legend: ✅ Done · 🟡 Partial · 🔴 Missing
 
 1. **Log aggregation/alerting baseline is documented, not provisioned**; structured request/error/audit/warning lines are emitted and the audit trail is stored in MongoDB and filterable in the admin Audit Log page. The README covers forwarding stdout/stderr, `x-request-id` correlation, and 5xx/health/429 alert signals (`MON-02`), but no production log drain or alert rules have been configured.
 2. **The API reference** lives in `docs/API.md` and matches the route files; it must be updated whenever a route changes. A few legacy endpoint response shapes remain as documented there.
-3. **No live environment has been deployed yet**; the Docker images and Render Blueprint (API, frontend, and 14-minute health-ping cron) are implemented and their build steps verified locally (`DEPLOY-10`), with the frontend nginx proxy keeping browser API calls same-origin (`DEPLOY-11`), alongside the deployment procedure, health probe, safe `db:indexes` script, and post-deploy smoke check (`DEPLOY-01`, `DEPLOY-04`, `DEPLOY-08`). Staging deployment and the smoke test (`DEPLOY-09`) are **BLOCKED** because this environment has no staging target, Render credentials, or Docker daemon.
+3. **No live environment has been deployed yet**; the single-service Render monolith is implemented and verified locally (`DEPLOY-12`): root `package.json` builds the Vite SPA and installs backend production dependencies, Express serves the SPA with history fallback in production, `frontend/.env.production` defaults API calls to same-origin `/api`, and `render.yaml` defines one free Node web service with no cron. The alternative Docker images and frontend nginx proxy (`DEPLOY-10`, `DEPLOY-11`) remain available, alongside the deployment procedure, health probe, safe `db:indexes` script, and post-deploy smoke check (`DEPLOY-01`, `DEPLOY-04`, `DEPLOY-08`). Staging deployment and the smoke test (`DEPLOY-09`) are **BLOCKED** because this environment has no staging target, Render credentials, or Docker daemon.
 4. **Accessibility scans** cover the shell, auth and auth-email screens, catalog, product details, checkout, orders, wishlist, and admin (`A11Y-01`/`A11Y-02`); admin tables have captions and `scope="col"` headers (`A11Y-05`). The manual colour-contrast review is complete with automated ratio/class regression tests (`A11Y-06`), and both shells have a skip-to-content link and focusable `<main>` landmark (`A11Y-04`).
 
 ### Required environment variables
 
-Backend (see `backend/.env.example`): `NODE_ENV`, `PORT`, `CLIENT_URL`, `TRUST_PROXY`, `COOKIE_SAME_SITE`, `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, optional `REFRESH_TOKEN_TTL_DAYS`, `LOW_STOCK_THRESHOLD`, `LOG_REQUESTS`, rate-limit overrides, `CLOUDINARY_*`, `RESEND_API_KEY`, `EMAIL_FROM`, and optional `EMAIL_REPLY_TO`.
-Frontend: `VITE_API_URL` (defaults to `http://localhost:3000/api`; Blueprint sets `/api` to use the nginx proxy), runtime `API_HOST`/`API_SCHEME` for that proxy, and optional `VITE_API_TIMEOUT_MS`; the Render Docker build derives `VITE_API_URL=/api` from `API_HOST` when it is unset.
-Render cron (`atoz-health-ping`): `BACKEND_HOSTNAME` (Blueprint-derived from the API's `RENDER_EXTERNAL_HOSTNAME`) or an explicit `SMOKE_API_URL`; it calls `GET /api/health` via `node scripts/smoke-check.js` on `*/14 * * * *`. The full variable table and Docker/Render instructions are in `README.md`.
+Backend (see `backend/.env.example`): `NODE_ENV`, `PORT` (Render-provided), `CLIENT_URL` (optional on Render; falls back to `RENDER_EXTERNAL_URL`), `TRUST_PROXY`, `COOKIE_SAME_SITE`, `MONGO_URI`, `JWT_SECRET`, `SALT_ROUNDS`, optional `REFRESH_TOKEN_TTL_DAYS`, `LOW_STOCK_THRESHOLD`, `LOG_REQUESTS`, `FRONTEND_DIST_DIR`, rate-limit overrides, `CLOUDINARY_*`, `RESEND_API_KEY`, `EMAIL_FROM`, and optional `EMAIL_REPLY_TO`.
+Frontend: production builds default to same-origin `VITE_API_URL=/api` via `frontend/.env.production` (no Render env var needed); local development sets `VITE_API_URL=http://localhost:3000/api`; optional `VITE_API_TIMEOUT_MS`. The optional Docker frontend uses runtime `API_HOST`/`API_SCHEME` for its nginx proxy.
+Smoke check: `SMOKE_API_URL` or `BACKEND_HOSTNAME` passed when running `npm run smoke`; it calls `GET /api/health`. The full variable table and Render Web Service/Docker instructions are in `README.md`.
 
 ---
 
@@ -485,13 +488,14 @@ All delivery phases through Phase 8 are complete; Phase 9 (Quality & Release) is
 - [x] Remediate backend dev-only `nodemon`/`minimatch` advisories (`SEC-02`; 0 backend audit advisories via a scoped `overrides` entry).
 - [x] Add production Dockerfiles and a Render Blueprint with a 14-minute health-ping cron (`DEPLOY-10`).
 - [x] Proxy `/api` through the frontend nginx container for same-origin cookies and Safari compatibility (`DEPLOY-11`).
+- [x] Serve the built SPA from Express with a root `package.json` build/start flow for a single free Render Web Service, removing the paid cron requirement (`DEPLOY-12`).
 
 ---
 
 ## 11. Residual Priorities
 
 **Release blockers / operational:**
-1. Apply `render.yaml` on Render (or deploy both Docker images) with MongoDB Atlas and the required secrets, run `npm run db:indexes` and `npm run smoke`, and complete the post-deploy/manual checks (`DEPLOY-09`; **BLOCKED** pending a staging target/credentials).
+1. Create the Render **New Web Service** (Node runtime, root directory empty, build `npm run build`, start `npm start`, health check `/api/health`) or apply the one-service `render.yaml` with MongoDB Atlas and the required secrets, run `npm run db:indexes` and `npm run smoke`, and complete the post-deploy/manual checks (`DEPLOY-09`; **BLOCKED** pending a staging target/credentials).
 2. Apply the documented log aggregation and alerting baseline in the chosen hosting environment (log drain, retention, and 5xx/health/rate-limit alerts).
 
 **Optional polish:**
@@ -534,7 +538,7 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | Frontend — UI/UX | 95% | All screens built and responsive, including the login-styled auth-email flows, catalogue filter facet counts, and persisted system/light/dark theming with accessible toggle and dark contrast coverage; admin tables/captions scoped; manual colour-contrast review complete |
 | Frontend — data & state | 98% | Auth with silent renewal, password changes, verification/resend, password reset, product/facet queries, cart, checkout, saved addresses, order cancellation, order history with confirmation discounts, and admin orders/users/products/editor/audit log/coupons CRUD wired |
 | Integration (end-to-end) | 98% | Auth, catalog, cart, coupons, checkout, reviews, wishlist, order history, and all admin flows reach the backend |
-| Testing / CI / docs | 96% | 1058 automated tests (564 backend + 494 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; Dockerfiles and Render Blueprint with health-ping cron and same-origin nginx API proxy; README log aggregation/alerting baseline; frontend/backend dependency audits clean |
+| Testing / CI / docs | 96% | 1070 automated tests (576 backend + 494 frontend); CI runs lint, coverage thresholds for both apps, tests, and build; safe `db:indexes` release script; single-service Render monolith (root build/start, Express SPA serving, one free Node web service) plus alternative Dockerfiles/nginx proxy; README log aggregation/alerting baseline; frontend/backend dependency audits clean |
 | **Overall project** | **~94%** | All planned features are implemented, tested, and CI-verified; release hardening and deployment remain |
 
 ### Milestone tracker
@@ -552,13 +556,13 @@ A user can register, log in, browse/filter products, add to cart, check out, pay
 | M9 — Checkout & orders | ✅ |
 | M10 — Payments (COD only) | ✅ (SSLCommerz removed) |
 | M11 — Reviews/wishlist/coupons/inventory/uploads | ✅ |
-| M12 — Tests, CI/CD, docs | 🟡 (tests, docs, CI, Dockerfiles, Render Blueprint with health-ping cron, and same-origin nginx API proxy are done; live deployment is blocked pending a target/credentials, and log aggregation/alerting is documented but not provisioned) |
+| M12 — Tests, CI/CD, docs | 🟡 (tests, docs, CI, single-service Render monolith, and alternative Dockerfiles/nginx proxy are done; live deployment is blocked pending a target/credentials, and log aggregation/alerting is documented but not provisioned) |
 
 ---
 
 ## 14. Immediate Next Actions (recommended order)
 
-1. **Apply the Render Blueprint** (`render.yaml`) with MongoDB Atlas, the required secrets, and the Resend/Cloudinary credentials, then run `npm run db:indexes`, `npm run smoke`, and the documented manual checks (`DEPLOY-09`; blocked pending a Render account/credentials in this environment).
+1. **Create the Render Web Service** (New → Web Service, Node runtime, repo root, build `npm run build`, start `npm start`, health check `/api/health`) or apply the one-service `render.yaml` with MongoDB Atlas, the required secrets, and the Resend/Cloudinary credentials, then run `npm run db:indexes`, `npm run smoke`, and the documented manual checks (`DEPLOY-09`; blocked pending a Render account/credentials in this environment).
 2. **Apply the README log aggregation and alerting baseline** in the chosen hosting environment (log drain, retention, and 5xx/health/rate-limit alerts).
 
 All optional UI polish (catalogue facet counts and dark mode) is complete.
@@ -589,7 +593,7 @@ src/utils/{auditLog,authSession,authToken,errorHandler,logger,response}.js
 src/validator/*.validator.js
 scripts/smoke-check.js  # Post-deploy health check (`npm run smoke`)
 scripts/create-indexes.js  # Safe declared-index creation (`npm run db:indexes`)
-tests/  # Vitest + Supertest (48 test files + setup.js)
+tests/  # Vitest + Supertest (50 test files + setup.js)
 ```
 
 ## Appendix B — Frontend page/component inventory (current)

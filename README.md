@@ -1,11 +1,12 @@
 # AtoZ
 
 AtoZ is a full-stack e-commerce application with a React storefront and an
-Express/MongoDB API. This repository contains two applications:
+Express/MongoDB API. It is structured as two applications that can run
+separately in development and deploy as one free Node web service on Render:
 
 | Directory  | Description                                   |
 | ---------- | --------------------------------------------- |
-| `backend/` | Express REST API, MongoDB models, JWT auth    |
+| `backend/` | Express REST API, MongoDB models, JWT auth; serves the built SPA in production |
 | `frontend/`| React + Vite storefront and admin UI          |
 
 ## Tech stack
@@ -26,12 +27,13 @@ Express/MongoDB API. This repository contains two applications:
 
 ```
 atoz/
+├── package.json                # Monolith build/start scripts for Render
 ├── backend/
 │   ├── src/
-│   │   ├── app.js              # Express app (middleware + routes)
+│   │   ├── app.js              # Express app (middleware, API routes, SPA serving)
 │   │   ├── index.js            # Server entry point
 │   │   ├── server.js           # Connect-then-listen bootstrap
-│   │   ├── config/             # Environment, database, proxy trust, email
+│   │   ├── config/             # Environment, database, proxy trust, email, frontend assets
 │   │   ├── controllers/        # Request handlers
 │   │   ├── middlewares/        # Auth, roles, rate limits, logging, uploads
 │   │   ├── models/             # Mongoose schemas
@@ -42,6 +44,8 @@ atoz/
 │   ├── scripts/                # Smoke check and safe index creation
 │   └── tests/                  # Vitest + Supertest tests
 ├── frontend/
+│   ├── public/theme.js         # Pre-paint theme script (CSP-safe external file)
+│   ├── .env.production         # Same-origin /api default for production builds
 │   └── src/
 │       ├── api/                # API domain helpers
 │       ├── components/         # Reusable UI components
@@ -78,7 +82,8 @@ force-closed, MongoDB is still disconnected, and the process exits non-zero.
 | ------------- | -------- | ------------------------------------------------------------------ |
 | `NODE_ENV`    | No       | `development`, `test`, or `production`. Defaults to development.   |
 | `PORT`        | No       | HTTP port. Defaults to `3000`.                                     |
-| `CLIENT_URL`  | No       | Comma-separated CORS allowlist. Defaults to `http://localhost:5173`.|
+| `CLIENT_URL`  | No       | Comma-separated CORS allowlist and first origin for email links. Falls back to Render's `RENDER_EXTERNAL_URL` when unset; defaults to `http://localhost:5173` for CORS and localhost for email links. |
+| `FRONTEND_DIST_DIR` | No | Override for the built frontend directory served in production. Defaults to `<repo>/frontend/dist`. |
 | `MONGO_URI`   | Yes      | MongoDB connection string.                                         |
 | `JWT_SECRET`  | Yes      | Secret used to sign and verify JWTs. Required in every environment; production requires a random value of at least 32 characters. |
 | `SALT_ROUNDS` | Yes      | bcrypt salt rounds used when hashing passwords.                    |
@@ -127,7 +132,7 @@ allowlist (`CLIENT_URL`) must include this origin.
 
 | Variable       | Required | Description                                      |
 | -------------- | -------- | ------------------------------------------------ |
-| `VITE_API_URL` | Yes      | Base URL of the backend API, e.g. `http://localhost:3000/api`. |
+| `VITE_API_URL` | Yes (dev) / No (prod build) | Base URL of the backend API, e.g. `http://localhost:3000/api` for local development. Production builds default to same-origin `/api` via `.env.production`; set an absolute URL only when hosting the frontend separately. |
 | `VITE_API_TIMEOUT_MS` | No | Request timeout in milliseconds. Defaults to `15000`. |
 
 ### Frontend scripts
@@ -155,7 +160,7 @@ The browser client aborts a request after `VITE_API_TIMEOUT_MS` (default 15 s).
 
 | Method | Route                          | Access | Description                    |
 | ------ | ------------------------------ | ------ | ------------------------------ |
-| GET    | `/`                            | Public | Health message                 |
+| GET    | `/`                            | Public | SPA HTML in production; JSON welcome outside production |
 | POST   | `/api/users/register`          | Public | Register a user                |
 | POST   | `/api/users/verify-email`      | Public | Verify an email with a token   |
 | POST   | `/api/users/resend-verification` | Auth | Resend the verification email  |
@@ -221,9 +226,108 @@ coverage thresholds, and the production build.
 
 ## Deployment
 
-### Build and start with Docker
+AtoZ can run as a single free Node web service on Render (recommended), or as
+two Docker containers when a separate frontend/API topology is needed.
 
-Both apps have production Dockerfiles:
+### Recommended: Render Web Service (one free Node service)
+
+Deploy the whole application with Render's **New Web Service** — choose
+**Web Services → New Web Service**, runtime **Node**. Do not choose a Static
+Site, a Docker service, or the paid cron job from older deployment notes.
+
+| Render setting | Value |
+| -------------- | ----- |
+| Repository / Root Directory | This repository; leave Root Directory empty (repo root) |
+| Runtime | Node |
+| Build Command | `npm run build` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+| Instance Type | Free |
+
+The root `package.json` drives the monolith build:
+
+- `npm run build` installs frontend dev dependencies with `npm ci`, builds
+  `frontend/dist` with Vite, and installs backend production dependencies.
+  `frontend/.env.production` sets `VITE_API_URL=/api`, so the built SPA calls
+  the API on its own origin.
+- `postinstall` runs the same build if Render uses its default install
+  command (`npm install` or `yarn`), so the build also works without a custom
+  build command.
+- `npm start` runs `node backend/src/index.js`. When `NODE_ENV=production`,
+  Express serves the built SPA at `/`, serves hashed `/assets/*` files with
+  immutable caching, returns the SPA for client-side routes, and keeps unknown
+  `/api/*` routes as JSON `404` responses. Outside production the root route
+  remains the API welcome JSON.
+
+Because the SPA and API share one origin, browser auth cookies stay
+first-party and `COOKIE_SAME_SITE=strict` works. No frontend build-time
+environment variables need to be set on Render.
+
+Steps:
+
+1. Push this repository to GitHub.
+2. In the Render Dashboard choose **New → Web Service**, connect the
+   repository, and enter the settings in the table above.
+3. Add the environment variables below (at minimum `NODE_ENV`, `MONGO_URI`,
+   `JWT_SECRET`, `SALT_ROUNDS`, `RESEND_API_KEY`, `EMAIL_FROM`, and the
+   Cloudinary credentials if admin image uploads are needed). `TRUST_PROXY=1`
+   is required on Render so rate limiting sees the client IP behind Render's
+   proxy.
+4. Deploy. Render supplies `PORT` and `RENDER_EXTERNAL_URL` automatically; do
+   not set them manually. `RENDER_EXTERNAL_URL` is used for CORS and email
+   links when `CLIENT_URL` is unset. Set `CLIENT_URL` when using a custom
+   domain (for example `https://shop.example.com`).
+5. Apply MongoDB indexes once from a machine with the production `MONGO_URI`
+   (Render's free web plan does not support pre-deploy commands):
+   `cd backend && npm run db:indexes`.
+6. Verify the deployment with `SMOKE_API_URL=https://<service>.onrender.com/api npm run smoke`
+   from `backend/`, then complete the manual smoke-test checks below.
+
+`render.yaml` is also checked in as a one-service Blueprint (`atoz`, free Node
+web service, no cron job). You can apply it with **New → Blueprint** or simply
+use it as a reference for the manual Web Service settings. Render free web
+services spin down after 15 minutes without inbound traffic and wake on the
+next request; the old paid health-ping cron is no longer required or included.
+
+#### Monolith environment variables (Render Web Service)
+
+| Variable | Required | Notes |
+| -------- | -------- | ----- |
+| `NODE_ENV` | Yes | Set to `production`; enables SPA serving, secure cookies, and hides stack traces. |
+| `MONGO_URI` | Yes | MongoDB Atlas (or another MongoDB provider) connection string. |
+| `JWT_SECRET` | Yes | Random secret of at least 32 characters in production. The Blueprint generates one; never reuse the development value. |
+| `SALT_ROUNDS` | Yes | bcrypt cost, e.g. `10`. |
+| `TRUST_PROXY` | Yes on Render | Set to `1` so rate limiting uses the client IP behind Render's proxy. Invalid/permissive values stop startup. |
+| `CLIENT_URL` | No on Render | Comma-separated exact frontend origins for CORS and email links. Falls back to `RENDER_EXTERNAL_URL`; set it for a custom domain. |
+| `COOKIE_SAME_SITE` | No | Defaults to `strict`; keep `strict` for the same-origin monolith. Invalid values stop startup. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Yes | Transactional email via Resend; startup fails in production when missing or when the example placeholder key is used. |
+| `EMAIL_REPLY_TO` | No | Optional reply-to mailbox for transactional email. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Recommended | Product image uploads return `503` until all three are set; the server still starts without them. |
+| `REFRESH_TOKEN_TTL_DAYS` | No | Refresh-session lifetime; defaults to `30`. |
+| `LOW_STOCK_THRESHOLD` | No | Defaults to `5`. |
+| `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. Admin mutations are also written as `level: "audit"` lines with the admin id and outcome, and persisted to the `auditlogs` collection. |
+| `API_RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX`, `CART_RATE_LIMIT_WINDOW_MS`, `CART_RATE_LIMIT_MAX` | No | Optional rate-limit overrides; see `backend/.env.example` for defaults. |
+| `FRONTEND_DIST_DIR` | No | Optional override for the built frontend directory; defaults to `<repo>/frontend/dist`. |
+| `PORT`, `RENDER_EXTERNAL_URL` | Auto | Supplied by Render; do not set manually. |
+
+The backend refuses to start when `JWT_SECRET` is missing (or weak in
+production), production email settings are missing/malformed, `TRUST_PROXY` is
+invalid, or `COOKIE_SAME_SITE` is not `strict`, `lax`, or `none`. CORS only
+allows the exact origins listed in `CLIENT_URL` (plus `RENDER_EXTERNAL_URL`).
+
+#### Frontend environment variables
+
+Only needed for local development or a separately hosted frontend:
+
+| Variable | Required | Notes |
+| -------- | -------- | ----- |
+| `VITE_API_URL` | Local dev only | Defaults to same-origin `/api` in production builds via `.env.production`; local `.env` typically sets `http://localhost:3000/api`. Set an absolute URL only for a separate frontend deployment. |
+| `VITE_API_TIMEOUT_MS` | No | Optional request timeout in milliseconds; defaults to `15000`. |
+| `API_HOST` / `API_SCHEME` | Docker frontend only | Used by the optional frontend nginx container's `/api` proxy; not needed for the monolith. |
+
+### Alternative: Docker images
+
+The checked-in Dockerfiles still support a separate frontend/API topology:
 
 - `backend/Dockerfile` installs runtime dependencies on Node 22 Alpine and runs
   `node src/index.js` on port `10000` as the unprivileged `node` user.
@@ -258,123 +362,17 @@ different sites.
 For a local container connecting to a MongoDB running on the host, use a
 reachable `MONGO_URI` (for example a MongoDB Atlas connection string).
 
-Without Docker, the equivalent build and start commands are:
+Without Docker, the equivalent monolith build and start commands are:
 
 ```bash
-# Backend: no build step; install production dependencies and start.
-cd backend
-npm install --omit=dev               # no lockfile is committed for the backend
-NODE_ENV=production npm start        # runs node src/index.js
-
-# Frontend: produce static assets for any static host / CDN.
-cd ../frontend
-npm ci
-npm run build                        # output in frontend/dist/
+npm run build                         # installs/builds frontend + installs backend prod deps
+NODE_ENV=production npm start         # Express API + built SPA on PORT (default 3000)
 ```
 
-The backend listens on `PORT` (default `3000`). Serve `frontend/dist/` from a
-static host and point `VITE_API_URL` at the backend's public `/api` URL **at
-build time** (Vite inlines it).
-
-### Deploy on Render with Docker
-
-`render.yaml` is a Render Blueprint that provisions:
-
-- `atoz-api` — Docker web service built from `backend/Dockerfile`, health check
-  `/api/health`.
-- `atoz-web` — Docker web service built from `frontend/Dockerfile`; nginx
-  serves the SPA, proxies `/api/*` to `atoz-api`, and checks `/` for health.
-- `atoz-health-ping` — Docker cron job built from the backend image that runs
-  `node scripts/smoke-check.js` against `GET /api/health` on a
-  `*/14 * * * *` schedule.
-
-1. Push this repository to GitHub.
-2. In the Render Dashboard choose **New → Blueprint**, select the repository,
-   and apply `render.yaml`.
-3. Provide values for the `sync: false` environment variables listed below.
-   `JWT_SECRET` is generated automatically; `CLIENT_URL`, `API_HOST`,
-   `API_SCHEME`, and `BACKEND_HOSTNAME` are wired between the services by the
-   Blueprint, and the frontend is built with `VITE_API_URL=/api`.
-4. Apply MongoDB indexes once before sending traffic (see **Database indexes**).
-   Render's free web plan does not support pre-deploy commands; run
-   `npm run db:indexes` from a machine with the production `MONGO_URI`, or
-   upgrade the service and add `preDeployCommand: npm run db:indexes`.
-5. Verify the deployed API with `SMOKE_API_URL=https://<api>/api npm run smoke`
-   from `backend/`, then complete the manual smoke-test checks below.
-
-MongoDB is not offered by Render; use MongoDB Atlas (or another MongoDB
-provider) for `MONGO_URI`. Render free web services spin down after 15 minutes
-without inbound traffic, so the cron ping keeps `atoz-api` awake. The cron
-schedule is UTC standard cron: `*/14 * * * *` runs at minutes 0, 14, 28, 42,
-and 56 of each hour. Standard cron cannot express an exact rolling 14-minute
-interval across hour boundaries, so the 56-to-00 interval is 4 minutes; the
-longest interval is 14 minutes, still inside the 15-minute idle timeout. Render
-cron jobs are billed separately with a minimum monthly charge. Free web
-services share a workspace monthly instance-hour allowance; keeping only the
-API awake leaves room for the frontend to spin down when idle, so check the
-Render free-tier limits before running multiple always-on services.
-
-Because `onrender.com` is on the Public Suffix List, the two `onrender.com`
-subdomains are cross-site. The Blueprint keeps browser requests same-origin by
-having the frontend nginx proxy `/api/*` to `atoz-api`, so auth cookies stay
-first-party and `COOKIE_SAME_SITE=strict` works even in browsers that block
-third-party cookies (for example Safari). `COOKIE_SAME_SITE=none` remains
-available for deployments where the browser calls the API directly across
-sites.
-
-### Environment variables
-
-Render automatically provides `RENDER_EXTERNAL_URL` and
-`RENDER_EXTERNAL_HOSTNAME`; do not set them manually. The Blueprint uses
-`RENDER_EXTERNAL_URL` from `atoz-web` for the API's `CLIENT_URL`, and
-`RENDER_EXTERNAL_HOSTNAME` from `atoz-api` for the frontend's `API_HOST` and
-the cron's `BACKEND_HOSTNAME`; the frontend also sets `API_SCHEME=https` and
-`VITE_API_URL=/api`.
-
-#### Backend (`atoz-api`)
-
-| Variable | Required | Notes |
-| -------- | -------- | ----- |
-| `NODE_ENV` | Yes | Set to `production`; enables secure cookies and hides stack traces. |
-| `PORT` | No | Defaults to `3000`; the Docker image and Blueprint use `10000`. |
-| `CLIENT_URL` | Yes | Comma-separated exact frontend origins allowed by CORS, e.g. `https://atoz-web.onrender.com`. Blueprint derives it from `atoz-web`'s `RENDER_EXTERNAL_URL`. |
-| `TRUST_PROXY` | No | Set to `1` on Render (the Blueprint does this) so rate limiting uses the client IP behind Render's proxy. |
-| `COOKIE_SAME_SITE` | No | `strict` (default), `lax`, or `none`. Set to `none` only when the browser calls the API directly across sites; production also sets `Secure`. The Blueprint keeps requests same-origin via the frontend proxy and sets `strict`. Invalid values stop startup. |
-| `MONGO_URI` | Yes | MongoDB Atlas/production connection string. |
-| `JWT_SECRET` | Yes | Random secret of at least 32 characters in production; the Blueprint generates it. Never reuse the development value. |
-| `SALT_ROUNDS` | Yes | bcrypt cost, e.g. `10`. |
-| `REFRESH_TOKEN_TTL_DAYS` | No | Refresh-session lifetime; defaults to `30`. |
-| `LOW_STOCK_THRESHOLD` | No | Defaults to `5`. |
-| `LOG_REQUESTS` | No | Defaults to on outside tests; logs are JSON lines. Admin mutations are also written as `level: "audit"` lines with the admin id and outcome, and persisted to the `auditlogs` collection. |
-| `API_RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX`, `CART_RATE_LIMIT_WINDOW_MS`, `CART_RATE_LIMIT_MAX` | No | Optional rate-limit overrides; see `backend/.env.example` for defaults. |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Yes | Image uploads return `503` until all three are set. |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Yes | Transactional email via Resend; verified sender address. Startup fails in production when missing or when the example placeholder key is used. |
-| `EMAIL_REPLY_TO` | No | Optional reply-to mailbox for transactional email. |
-
-The backend refuses to start when `JWT_SECRET` is missing (or weak in
-production), production email settings are missing/malformed, `TRUST_PROXY` is
-invalid, or `COOKIE_SAME_SITE` is not `strict`, `lax`, or `none`. CORS only
-allows the exact origins listed in `CLIENT_URL`.
-
-#### Frontend (`atoz-web`)
-
-| Variable | Required | Notes |
-| -------- | -------- | ----- |
-| `API_HOST` | Yes (or `VITE_API_URL`) | API hostname (no scheme) used by the nginx `/api/*` proxy and as the build-time fallback. Blueprint derives it from `atoz-api`'s `RENDER_EXTERNAL_HOSTNAME`. |
-| `API_SCHEME` | No | Scheme for the nginx API proxy; defaults to `https`. Set to `http` for a local plain-HTTP backend. |
-| `VITE_API_URL` | No | API base URL baked in at build time. Blueprint sets `/api` so browser requests go through nginx; set an absolute URL only for direct cross-origin API calls. Required for a local `docker build` unless `API_HOST` is supplied as a build arg. |
-| `VITE_API_TIMEOUT_MS` | No | Optional request timeout in milliseconds; defaults to `15000`. |
-
-#### Health-ping cron (`atoz-health-ping`)
-
-| Variable | Required | Notes |
-| -------- | -------- | ----- |
-| `BACKEND_HOSTNAME` | Yes (or `SMOKE_API_URL`) | Blueprint derives it from `atoz-api`'s `RENDER_EXTERNAL_HOSTNAME`; `smoke-check.js` turns it into `https://<BACKEND_HOSTNAME>/api`. |
-| `SMOKE_API_URL` | No | Explicit API base URL (for example a custom domain); takes precedence over `BACKEND_HOSTNAME`. |
-
-The cron uses `backend/Dockerfile` with `dockerCommand: node
-scripts/smoke-check.js`, so it exits after one health request and needs no
-database or application credentials.
+To host the frontend separately instead, run `npm ci && npm run build` in
+`frontend/`, serve `frontend/dist/` from a static host, and set
+`VITE_API_URL` to the backend's public `/api` URL **at build time** (Vite
+inlines it).
 
 ### Database indexes
 
@@ -415,9 +413,9 @@ Run the automated health check against the deployed API base URL:
 
 ```bash
 cd backend
-SMOKE_API_URL=https://api.example.com/api npm run smoke
-# or, for the Render Blueprint where BACKEND_HOSTNAME is set:
-BACKEND_HOSTNAME=atoz-api.onrender.com npm run smoke
+SMOKE_API_URL=https://<service>.onrender.com/api npm run smoke
+# or, if you prefer to pass only the hostname:
+BACKEND_HOSTNAME=<service>.onrender.com npm run smoke
 ```
 
 `SMOKE_API_URL` takes precedence; if it is unset, `BACKEND_HOSTNAME` is
@@ -530,11 +528,10 @@ theme toggle and prepaint handling to avoid a light flash.
 ## Known limitations
 
 - Deployment is documented and the health probe exists, but no staging or
-  production environment has been provisioned or smoke-tested yet. The Docker
-  images and Render Blueprint (`render.yaml`, including the 14-minute health
-  ping cron) are checked in and the underlying build steps were verified
-  locally; a live `docker build`/Render deploy still requires a Docker daemon
-  and Render credentials.
+  production environment has been provisioned or smoke-tested yet. The
+  single-service Render monolith setup (`package.json`, `render.yaml`,
+  Express SPA serving) and the alternative Docker images were verified locally;
+  a live Render deploy still requires a Render account and credentials.
 - Request, error, audit, and warning logs are single-line JSON; request,
   server-error, and admin-audit lines carry the response's `x-request-id`.
   The README documents a provider-neutral aggregation and alerting baseline,
