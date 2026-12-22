@@ -1902,7 +1902,7 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Dependencies:** DEPLOY-12, DEPLOY-13.
 - **Acceptance criteria:** a mounted SPA calls `GET /api/health` every 14 minutes and clears the interval on unmount; ping failures are ignored; a scheduled GitHub Actions workflow pings the deployed health URL every 14 minutes (with manual dispatch and optional `KEEP_ALIVE_URL` repository-variable override); README documents the keep-alive behavior and the external uptime-monitor fallback.
 - **Testing:** frontend API/hook tests with fake timers; full frontend tests/coverage, lint, production build, and workflow YAML validation.
-- **Status:** `DONE` — added `getHealth`, `useKeepAlive` wired into `App`, and `.github/workflows/keep-alive.yml` (`*/14 * * * *` cron plus `workflow_dispatch`) pinging `https://atoz-2.onrender.com/api/health` by default. Added 5 frontend tests; frontend 514 tests (74 files), coverage thresholds, lint, and production build pass; workflow YAML parses; backend unchanged.
+- **Status:** `DONE` — added `getHealth`, `useKeepAlive` wired into `App`, and `.github/workflows/keep-alive.yml` (`*/14 * * * *` cron plus `workflow_dispatch`) pinging `https://atoz-2.onrender.com/api/health` by default. Added 5 frontend tests; frontend 514 tests (74 files), coverage thresholds, lint, and production build pass; workflow YAML parses; backend unchanged. Live verification on 2026-12-22 confirmed `https://atoz-2.onrender.com` serves `assets/index-C9i2DIf2.js` containing the 14-minute heartbeat with `timeoutMs: 60000`, `/api/health` returns 200 with `database: connected`, and the `Keep alive` workflow is active on GitHub.
 
 ### DEPLOY-13 — Verify the live Render deployment
 - **Priority:** P2
