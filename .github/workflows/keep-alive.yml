@@ -1,0 +1,25 @@
+name: Keep alive
+
+# Render free web services sleep after ~15 minutes without traffic. Ping the
+# deployed health endpoint every 14 minutes so the service stays warm even when
+# no browser tab is open. Override the URL with a repository variable named
+# KEEP_ALIVE_URL if the deployment host changes.
+on:
+  schedule:
+    - cron: "*/14 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Ping API health
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call health endpoint
+        env:
+          KEEP_ALIVE_URL: ${{ vars.KEEP_ALIVE_URL || 'https://atoz-2.onrender.com/api/health' }}
+        run: |
+          curl --fail --silent --show-error \
+            --retry 2 --retry-delay 10 --max-time 90 \
+            "$KEEP_ALIVE_URL"

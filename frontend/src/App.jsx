@@ -5,6 +5,7 @@ import UserLayout from "./components/Layout/UserLayout";
 import { Toaster } from "./components/ui/sonner";
 import AdminLayout from "./components/Admin/AdminLayout";
 import ProtectedRoute from "./components/Common/ProtectedRoute";
+import { useKeepAlive } from "./hooks/useKeepAlive";
 
 // Pages are split per route so the initial download only carries the shell and
 // the first screen. Layouts stay eager so navigation keeps its chrome mounted.
@@ -43,6 +44,8 @@ const AdminCouponFormPage = lazy(() => import("./pages/AdminCouponFormPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 
 function App() {
+  useKeepAlive();
+
   return (
     <>
       <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
