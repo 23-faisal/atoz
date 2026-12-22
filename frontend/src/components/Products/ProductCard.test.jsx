@@ -66,4 +66,25 @@ describe("ProductCard", () => {
       screen.getByRole("button", { name: "Remove" })
     ).toBeInTheDocument();
   });
+
+  it("uses a stronger light-mode shadow and reveals an action on hover/focus", () => {
+    const { container } = renderCard();
+    const card = container.querySelector("article");
+
+    expect(card).toHaveClass(
+      "group",
+      "shadow-xl",
+      "shadow-slate-900/15",
+      "dark:shadow-sm",
+      "hover:shadow-2xl",
+      "focus-within:shadow-2xl"
+    );
+
+    const cta = screen.getByText("View product");
+    expect(cta.parentElement).toHaveClass(
+      "group-hover:opacity-100",
+      "group-focus-within:opacity-100"
+    );
+    expect(cta).toHaveClass("bg-hello-red", "text-white");
+  });
 });

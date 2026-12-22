@@ -129,6 +129,20 @@ describe("WishlistPage", () => {
     expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(2);
   });
 
+  it("caps the wishlist grid at three columns on larger screens", () => {
+    useWishlist.mockReturnValue(wishlistState({ data: [makeProduct()] }));
+
+    const { container } = renderPage();
+    const grid = container.querySelector("ul");
+
+    expect(grid).toHaveClass(
+      "grid-cols-1",
+      "sm:grid-cols-2",
+      "lg:grid-cols-3"
+    );
+    expect(grid.className).not.toContain("grid-cols-4");
+  });
+
   it("removes a saved product", async () => {
     useWishlist.mockReturnValue(
       wishlistState({ data: [makeProduct()] })

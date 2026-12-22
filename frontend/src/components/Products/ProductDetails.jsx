@@ -229,7 +229,7 @@ const ProductDetails = () => {
                   aria-label={`Select size ${size}`}
                   aria-pressed={selectedSize === size}
                   className={`h-8 w-8 rounded border ${
-                    selectedSize === size ? "border-hello-red bg-hello-red text-slate-950" : ""
+                    selectedSize === size ? "border-hello-red bg-hello-red text-white" : ""
                   }`}
                 >
                   {size}

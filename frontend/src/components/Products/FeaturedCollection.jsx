@@ -20,7 +20,7 @@ const FeaturedCollection = () => {
           </p>
           <Link
             to="/collections/all"
-            className="bg-hello-red text-slate-950 px-6 py-4 rounded-lg hover:bg-hello-red/90 transition-all ease-in-out duration-100"
+            className="rounded-lg bg-hello-red px-6 py-4 text-white transition-all ease-in-out duration-100 hover:bg-hello-red-700"
           >
             Collections
           </Link>

@@ -6,9 +6,9 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-hello-red text-slate-950 shadow hover:bg-hello-red/90",
+          "bg-hello-red text-white shadow hover:bg-hello-red-700",
         destructive:
-          "bg-hello-red text-slate-950 shadow-sm hover:bg-hello-red/90",
+          "bg-hello-red text-white shadow-sm hover:bg-hello-red-700",
         outline:
           "border border-input bg-white text-foreground shadow-sm hover:bg-slate-50 hover:text-foreground",
         secondary:

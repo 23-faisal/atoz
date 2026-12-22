@@ -104,7 +104,7 @@ const Navbar = () => {
           {isAdmin && (
             <Link
               to="/admin"
-              className="block rounded bg-hello-red px-2 text-slate-950 hover:bg-hello-red/90"
+              className="block rounded bg-hello-red px-2 text-white hover:bg-hello-red-700"
             >
               Admin
             </Link>
@@ -167,7 +167,7 @@ const Navbar = () => {
             {cartCount > 0 && (
               <span
                 data-testid="cart-count"
-                className="absolute  -top-1 bg-hello-red px-2 rounded-full text-slate-950 "
+                className="absolute -top-1 rounded-full bg-hello-red px-2 text-white"
               >
                 {cartCount}
               </span>

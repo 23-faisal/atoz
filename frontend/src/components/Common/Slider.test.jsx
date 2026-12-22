@@ -43,6 +43,10 @@ describe("Slider", () => {
       "href",
       "/product/new-1"
     );
+    expect(screen.getByRole("group")).toHaveClass(
+      "sm:basis-1/2",
+      "lg:basis-1/3"
+    );
   });
 
   it("shows only the regular price when the newest product is not discounted", () => {

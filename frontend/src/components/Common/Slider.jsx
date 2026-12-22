@@ -20,7 +20,7 @@ const Slider = ({ newArrivals }) => {
         {newArrivals?.map((product, index) => (
           <CarouselItem
             key={product._id ?? index}
-            className="sm:basis-1/2 md:basis-1/3"
+            className="sm:basis-1/2 lg:basis-1/3"
           >
             <ProductCard product={product} />
           </CarouselItem>

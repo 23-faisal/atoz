@@ -35,6 +35,22 @@ describe("ProductGrid", () => {
     expect(image).toHaveAttribute("decoding", "async");
   });
 
+  it("caps larger screens at three products per row", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ProductGrid products={[makeProduct()]} />
+      </MemoryRouter>
+    );
+    const grid = container.querySelector("div");
+
+    expect(grid).toHaveClass(
+      "grid-cols-1",
+      "sm:grid-cols-2",
+      "lg:grid-cols-3"
+    );
+    expect(grid.className).not.toContain("grid-cols-4");
+  });
+
   it("falls back to the product name when alt text is missing", () => {
     render(
       <MemoryRouter>
