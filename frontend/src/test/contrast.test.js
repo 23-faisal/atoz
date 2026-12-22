@@ -222,13 +222,8 @@ describe("colour contrast", () => {
       join(srcRoot, "components/Layout/Hero.jsx"),
       "utf8"
     );
-    const slider = readFileSync(
-      join(srcRoot, "components/Common/Slider.jsx"),
-      "utf8"
-    );
 
     expect(hero).toContain("bg-black/60");
-    expect(slider).toContain("bg-black/70");
   });
 
   it("does not use known low-contrast or invalid utility classes", () => {

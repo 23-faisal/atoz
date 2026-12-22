@@ -5,7 +5,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
-import { Link } from "react-router-dom";
+import ProductCard from "@/components/Products/ProductCard";
 
 const Slider = ({ newArrivals }) => {
   return (
@@ -14,26 +14,15 @@ const Slider = ({ newArrivals }) => {
         align: "start",
         loop: true,
       }}
-      className="w-screen md:w-full  "
+      className="w-full"
     >
-      <CarouselContent className=" space-x-6  placeholder:">
+      <CarouselContent>
         {newArrivals?.map((product, index) => (
           <CarouselItem
             key={product._id ?? index}
-            className="min-w-[100%]  sm:min-w-[50%] md:min-w-[30%] object-cover  basis-1 md:basis-2 lg:basis-3  relative "
+            className="sm:basis-1/2 md:basis-1/3"
           >
-            
-            <Link to={`/product/${product._id}`} className="block">
-              <img
-                src={product.images?.[0]?.url}
-                alt={product.images?.[0]?.altText || product.name}
-                className="w-screen md:w-full  h-[500px] object-cover  "
-              loading="lazy" decoding="async" />
-              <div className="absolute w-full bottom-0 right-0 bg-black/70 backdrop-blur-md text-white p-4 rounded-b-lg ">
-                <h4 className="font-medium ml-4">{product.name}</h4>
-                <p className="mt-1  ml-4">$ {product.price}</p>
-              </div>
-            </Link>
+            <ProductCard product={product} />
           </CarouselItem>
         ))}
       </CarouselContent>
