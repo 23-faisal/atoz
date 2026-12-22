@@ -437,6 +437,25 @@ timeout, HTTP, or payload failures. It complements the manual flow checks:
    home page.
 7. Upload one image in the admin product editor.
 
+### Keeping the free Render service awake
+
+Render free web services sleep after about 15 minutes without traffic. AtoZ
+keeps the API warm in two ways:
+
+- **Open app tabs:** every mounted SPA calls `GET <api>/health` every 14
+  minutes (`frontend/src/hooks/useKeepAlive.js`). The request is ignored if it
+  fails, so a background heartbeat never interrupts the UI.
+- **Scheduled GitHub Actions ping:** `.github/workflows/keep-alive.yml` calls
+  `https://atoz-2.onrender.com/api/health` every 14 minutes, and can be run
+  manually from the repository's **Actions → Keep alive → Run workflow**
+  screen. Set a repository variable named `KEEP_ALIVE_URL` to point the ping at
+  a different deployment.
+
+GitHub scheduled workflows can occasionally be delayed during high load. For a
+guaranteed wake-up when no browser is open, point an external uptime monitor at
+`GET /api/health` with a check interval of 14 minutes or less. The health
+endpoint is unauthenticated and excluded from the API rate limiter.
+
 ### Log aggregation and alerting baseline
 
 The API writes newline-delimited JSON to stdout/stderr; it does not embed a

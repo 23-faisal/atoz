@@ -23,7 +23,7 @@
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
 | Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 587 tests passing (50 files, incl. in-memory MongoDB, monolith SPA/static serving, the index-creation script, smoke-check host resolution, and cookie SameSite configuration); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 509 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts/empty-facet filter fallbacks/material facets/featured filter/top-rated sort, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout + saved addresses, order history/confirmation, admin orders/users/products/product creation/editor/dashboard/sidebar/audit log/coupons CRUD/publish toggles, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 514 tests passing across 74 files (smoke, API clients, keep-alive health heartbeat, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts/empty-facet filter fallbacks/material facets/featured filter/top-rated sort, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout + saved addresses, order history/confirmation, admin orders/users/products/product creation/editor/dashboard/sidebar/audit log/coupons CRUD/publish toggles, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
 | Frontend dependency audit | `cd frontend && npm audit` | **available** — 0 vulnerabilities (clean lockfile with React Router 7, Zod 4, React Hook Form 7.94, and a patched transitive `glob` override) |
 | Backend dependency audit | `cd backend && npm audit` | **available** — 0 vulnerabilities across production and dev dependencies (scoped `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -44,7 +44,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1096 automated tests (587 backend + 509 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, single free Render Node web service monolith with Express SPA serving (`DEPLOY-12`), alternative Dockerfiles/nginx proxy (`DEPLOY-10`, `DEPLOY-11`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
+| Tests / CI / docs / deployment config | `DONE` | 1101 automated tests (587 backend + 514 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, single free Render Node web service monolith with Express SPA serving (`DEPLOY-12`), alternative Dockerfiles/nginx proxy (`DEPLOY-10`, `DEPLOY-11`), 14-minute keep-alive heartbeat (`DEPLOY-14`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
 | Dependency security | `DONE` | Frontend audit is clean (0 vulnerabilities) and backend production and dev dependencies have 0 advisories; backend `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line (`SEC-02`) |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), the README log aggregation/alerting baseline (MON-02), the single-service Render monolith with Express SPA serving (`DEPLOY-12`), the live Render deployment verification at `https://atoz-2.onrender.com` (`DEPLOY-13`), and the alternative Docker/nginx config (`DEPLOY-10`, `DEPLOY-11`) are done; full `DEPLOY-09` staging/manual smoke flows are `BLOCKED` pending staging credentials/write-side checks, and no production log drain or alert rules have been provisioned yet |
 
@@ -1894,6 +1894,16 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Testing:** backend auth/authorization/validation/success/404 endpoint tests; frontend API, hook, component publish/unpublish/error, and axe tests; full backend and frontend tests, coverage thresholds, lint, and production build.
 - **Status:** `DONE` — added admin-only `PATCH /api/admin/products/:id/status`, `updateAdminProductStatus`, `useUpdateProductStatus`, and a per-row Draft/Published switch in the Status column; the existing status filter select was left unchanged. Added 6 backend tests and 5 frontend tests; backend 587 tests, frontend 509 tests, coverage thresholds, lint, and production build pass.
 
+### DEPLOY-14 — Keep the free Render service awake with a 14-minute health call
+- **Priority:** P2
+- **Module:** Deployment / frontend
+- **Objective:** Prevent the free Render web service from sleeping during idle periods by calling the unauthenticated health endpoint every 14 minutes.
+- **Likely files:** `frontend/src/api/health.js`, `frontend/src/hooks/useKeepAlive.js`, `frontend/src/App.jsx`, frontend tests, `.github/workflows/keep-alive.yml`, `README.md`, `progress.md`, `TASKS.md`.
+- **Dependencies:** DEPLOY-12, DEPLOY-13.
+- **Acceptance criteria:** a mounted SPA calls `GET /api/health` every 14 minutes and clears the interval on unmount; ping failures are ignored; a scheduled GitHub Actions workflow pings the deployed health URL every 14 minutes (with manual dispatch and optional `KEEP_ALIVE_URL` repository-variable override); README documents the keep-alive behavior and the external uptime-monitor fallback.
+- **Testing:** frontend API/hook tests with fake timers; full frontend tests/coverage, lint, production build, and workflow YAML validation.
+- **Status:** `DONE` — added `getHealth`, `useKeepAlive` wired into `App`, and `.github/workflows/keep-alive.yml` (`*/14 * * * *` cron plus `workflow_dispatch`) pinging `https://atoz-2.onrender.com/api/health` by default. Added 5 frontend tests; frontend 514 tests (74 files), coverage thresholds, lint, and production build pass; workflow YAML parses; backend unchanged.
+
 ### DEPLOY-13 — Verify the live Render deployment
 - **Priority:** P2
 - **Module:** Deployment / operations
@@ -1939,4 +1949,4 @@ Why: `DEPLOY-13` verified the live single-service Render deployment (`https://at
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (full staging/manual smoke flows; `BLOCKED` pending staging credentials); MON-02, CAT-01, CAT-02, CAT-03, CAT-04, CAT-05, CAT-06, CAT-07, DARK-01, SEC-01, SEC-02, DEPLOY-10, DEPLOY-11, DEPLOY-12, DEPLOY-13, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-09 (SSLCommerz removed), and ORDER-BE-09 complete.
+- **P2:** DEPLOY-09 (full staging/manual smoke flows; `BLOCKED` pending staging credentials); MON-02, CAT-01, CAT-02, CAT-03, CAT-04, CAT-05, CAT-06, CAT-07, DARK-01, SEC-01, SEC-02, DEPLOY-10, DEPLOY-11, DEPLOY-12, DEPLOY-13, DEPLOY-14, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-09 (SSLCommerz removed), and ORDER-BE-09 complete.
