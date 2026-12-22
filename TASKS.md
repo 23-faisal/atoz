@@ -21,9 +21,9 @@
 | Frontend dev | `cd frontend && npm run dev` | works once deps exist |
 | Frontend build | `cd frontend && npm run build` | **available** — production build succeeds |
 | Frontend lint | `cd frontend && npm run lint` | **available** — exits 0 (0 warnings) |
-| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 581 tests passing (50 files, incl. in-memory MongoDB, monolith SPA/static serving, the index-creation script, smoke-check host resolution, and cookie SameSite configuration); coverage thresholds enforced via `npm run test:coverage` |
+| Backend tests | `cd backend && npm test` | **available** — Vitest + Supertest, 587 tests passing (50 files, incl. in-memory MongoDB, monolith SPA/static serving, the index-creation script, smoke-check host resolution, and cookie SameSite configuration); coverage thresholds enforced via `npm run test:coverage` |
 | Backend lint | `cd backend && npm run lint` | **available** — ESLint flat config, exits 0 |
-| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 504 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts/empty-facet filter fallbacks/material facets/featured filter/top-rated sort, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout + saved addresses, order history/confirmation, admin orders/users/products/product creation/editor/dashboard/sidebar/audit log/coupons CRUD, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
+| Frontend tests | `cd frontend && npm test` | **available** — Vitest + Testing Library, 509 tests passing across 72 files (smoke, API clients, query client, auth/cart stores, bootstrap, route guards, auth and auth-email pages, profile + address book, product queries/facet counts/empty-facet filter fallbacks/material facets/featured filter/top-rated sort, home/catalog/detail pages, product grid, reviews, wishlist, cart drawer, add-to-cart, checkout + saved addresses, order history/confirmation, admin orders/users/products/product creation/editor/dashboard/sidebar/audit log/coupons CRUD/publish toggles, theme toggling/persistence, error boundary, axe scans, and light/dark colour-contrast regression guards) |
 | Frontend dependency audit | `cd frontend && npm audit` | **available** — 0 vulnerabilities (clean lockfile with React Router 7, Zod 4, React Hook Form 7.94, and a patched transitive `glob` override) |
 | Backend dependency audit | `cd backend && npm audit` | **available** — 0 vulnerabilities across production and dev dependencies (scoped `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line) |
 | Env templates | `backend/.env.example`, `frontend/.env.example` | **available** — all backend vars documented |
@@ -44,7 +44,7 @@
 | Frontend screens | `DONE` | All planned storefront and admin screens built, responsive, and API-driven |
 | Frontend data & state | `DONE` | API client with timeout/renewal, TanStack Query hooks, Zustand auth/cart stores, route guards, lazy routes, and error boundaries |
 | Admin UI | `DONE` | Dashboard, orders, products/editor, users, coupons, and audit log wired to the API |
-| Tests / CI / docs / deployment config | `DONE` | 1085 automated tests (581 backend + 504 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, single free Render Node web service monolith with Express SPA serving (`DEPLOY-12`), alternative Dockerfiles/nginx proxy (`DEPLOY-10`, `DEPLOY-11`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
+| Tests / CI / docs / deployment config | `DONE` | 1096 automated tests (587 backend + 509 frontend), coverage thresholds, CI workflow, `docs/API.md`, env templates, deployment/health-check/index-creation docs, log aggregation/alerting baseline, light/dark colour-contrast regression guards, single free Render Node web service monolith with Express SPA serving (`DEPLOY-12`), alternative Dockerfiles/nginx proxy (`DEPLOY-10`, `DEPLOY-11`), and clean frontend/backend dependency audits (`SEC-01`, `SEC-02`) |
 | Dependency security | `DONE` | Frontend audit is clean (0 vulnerabilities) and backend production and dev dependencies have 0 advisories; backend `overrides` pins `nodemon`'s transitive `minimatch` to the patched 11.x line (`SEC-02`) |
 | Email / deployment / alerting | `WIP` | Resend client/config/templates, email verification/resend, password reset request/confirmation, order confirmation/status emails, frontend auth-email screens (including forgot-password matching login styling), the safe `db:indexes` release script, the manual colour-contrast review (A11Y-06), the README log aggregation/alerting baseline (MON-02), the single-service Render monolith with Express SPA serving (`DEPLOY-12`), and the alternative Docker/nginx config (`DEPLOY-10`, `DEPLOY-11`) are done; `DEPLOY-09` staging deployment/smoke test is `BLOCKED` pending a staging target/credentials, and no production log drain or alert rules have been provisioned yet |
 
@@ -1884,6 +1884,16 @@ These tasks complete the Resend integration started by NOTIFY-01.
 - **Testing:** navbar link test plus existing filter and collection page tests; full frontend tests, coverage thresholds, lint, and production build.
 - **Status:** `DONE` — added the **All** link to the desktop and mobile navbar pointing to `/collections/all`; filter sidebar code was not changed. Added 1 navbar test; frontend 504 tests (72 files), coverage thresholds, lint, and production build pass.
 
+### CAT-07 — Add Draft/Published toggle to admin products table
+- **Priority:** P2
+- **Module:** Admin / Products
+- **Objective:** Let administrators publish or unpublish a product directly from the admin products table without opening the full edit form, while keeping the existing search, status filter, pagination, and delete behavior unchanged.
+- **Likely files:** `backend/src/controllers/admin/updateProductStatus.controller.js`, `backend/src/validator/productStatus.validator.js`, `backend/src/routes/admin.route.js`, `backend/tests/admin.products.test.js`, `frontend/src/api/admin.js`, `frontend/src/hooks/useAdminProducts.js`, `frontend/src/pages/AdminProductsManagement.jsx`, related tests, `docs/API.md`, `progress.md`, `TASKS.md`.
+- **Dependencies:** ADMIN-FE-03.
+- **Acceptance criteria:** each row's Status column renders an accessible Draft/Published switch reflecting `isPublished`; toggling calls `PATCH /api/admin/products/:id/status` with only `isPublished`, shows success/error feedback, updates the cached row, and refreshes admin and public product queries; the endpoint is admin-only, validates a boolean, returns 404 for unknown/invalid ids, and leaves the existing status filter unchanged.
+- **Testing:** backend auth/authorization/validation/success/404 endpoint tests; frontend API, hook, component publish/unpublish/error, and axe tests; full backend and frontend tests, coverage thresholds, lint, and production build.
+- **Status:** `DONE` — added admin-only `PATCH /api/admin/products/:id/status`, `updateAdminProductStatus`, `useUpdateProductStatus`, and a per-row Draft/Published switch in the Status column; the existing status filter select was left unchanged. Added 6 backend tests and 5 frontend tests; backend 587 tests, frontend 509 tests, coverage thresholds, lint, and production build pass.
+
 ### DEPLOY-09 — Provision staging and run the post-deploy smoke test
 - **Priority:** P2
 - **Module:** Deployment / operations
@@ -1919,4 +1929,4 @@ Why: `SEC-02` cleared the final backend dev-tooling advisories, so both audits n
 
 Phase 0–7 priority work is complete; no P1 tasks remain outstanding.
 
-- **P2:** DEPLOY-09 (create the Render Web Service/staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, CAT-02, CAT-03, CAT-04, CAT-05, CAT-06, DARK-01, SEC-01, SEC-02, DEPLOY-10, DEPLOY-11, DEPLOY-12, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-09 (SSLCommerz removed), and ORDER-BE-09 complete.
+- **P2:** DEPLOY-09 (create the Render Web Service/staging provisioning and post-deploy smoke test; `BLOCKED` pending a staging target/credentials); MON-02, CAT-01, CAT-02, CAT-03, CAT-04, CAT-05, CAT-06, CAT-07, DARK-01, SEC-01, SEC-02, DEPLOY-10, DEPLOY-11, DEPLOY-12, AUTH-15, PROD-FIX-17, ORDER-BE-07, ORDER-BE-08, PAY-09 (SSLCommerz removed), and ORDER-BE-09 complete.
