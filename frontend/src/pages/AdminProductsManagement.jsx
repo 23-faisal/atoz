@@ -9,6 +9,7 @@ import Loader from "@/components/Common/Loader";
 import {
   useAdminProducts,
   useDeleteProduct,
+  useUpdateProductStatus,
 } from "@/hooks/useAdminProducts";
 
 const formatPrice = (value) => `$ ${Number(value || 0).toLocaleString()}`;
@@ -19,6 +20,7 @@ const AdminProductsManagement = () => {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [deletingId, setDeletingId] = useState(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState(null);
 
   const {
     data,
@@ -28,6 +30,7 @@ const AdminProductsManagement = () => {
     refetch,
   } = useAdminProducts({ page, search, isPublished });
   const { mutateAsync: removeProduct } = useDeleteProduct();
+  const { mutateAsync: updateProductStatus } = useUpdateProductStatus();
 
   const products = data?.products ?? [];
   const total = data?.total ?? 0;
@@ -43,6 +46,25 @@ const AdminProductsManagement = () => {
   const handlePublishFilter = (event) => {
     setPage(1);
     setIsPublished(event.target.value);
+  };
+
+  const handleTogglePublished = async (product) => {
+    const nextPublished = !product.isPublished;
+    setUpdatingStatusId(product._id);
+
+    try {
+      await updateProductStatus({
+        productId: product._id,
+        isPublished: nextPublished,
+      });
+      toast.success(
+        nextPublished ? "Product published" : "Product moved to draft"
+      );
+    } catch (err) {
+      toast.error(err?.message || "Could not update the product status");
+    } finally {
+      setUpdatingStatusId(null);
+    }
   };
 
   const handleDelete = async (product) => {
@@ -202,15 +224,43 @@ const AdminProductsManagement = () => {
                         )}
                       </td>
                       <td className="whitespace-nowrap p-4">
-                        <span
-                          className={`rounded-full px-2 py-1 text-xs ${
-                            product.isPublished
-                              ? "bg-green-100 text-green-700"
-                              : "bg-amber-100 text-amber-700"
-                          }`}
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={Boolean(product.isPublished)}
+                          aria-label={`${
+                            product.isPublished ? "Unpublish" : "Publish"
+                          } ${product.name}`}
+                          onClick={() => handleTogglePublished(product)}
+                          disabled={updatingStatusId === product._id}
+                          className="inline-flex items-center gap-2 rounded-full text-xs font-medium disabled:opacity-60"
                         >
-                          {product.isPublished ? "Published" : "Draft"}
-                        </span>
+                          <span
+                            aria-hidden="true"
+                            className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                              product.isPublished
+                                ? "bg-green-600"
+                                : "bg-slate-300"
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${
+                                product.isPublished
+                                  ? "translate-x-4"
+                                  : "translate-x-0.5"
+                              }`}
+                            />
+                          </span>
+                          <span
+                            className={
+                              product.isPublished
+                                ? "text-green-700"
+                                : "text-amber-700"
+                            }
+                          >
+                            {product.isPublished ? "Published" : "Draft"}
+                          </span>
+                        </button>
                       </td>
                       <td className="flex gap-2 whitespace-nowrap p-4">
                         <Link to={`/admin/products/${product._id}/edit`}>

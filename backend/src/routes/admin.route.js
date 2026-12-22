@@ -6,6 +6,7 @@ import updateUserRole from "../controllers/admin/updateUserRole.controller.js";
 import deleteUser from "../controllers/admin/deleteUser.controller.js";
 import listProducts from "../controllers/admin/listProducts.controller.js";
 import getProduct from "../controllers/admin/getProduct.controller.js";
+import updateProductStatus from "../controllers/admin/updateProductStatus.controller.js";
 import createUser from "../controllers/admin/createUser.controller.js";
 import getDashboardMetrics from "../controllers/admin/getDashboardMetrics.controller.js";
 import uploadProductImage from "../controllers/admin/uploadProductImage.controller.js";
@@ -48,6 +49,16 @@ adminRouter.get("/products", authMiddleware, isAdmin, listProducts);
 // @desc get one product, including drafts (admin only)
 
 adminRouter.get("/products/:id", authMiddleware, isAdmin, getProduct);
+
+// @api/admin/products/:id/status
+// @desc publish or unpublish a product (admin only)
+
+adminRouter.patch(
+  "/products/:id/status",
+  authMiddleware,
+  isAdmin,
+  updateProductStatus
+);
 
 // @api/admin/metrics
 // @desc dashboard totals and recent orders (admin only)

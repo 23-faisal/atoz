@@ -6,6 +6,7 @@ import { expectAccessible } from "@/test/axe";
 vi.mock("@/hooks/useAdminProducts", () => ({
   useAdminProducts: vi.fn(),
   useDeleteProduct: vi.fn(),
+  useUpdateProductStatus: vi.fn(),
 }));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -15,6 +16,7 @@ import AdminProductsManagement from "@/pages/AdminProductsManagement";
 import {
   useAdminProducts,
   useDeleteProduct,
+  useUpdateProductStatus,
 } from "@/hooks/useAdminProducts";
 import { toast } from "sonner";
 
@@ -45,6 +47,7 @@ const productsState = (overrides = {}) => ({
 });
 
 let removeProduct;
+let updateProductStatus;
 
 const renderPage = () =>
   render(
@@ -56,8 +59,12 @@ const renderPage = () =>
 beforeEach(() => {
   vi.clearAllMocks();
   removeProduct = vi.fn().mockResolvedValue({ success: true });
+  updateProductStatus = vi.fn().mockResolvedValue({ success: true });
   useAdminProducts.mockReturnValue(productsState());
   useDeleteProduct.mockReturnValue({ mutateAsync: removeProduct });
+  useUpdateProductStatus.mockReturnValue({
+    mutateAsync: updateProductStatus,
+  });
 });
 
 afterEach(() => {
@@ -152,6 +159,12 @@ describe("AdminProductsManagement", () => {
     expect(table.getByText("Published")).toBeInTheDocument();
     expect(table.getByText("Low")).toBeInTheDocument();
     expect(table.getByText("Draft")).toBeInTheDocument();
+    expect(
+      table.getByRole("switch", { name: "Unpublish Admin Shirt" })
+    ).toHaveAttribute("aria-checked", "true");
+    expect(
+      table.getByRole("switch", { name: "Publish Draft Jacket" })
+    ).toHaveAttribute("aria-checked", "false");
     expect(screen.getByText("12 products")).toBeInTheDocument();
     expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: "Edit" })[0]).toHaveAttribute(
@@ -162,6 +175,100 @@ describe("AdminProductsManagement", () => {
       screen.getByRole("link", { name: "Add Product" })
     ).toHaveAttribute("href", "/admin/products/new");
     expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+  });
+
+  it("publishes a draft from the status toggle", async () => {
+    useAdminProducts.mockReturnValue(
+      productsState({
+        data: {
+          products: [
+            makeProduct({
+              _id: "product-2",
+              name: "Draft Jacket",
+              sku: "SKU-2",
+              isPublished: false,
+            }),
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 10,
+          totalPages: 1,
+        },
+      })
+    );
+
+    renderPage();
+
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Publish Draft Jacket" })
+    );
+
+    await waitFor(() =>
+      expect(updateProductStatus).toHaveBeenCalledWith({
+        productId: "product-2",
+        isPublished: true,
+      })
+    );
+    expect(toast.success).toHaveBeenCalledWith("Product published");
+  });
+
+  it("moves a published product back to draft from the status toggle", async () => {
+    useAdminProducts.mockReturnValue(
+      productsState({
+        data: {
+          products: [makeProduct()],
+          total: 1,
+          page: 1,
+          pageSize: 10,
+          totalPages: 1,
+        },
+      })
+    );
+
+    renderPage();
+
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Unpublish Admin Shirt" })
+    );
+
+    await waitFor(() =>
+      expect(updateProductStatus).toHaveBeenCalledWith({
+        productId: "product-1",
+        isPublished: false,
+      })
+    );
+    expect(toast.success).toHaveBeenCalledWith("Product moved to draft");
+  });
+
+  it("shows the API error when the status update fails", async () => {
+    updateProductStatus.mockRejectedValue(new Error("Product not found"));
+    useAdminProducts.mockReturnValue(
+      productsState({
+        data: {
+          products: [
+            makeProduct({
+              _id: "product-2",
+              name: "Draft Jacket",
+              isPublished: false,
+            }),
+          ],
+          total: 1,
+          page: 1,
+          pageSize: 10,
+          totalPages: 1,
+        },
+      })
+    );
+
+    renderPage();
+
+    fireEvent.click(
+      screen.getByRole("switch", { name: "Publish Draft Jacket" })
+    );
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Product not found")
+    );
   });
 
   it("deletes a confirmed product", async () => {

@@ -266,3 +266,84 @@ describe("GET /api/admin/products/:id", () => {
     expect(invalid.body.message).toBe("Product not found");
   });
 });
+
+describe("PATCH /api/admin/products/:id/status", () => {
+  const updateStatus = (id, body, token = adminToken) => {
+    const agent = request(app).patch(`/api/admin/products/${id}/status`);
+    return (token ? agent.set("Authorization", `Bearer ${token}`) : agent).send(
+      body
+    );
+  };
+
+  it("requires authentication", async () => {
+    const product = await Product.findOne({ sku: "ADMIN-DRAFT-1" });
+
+    const response = await updateStatus(
+      product._id,
+      { isPublished: true },
+      null
+    );
+
+    expect(response.status).toBe(401);
+  });
+
+  it("forbids non-admins", async () => {
+    const product = await Product.findOne({ sku: "ADMIN-DRAFT-1" });
+
+    const response = await updateStatus(
+      product._id,
+      { isPublished: true },
+      customerToken
+    );
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toMatch(/Forbidden/);
+  });
+
+  it("publishes a draft", async () => {
+    const product = await Product.findOne({ sku: "ADMIN-DRAFT-1" });
+
+    const response = await updateStatus(product._id, { isPublished: true });
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toBe("Product published successfully");
+    expect(response.body.product.isPublished).toBe(true);
+
+    const updated = await Product.findById(product._id);
+    expect(updated.isPublished).toBe(true);
+  });
+
+  it("moves a published product back to draft", async () => {
+    const product = await Product.findOne({ sku: "ADMIN-SHIRT-1" });
+
+    const response = await updateStatus(product._id, { isPublished: false });
+
+    expect(response.status).toBe(200);
+    expect(response.body.message).toBe("Product moved to draft");
+    expect(response.body.product.isPublished).toBe(false);
+
+    const updated = await Product.findById(product._id);
+    expect(updated.isPublished).toBe(false);
+  });
+
+  it("rejects a non-boolean status", async () => {
+    const product = await Product.findOne({ sku: "ADMIN-DRAFT-1" });
+
+    const response = await updateStatus(product._id, { isPublished: "yes" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+  });
+
+  it("returns 404 for an unknown or invalid id", async () => {
+    const unknown = await updateStatus(new mongoose.Types.ObjectId(), {
+      isPublished: true,
+    });
+    const invalid = await updateStatus("not-an-id", { isPublished: true });
+
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.message).toBe("Product not found");
+    expect(invalid.status).toBe(404);
+    expect(invalid.body.message).toBe("Product not found");
+  });
+});

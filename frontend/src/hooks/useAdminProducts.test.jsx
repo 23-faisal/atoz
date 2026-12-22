@@ -5,12 +5,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/api/admin", () => ({
   getAdminProducts: vi.fn(),
   deleteAdminProduct: vi.fn(),
+  updateAdminProductStatus: vi.fn(),
 }));
 
-import { deleteAdminProduct, getAdminProducts } from "@/api/admin";
+import {
+  deleteAdminProduct,
+  getAdminProducts,
+  updateAdminProductStatus,
+} from "@/api/admin";
 import {
   useAdminProducts,
   useDeleteProduct,
+  useUpdateProductStatus,
 } from "@/hooks/useAdminProducts";
 
 const createWrapper = () => {
@@ -103,5 +109,27 @@ describe("useDeleteProduct", () => {
     });
 
     expect(deleteAdminProduct).toHaveBeenCalledWith("p1");
+  });
+});
+
+describe("useUpdateProductStatus", () => {
+  it("publishes or unpublishes the product", async () => {
+    updateAdminProductStatus.mockResolvedValue({
+      success: true,
+      product: { _id: "p1", isPublished: true },
+    });
+
+    const { result } = renderHook(() => useUpdateProductStatus(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        productId: "p1",
+        isPublished: true,
+      });
+    });
+
+    expect(updateAdminProductStatus).toHaveBeenCalledWith("p1", true);
   });
 });

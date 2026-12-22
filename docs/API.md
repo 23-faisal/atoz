@@ -149,6 +149,7 @@ ignored. Invalid or permissive values such as `true` or `*` stop server startup 
 | DELETE | `/api/admin/users/:id` | Admin |
 | GET | `/api/admin/products` | Admin |
 | GET | `/api/admin/products/:id` | Admin |
+| PATCH | `/api/admin/products/:id/status` | Admin |
 | GET | `/api/admin/metrics` | Admin |
 | GET | `/api/admin/audit-logs` | Admin |
 | GET | `/api/admin/coupons` | Admin |
@@ -1060,6 +1061,21 @@ or unknown id.
 
 ```json
 { "success": true, "message": "Product found successfully", "product": {} }
+```
+
+### PATCH `/api/admin/products/:id/status`
+
+Admin. Publishes or unpublishes one product without resubmitting the whole
+edit form. Body: `{ "isPublished": true }` or `{ "isPublished": false }`.
+Only `isPublished` is changed. Returns `400` for a non-boolean value and `404`
+for an invalid or unknown id.
+
+```json
+{
+  "success": true,
+  "message": "Product published successfully",
+  "product": {}
+}
 ```
 
 ### GET `/api/admin/metrics`

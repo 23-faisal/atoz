@@ -42,6 +42,9 @@ export const getAdminProducts = (query = {}) =>
 export const getAdminProduct = (productId) =>
   api.get(`/admin/products/${productId}`);
 
+export const updateAdminProductStatus = (productId, isPublished) =>
+  api.patch(`/admin/products/${productId}/status`, { isPublished });
+
 export const createAdminProduct = (product) =>
   api.post("/products/create-product", product);
 

@@ -13,6 +13,7 @@ import {
   getAdminCoupon,
   getAdminCoupons,
   updateAdminCoupon,
+  updateAdminProductStatus,
   uploadAdminImage,
 } from "@/api/admin";
 
@@ -85,6 +86,14 @@ describe("admin product mutations", () => {
       "/products/create-product",
       product
     );
+  });
+
+  it("updates a product's publish state", () => {
+    updateAdminProductStatus("p1", false);
+
+    expect(api.patch).toHaveBeenCalledWith("/admin/products/p1/status", {
+      isPublished: false,
+    });
   });
 });
 
