@@ -1,6 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/hooks/useWishlist", () => ({
+  useWishlist: () => ({ data: [] }),
+  useAddToWishlist: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRemoveFromWishlist: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 
 import ProductGrid from "@/components/Products/ProductGrid";
 

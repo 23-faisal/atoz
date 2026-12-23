@@ -9,14 +9,31 @@ import NewArrivals from "@/components/Products/NewArrivals";
 import ProductGrid from "@/components/Products/ProductGrid";
 import { useBestSellers, useProducts } from "@/hooks/useProducts";
 
+const MAX_HOME_PRODUCTS = 9;
+
 const HomePage = () => {
-  const womenProductsQuery = useProducts({ gender: "Women", pageSize: 8 });
-  const featuredProductsQuery = useProducts({ featured: true, pageSize: 8 });
+  const womenProductsQuery = useProducts({
+    gender: "Women",
+    pageSize: MAX_HOME_PRODUCTS,
+  });
+  const featuredProductsQuery = useProducts({
+    featured: true,
+    pageSize: MAX_HOME_PRODUCTS,
+  });
   const bestSellersQuery = useBestSellers();
 
-  const womenProducts = womenProductsQuery.data ?? [];
-  const featuredProducts = featuredProductsQuery.data ?? [];
-  const bestSellers = bestSellersQuery.data ?? [];
+  const womenProducts = (womenProductsQuery.data ?? []).slice(
+    0,
+    MAX_HOME_PRODUCTS
+  );
+  const featuredProducts = (featuredProductsQuery.data ?? []).slice(
+    0,
+    MAX_HOME_PRODUCTS
+  );
+  const bestSellers = (bestSellersQuery.data ?? []).slice(
+    0,
+    MAX_HOME_PRODUCTS
+  );
 
   return (
     <div>
@@ -26,10 +43,16 @@ const HomePage = () => {
 
       {/* Featured products */}
 
-      <div className="mx-4">
-        <h2 className="text-3xl text-center font-bold mb-4 py-10">
-          Featured Products
-        </h2>
+      <section className="container mx-auto px-4 py-10">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl text-center font-bold mb-4">
+            Featured Products
+          </h2>
+          <p className="text-lg text-center text-slate-600 mb-8">
+            Our hand-picked favourites, chosen for standout style and everyday
+            versatility.
+          </p>
+        </div>
 
         {featuredProductsQuery.isPending && (
           <Loader message="Loading featured products…" />
@@ -53,14 +76,18 @@ const HomePage = () => {
           featuredProducts.length > 0 && (
             <ProductGrid products={featuredProducts} />
           )}
-      </div>
+      </section>
 
       {/* Best seller */}
 
-      <div className="mx-4">
-        <h1 className="text-3xl text-center  font-bold mb-4 py-10 ">
-          Best Seller
-        </h1>
+      <section className="container mx-auto px-4 py-10">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl text-center font-bold mb-4">Best Seller</h2>
+          <p className="text-lg text-center text-slate-600 mb-8">
+            The pieces everyone keeps coming back for, loved by shoppers and
+            styled on repeat.
+          </p>
+        </div>
 
         {bestSellersQuery.isPending && (
           <Loader message="Loading best sellers…" />
@@ -82,20 +109,28 @@ const HomePage = () => {
         {!bestSellersQuery.isPending &&
           !bestSellersQuery.isError &&
           bestSellers.length > 0 && <ProductGrid products={bestSellers} />}
-      </div>
+      </section>
 
-      <div className="container mx-auto">
-        <h2 className="text-3xl text-center font-bold mb-4 ">
-          Top Wears for Women
-        </h2>
+      {/* Top wears for women */}
+
+      <section className="container mx-auto px-4 py-10">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl text-center font-bold mb-4">
+            Top Wears for Women
+          </h2>
+          <p className="text-lg text-center text-slate-600 mb-8">
+            Elevated everyday essentials and statement pieces made for every
+            occasion.
+          </p>
+        </div>
 
         {womenProductsQuery.isPending && (
-          <Loader message="Loading women&apos;s products…" />
+          <Loader message="Loading women's products…" />
         )}
 
         {womenProductsQuery.isError && (
           <ErrorState
-            message="Unable to load women&apos;s products right now."
+            message="Unable to load women's products right now."
             onRetry={() => womenProductsQuery.refetch()}
           />
         )}
@@ -111,7 +146,7 @@ const HomePage = () => {
           womenProducts.length > 0 && (
             <ProductGrid products={womenProducts} />
           )}
-      </div>
+      </section>
 
       <FeaturedCollection />
       <FeatureSection />

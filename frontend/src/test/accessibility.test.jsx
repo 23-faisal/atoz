@@ -18,6 +18,12 @@ import { expectAccessible } from "@/test/axe";
 import useAuthStore from "@/store/authStore";
 import useCartStore from "@/store/cartStore";
 
+vi.mock("@/hooks/useWishlist", () => ({
+  useWishlist: () => ({ data: [] }),
+  useAddToWishlist: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRemoveFromWishlist: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
 beforeEach(() => {
   useAuthStore.setState({ user: null });
   useCartStore.setState({

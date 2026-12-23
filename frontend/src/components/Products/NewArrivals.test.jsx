@@ -2,9 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/useProducts", () => ({ useNewArrivals: vi.fn() }));
-vi.mock("@/components/Common/Slider", () => ({
-  default: ({ newArrivals }) => (
-    <div>Slider with {newArrivals.length} products</div>
+vi.mock("@/components/Products/ProductGrid", () => ({
+  default: ({ products }) => (
+    <div>Grid with {products.length} products</div>
   ),
 }));
 
@@ -51,13 +51,28 @@ describe("NewArrivals", () => {
     expect(screen.getByText(/No new arrivals yet/)).toBeInTheDocument();
   });
 
-  it("renders the slider with fetched products", () => {
+  it("renders a grid with up to nine fetched products and a subheading", () => {
     useNewArrivals.mockReturnValue(
-      state({ data: [{ _id: "n1" }, { _id: "n2" }] })
+      state({
+        data: Array.from({ length: 12 }, (_, index) => ({
+          _id: `n${index}`,
+        })),
+      })
     );
 
-    render(<NewArrivals />);
+    const { container } = render(<NewArrivals />);
 
-    expect(screen.getByText("Slider with 2 products")).toBeInTheDocument();
+    expect(screen.getByText("Grid with 9 products")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Newest Arrivals" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Discover the latest styles straight off the runway/)
+    ).toBeInTheDocument();
+    expect(container.querySelector("section")).toHaveClass(
+      "container",
+      "mx-auto",
+      "px-4"
+    );
   });
 });

@@ -2,7 +2,7 @@ import Order from "../../models/order.model.js";
 import Product from "../../models/product.model.js";
 import { normalizeError } from "../../utils/errorHandler.js";
 
-const BEST_SELLER_LIMIT = 4;
+const BEST_SELLER_LIMIT = 9;
 
 /**
  * Rank published products by units sold in non-cancelled orders.

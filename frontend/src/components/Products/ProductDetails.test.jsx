@@ -104,10 +104,62 @@ describe("ProductDetails", () => {
     expect(
       screen.getByText("Lightweight shirt for warm days.")
     ).toBeInTheDocument();
-    expect(screen.getByText("AtoZ")).toBeInTheDocument();
-    expect(screen.getByText("Linen")).toBeInTheDocument();
     expect(screen.getByText("$ 1200")).toBeInTheDocument();
     expect(useProduct).toHaveBeenCalledWith("p1");
+  });
+
+  it("shows colors, sizes, brands, and material as collapsible sections", () => {
+    renderDetails();
+
+    const sections = [
+      ["Colors", "Select color Red"],
+      ["Sizes", "Select size M"],
+      ["Brands", "AtoZ"],
+      ["Material", "Linen"],
+    ];
+
+    for (const [title] of sections) {
+      const toggle = screen.getByRole("button", { name: `Toggle ${title}` });
+
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(toggle.parentElement).toHaveClass(
+        "flex",
+        "items-center",
+        "justify-between"
+      );
+    }
+
+    expect(
+      screen.queryByRole("button", { name: "Select color Red" })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("AtoZ")).not.toBeInTheDocument();
+    expect(screen.queryByText("Linen")).not.toBeInTheDocument();
+
+    for (const [title, content] of sections) {
+      const toggle = screen.getByRole("button", { name: `Toggle ${title}` });
+
+      fireEvent.click(toggle);
+
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      if (title === "Colors" || title === "Sizes") {
+        expect(
+          screen.getByRole("button", { name: content })
+        ).toBeInTheDocument();
+      } else {
+        expect(screen.getByText(content)).toBeInTheDocument();
+      }
+
+      fireEvent.click(toggle);
+
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      if (title === "Colors" || title === "Sizes") {
+        expect(
+          screen.queryByRole("button", { name: content })
+        ).not.toBeInTheDocument();
+      } else {
+        expect(screen.queryByText(content)).not.toBeInTheDocument();
+      }
+    }
   });
 
   it("shows a low-stock warning when the product is flagged", () => {
@@ -154,6 +206,8 @@ describe("ProductDetails", () => {
   it("selects a color and size", () => {
     renderDetails();
 
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Colors" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Sizes" }));
     fireEvent.click(screen.getByRole("button", { name: "Select color Red" }));
     fireEvent.click(screen.getByRole("button", { name: "Select size M" }));
 
@@ -239,6 +293,8 @@ describe("ProductDetails", () => {
 
 describe("ProductDetails add to cart", () => {
   const selectVariant = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Colors" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toggle Sizes" }));
     fireEvent.click(screen.getByRole("button", { name: "Select color Red" }));
     fireEvent.click(screen.getByRole("button", { name: "Select size M" }));
   };

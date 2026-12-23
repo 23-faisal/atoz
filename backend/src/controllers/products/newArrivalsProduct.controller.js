@@ -1,13 +1,15 @@
 import { normalizeError } from "../../utils/errorHandler.js";
 import Product from "../../models/product.model.js";
 
+const NEW_ARRIVALS_LIMIT = 9;
+
 const getNewArrivalsProduct = async (req, res, next) => {
   try {
     const newArrivals = await Product.find({ isPublished: true })
       .sort({
         createdAt: -1,
       })
-      .limit(8);
+      .limit(NEW_ARRIVALS_LIMIT);
 
     if (!newArrivals) {
       return res.status(404).json({

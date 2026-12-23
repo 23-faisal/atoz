@@ -9,6 +9,11 @@ vi.mock("@/hooks/useProducts", () => ({
 vi.mock("@/components/Products/NewArrivals", () => ({
   default: () => <div>New arrivals section</div>,
 }));
+vi.mock("@/hooks/useWishlist", () => ({
+  useWishlist: () => ({ data: [] }),
+  useAddToWishlist: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRemoveFromWishlist: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 
 import HomePage from "@/pages/HomePage";
 import { useBestSellers, useProducts } from "@/hooks/useProducts";
@@ -74,11 +79,57 @@ describe("HomePage product reads", () => {
 
     renderHome();
 
-    expect(useProducts).toHaveBeenCalledWith({ gender: "Women", pageSize: 8 });
-    expect(useProducts).toHaveBeenCalledWith({ featured: true, pageSize: 8 });
+    expect(useProducts).toHaveBeenCalledWith({ gender: "Women", pageSize: 9 });
+    expect(useProducts).toHaveBeenCalledWith({ featured: true, pageSize: 9 });
     expect(screen.getByText("Featured Jacket")).toBeInTheDocument();
     expect(screen.getByText("Best Selling Shirt")).toBeInTheDocument();
     expect(screen.getByText("Women's Summer Tee")).toBeInTheDocument();
+  });
+
+  it("shows each section heading with a subheading and matching margins", () => {
+    renderHome();
+
+    for (const heading of [
+      "Featured Products",
+      "Best Seller",
+      "Top Wears for Women",
+    ]) {
+      const headingElement = screen.getByRole("heading", { name: heading });
+      const section = headingElement.closest("section");
+      const subheading = section.querySelector("p");
+
+      expect(section).toHaveClass("container", "mx-auto", "px-4");
+      expect(subheading).toBeInTheDocument();
+      expect(subheading.textContent.length).toBeGreaterThan(20);
+    }
+  });
+
+  it("shows at most nine products per home section", () => {
+    const products = (prefix) =>
+      Array.from({ length: 12 }, (_, index) => ({
+        _id: `${prefix}-${index}`,
+        name: `${prefix} Product ${index}`,
+        price: 100 + index,
+        countInStock: 5,
+        sizes: ["M"],
+        colors: ["Red"],
+        images: [],
+      }));
+
+    mockProductQueries({
+      women: state({ data: products("Women") }),
+      featured: state({ data: products("Featured") }),
+    });
+    useBestSellers.mockReturnValue(state({ data: products("Best") }));
+
+    renderHome();
+
+    expect(screen.getByText("Featured Product 8")).toBeInTheDocument();
+    expect(screen.queryByText("Featured Product 9")).not.toBeInTheDocument();
+    expect(screen.getByText("Best Product 8")).toBeInTheDocument();
+    expect(screen.queryByText("Best Product 9")).not.toBeInTheDocument();
+    expect(screen.getByText("Women Product 8")).toBeInTheDocument();
+    expect(screen.queryByText("Women Product 9")).not.toBeInTheDocument();
   });
 
   it("shows loading states for all sections", () => {

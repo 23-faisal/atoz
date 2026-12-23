@@ -556,7 +556,7 @@ remain visible with a count of `0` in the storefront sidebar.
 
 ### GET `/api/products/best-seller`
 
-Public. Up to 4 published products ordered by total units sold in non-cancelled
+Public. Up to 9 published products ordered by total units sold in non-cancelled
 orders (descending), with rating descending and then newest first as
 tie-breakers. Products with no sales therefore still appear in a stable order.
 
@@ -566,7 +566,7 @@ tie-breakers. Products with no sales therefore still appear in a stable order.
 
 ### GET `/api/products/new-arrivals`
 
-Public. Up to 8 published products, newest first.
+Public. Up to 9 published products, newest first.
 
 ```json
 { "success": true, "message": "Successfully found new arrivals product", "newArrivals": [] }

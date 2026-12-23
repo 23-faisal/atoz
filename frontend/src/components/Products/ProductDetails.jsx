@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
@@ -10,6 +11,39 @@ import ErrorState from "@/components/Common/ErrorState";
 import EmptyState from "@/components/Common/EmptyState";
 import { useProduct, useSimilarProducts } from "@/hooks/useProducts";
 import useCartStore from "@/store/cartStore";
+
+const ProductSection = ({ title, children }) => {
+  const [open, setOpen] = useState(false);
+  const panelId = `product-section-${title.toLowerCase()}`;
+
+  return (
+    <div className="border-b border-slate-200 py-3">
+      <div className="flex items-center justify-between gap-4">
+        <h3 className="text-base font-medium text-slate-700">{title}</h3>
+        <button
+          type="button"
+          onClick={() => setOpen((isOpen) => !isOpen)}
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={`Toggle ${title}`}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hello-red focus-visible:ring-offset-2"
+        >
+          <ChevronDown
+            className={`h-4 w-4 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+      {open ? (
+        <div id={panelId} className="mt-3">
+          {children}
+        </div>
+      ) : null}
+    </div>
+  );
+};
 
 const ProductDetails = () => {
   const { productId } = useParams();
@@ -193,49 +227,50 @@ const ProductDetails = () => {
             </p>
           )}
 
-          {/* Color Selection */}
-          <div className="mb-4">
-            <p className="text-slate-700">Color: </p>
-            <div className="flex gap-2 mt-2">
-              {colors.map((color) => (
-                <button
-                  type="button"
-                  onClick={() => setSelectedColor(color)}
-                  key={color}
-                  aria-label={`Select color ${color}`}
-                  aria-pressed={selectedColor === color}
-                  className={`h-8 w-8 rounded-full border ${
-                    selectedColor === color
-                      ? "border-4 border-hello-red"
-                      : "border-gray-300"
-                  }`}
-                  style={{
-                    backgroundColor: color.toLowerCase(),
-                  }}
-                ></button>
-              ))}
-            </div>
-          </div>
+          {/* Collapsible variant sections */}
+          <div className="mb-4 border-t border-slate-200">
+            <ProductSection title="Colors">
+              <div className="flex flex-wrap gap-2">
+                {colors.map((color) => (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedColor(color)}
+                    key={color}
+                    aria-label={`Select color ${color}`}
+                    aria-pressed={selectedColor === color}
+                    className={`h-8 w-8 rounded-full border ${
+                      selectedColor === color
+                        ? "border-4 border-hello-red"
+                        : "border-gray-300"
+                    }`}
+                    style={{
+                      backgroundColor: color.toLowerCase(),
+                    }}
+                  ></button>
+                ))}
+              </div>
+            </ProductSection>
 
-          {/* Size Selection */}
-          <div className="mb-4">
-            <p className="text-slate-700">Sizes: </p>
-            <div className="flex gap-2 mt-2">
-              {sizes.map((size) => (
-                <button
-                  type="button"
-                  onClick={() => setSelectedSize(size)}
-                  key={size}
-                  aria-label={`Select size ${size}`}
-                  aria-pressed={selectedSize === size}
-                  className={`h-8 w-8 rounded border ${
-                    selectedSize === size ? "border-hello-red bg-hello-red text-white" : ""
-                  }`}
-                >
-                  {size}
-                </button>
-              ))}
-            </div>
+            <ProductSection title="Sizes">
+              <div className="flex flex-wrap gap-2">
+                {sizes.map((size) => (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSize(size)}
+                    key={size}
+                    aria-label={`Select size ${size}`}
+                    aria-pressed={selectedSize === size}
+                    className={`h-8 w-8 rounded border ${
+                      selectedSize === size
+                        ? "border-hello-red bg-hello-red text-white"
+                        : ""
+                    }`}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+            </ProductSection>
           </div>
 
           {/* Quantity Selection */}
@@ -277,21 +312,19 @@ const ProductDetails = () => {
 
           <WishlistButton productId={product._id} className="mb-4 w-full" />
 
-          {/* Product Characteristics */}
-          <div className="mt-10 text-slate-700">
-            <h3 className="text-xl font-bold mb-4">Characteristics:</h3>
-            <table className="w-full text-left text-sm text-slate-600">
-              <tbody>
-                <tr>
-                  <td className="py-1">Brand</td>
-                  <td className="py-1">{product.brand}</td>
-                </tr>
-                <tr>
-                  <td className="py-1">Material</td>
-                  <td className="py-1">{product.material}</td>
-                </tr>
-              </tbody>
-            </table>
+          {/* Product characteristics */}
+          <div className="mt-4 border-t border-slate-200">
+            <ProductSection title="Brands">
+              <p className="text-sm text-slate-600">
+                {product.brand || "Not specified"}
+              </p>
+            </ProductSection>
+
+            <ProductSection title="Material">
+              <p className="text-sm text-slate-600">
+                {product.material || "Not specified"}
+              </p>
+            </ProductSection>
           </div>
         </div>
       </div>

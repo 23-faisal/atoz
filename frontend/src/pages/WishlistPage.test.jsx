@@ -5,6 +5,7 @@ import { expectAccessible } from "@/test/axe";
 
 vi.mock("@/hooks/useWishlist", () => ({
   useWishlist: vi.fn(),
+  useAddToWishlist: vi.fn(),
   useRemoveFromWishlist: vi.fn(),
 }));
 vi.mock("sonner", () => ({
@@ -13,6 +14,7 @@ vi.mock("sonner", () => ({
 
 import WishlistPage from "@/pages/WishlistPage";
 import {
+  useAddToWishlist,
   useRemoveFromWishlist,
   useWishlist,
 } from "@/hooks/useWishlist";
@@ -48,6 +50,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   removeItem = vi.fn().mockResolvedValue({ success: true });
   useWishlist.mockReturnValue(wishlistState());
+  useAddToWishlist.mockReturnValue({
+    mutateAsync: vi.fn().mockResolvedValue({ success: true }),
+    isPending: false,
+  });
   useRemoveFromWishlist.mockReturnValue({
     mutateAsync: removeItem,
     isPending: false,

@@ -8,6 +8,11 @@ vi.mock("@/hooks/useProducts", () => ({
   useProducts: vi.fn(),
   useProductFacets: vi.fn(),
 }));
+vi.mock("@/hooks/useWishlist", () => ({
+  useWishlist: () => ({ data: [] }),
+  useAddToWishlist: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRemoveFromWishlist: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
 vi.mock("@/components/Products/FilterSidebar", () => ({
   default: (props) => {
     sidebarProps(props);

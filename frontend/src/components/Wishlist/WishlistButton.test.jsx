@@ -103,4 +103,38 @@ describe("WishlistButton", () => {
       expect(toast.error).toHaveBeenCalledWith("Could not save this product")
     );
   });
+
+  it("renders an icon-only heart that saves a product", async () => {
+    render(
+      <WishlistButton productId="p1" productName="Linen Shirt" iconOnly />
+    );
+
+    const button = screen.getByRole("button", {
+      name: "Save Linen Shirt to wishlist",
+    });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(addItem).toHaveBeenCalledWith("p1"));
+    expect(toast.success).toHaveBeenCalledWith("Saved to wishlist.");
+  });
+
+  it("renders a saved heart that removes a product", async () => {
+    useWishlist.mockReturnValue({ data: [{ _id: "p1", name: "Linen Shirt" }] });
+
+    render(
+      <WishlistButton productId="p1" productName="Linen Shirt" iconOnly />
+    );
+
+    const button = screen.getByRole("button", {
+      name: "Remove Linen Shirt from wishlist",
+    });
+    expect(button).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(button);
+
+    await waitFor(() => expect(removeItem).toHaveBeenCalledWith("p1"));
+    expect(toast.success).toHaveBeenCalledWith("Removed from wishlist.");
+  });
 });

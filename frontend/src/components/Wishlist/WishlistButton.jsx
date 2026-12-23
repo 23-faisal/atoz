@@ -1,3 +1,4 @@
+import { Heart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,12 +9,17 @@ import {
 import useAuthStore from "@/store/authStore";
 
 /**
- * Save/remove toggle shown on product details.
+ * Save/remove toggle shown on product details and product cards.
  *
  * Guests are prompted to log in; the wishlist query stays disabled for them so
  * no unauthenticated request is sent.
  */
-const WishlistButton = ({ productId, className = "" }) => {
+const WishlistButton = ({
+  productId,
+  productName = "",
+  iconOnly = false,
+  className = "",
+}) => {
   const user = useAuthStore((state) => state.user);
   const { data: products = [] } = useWishlist({ enabled: Boolean(user) });
   const { mutateAsync: addItem, isPending: isAdding } = useAddToWishlist();
@@ -41,6 +47,31 @@ const WishlistButton = ({ productId, className = "" }) => {
       toast.error(error?.message || "Could not update your wishlist");
     }
   };
+
+  if (iconOnly) {
+    const label = saved
+      ? `Remove ${productName || "product"} from wishlist`
+      : `Save ${productName || "product"} to wishlist`;
+
+    return (
+      <Button
+        type="button"
+        variant={saved ? "default" : "outline"}
+        size="icon"
+        aria-label={label}
+        title={label}
+        aria-pressed={saved}
+        disabled={busy}
+        onClick={handleClick}
+        className={`rounded-full ${className}`}
+      >
+        <Heart
+          className={`h-4 w-4 ${saved ? "fill-current" : ""}`}
+          aria-hidden="true"
+        />
+      </Button>
+    );
+  }
 
   return (
     <Button

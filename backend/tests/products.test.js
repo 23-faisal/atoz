@@ -752,6 +752,30 @@ describe("public reads hide unpublished products", () => {
     ).not.toContain(draft.name);
   });
 
+  it("returns at most nine new arrivals", async () => {
+    await Product.create(
+      Array.from({ length: 10 }, (_, index) => ({
+        name: `Fresh Arrival ${index + 1}`,
+        description: "Fresh product.",
+        price: 1000 + index,
+        countInStock: 3,
+        sku: `TEST-FRESH-ARRIVAL-${index + 1}`,
+        category: "Shirts",
+        sizes: ["M"],
+        colors: ["Blue"],
+        collections: "Summer",
+        gender: "Unisex",
+        isPublished: true,
+        user: ownerId,
+      }))
+    );
+
+    const response = await request(app).get("/api/products/new-arrivals");
+
+    expect(response.status).toBe(200);
+    expect(response.body.newArrivals).toHaveLength(9);
+  });
+
   it("omits drafts from similar products", async () => {
     const product = await Product.findOne({ sku: "TEST-SUMMER-SHIRT" });
 
@@ -836,44 +860,29 @@ describe("GET /api/products/best-seller", () => {
     ).toEqual([coat.name, shirt.name, tee.name]);
   });
 
-  it("returns at most four best sellers", async () => {
-    await Product.create([
-      {
-        name: "Extra Published Shirt",
+  it("returns at most nine best sellers", async () => {
+    await Product.create(
+      Array.from({ length: 8 }, (_, index) => ({
+        name: `Extra Published Product ${index + 1}`,
         description: "Extra product.",
-        price: 800,
+        price: 800 + index,
         countInStock: 5,
-        sku: "TEST-EXTRA-SHIRT",
+        sku: `TEST-EXTRA-PRODUCT-${index + 1}`,
         category: "Shirts",
         sizes: ["M"],
         colors: ["Green"],
         collections: "Summer",
         gender: "Men",
         isPublished: true,
-        rating: 5,
+        rating: 5 - index * 0.1,
         user: ownerId,
-      },
-      {
-        name: "Extra Published Coat",
-        description: "Extra product.",
-        price: 1800,
-        countInStock: 5,
-        sku: "TEST-EXTRA-COAT",
-        category: "Outerwear",
-        sizes: ["L"],
-        colors: ["Grey"],
-        collections: "Winter",
-        gender: "Women",
-        isPublished: true,
-        rating: 4.8,
-        user: ownerId,
-      },
-    ]);
+      }))
+    );
 
     const response = await request(app).get("/api/products/best-seller");
 
     expect(response.status).toBe(200);
-    expect(response.body.bestSellerProduct).toHaveLength(4);
+    expect(response.body.bestSellerProduct).toHaveLength(9);
   });
 });
 
