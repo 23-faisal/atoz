@@ -11,6 +11,12 @@ import { queryKeys } from "@/lib/queryClient.js";
 
 const toArray = (value) => (Array.isArray(value) ? value : []);
 
+const toPositiveInteger = (value, fallback) => {
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+};
+
 /**
  * Fetch a filtered product list.
  *
@@ -24,6 +30,30 @@ export const useProducts = (filters = {}) =>
   });
 
 /**
+ * Fetch a paginated product list with its pagination metadata.
+ *
+ * Keeps the previous page visible while a new page or filter loads so the
+ * catalogue does not collapse or jump while refetching.
+ *
+ * @param {Record<string, unknown>} [filters]
+ */
+export const useProductPage = (filters = {}) =>
+  useQuery({
+    queryKey: queryKeys.products.all(filters),
+    queryFn: () => getProducts(filters),
+    placeholderData: (previousData) => previousData,
+    select: (data) => ({
+      products: toArray(data?.products),
+      page: toPositiveInteger(data?.page, 1),
+      pageSize: toPositiveInteger(data?.pageSize, 0),
+      total: Number.isFinite(Number(data?.total)) ? Number(data.total) : 0,
+      totalPages: Number.isFinite(Number(data?.totalPages))
+        ? Math.max(Math.floor(Number(data.totalPages)), 0)
+        : 0,
+    }),
+  });
+
+/**
  * Fetch facet counts for the same catalogue filters without paging/sorting.
  *
  * @param {Record<string, unknown>} [filters]
@@ -32,6 +62,7 @@ export const useProductFacets = (filters = {}) =>
   useQuery({
     queryKey: queryKeys.products.facets(filters),
     queryFn: () => getProductFacets(filters),
+    placeholderData: (previousData) => previousData,
     select: (data) => data?.facets ?? null,
   });
 

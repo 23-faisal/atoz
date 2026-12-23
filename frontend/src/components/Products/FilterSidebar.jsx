@@ -1,5 +1,6 @@
-import React, { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
 import { FaFilter } from "react-icons/fa";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
@@ -30,12 +31,72 @@ const DEFAULT_BRANDS = [
 ];
 const DEFAULT_MATERIALS = ["Cotton", "Linen", "Wool"];
 
-const resolveOptions = (facets, key, fallback, selected = []) => {
+const FilterSection = ({ title, children }) => {
+  const [open, setOpen] = useState(false);
+  const panelId = `filter-section-${title.toLowerCase()}`;
+
+  return (
+    <div className="border-b border-slate-200 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <h4 className="text-lg font-medium text-slate-800">{title}</h4>
+        <button
+          type="button"
+          onClick={() => setOpen((isOpen) => !isOpen)}
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={`Toggle ${title}`}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hello-red focus-visible:ring-offset-2"
+        >
+          <ChevronDown
+            className={`h-4 w-4 transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+      {open ? (
+        <div id={panelId} className="mt-3">
+          {children}
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+const resolveOptions = (
+  facets,
+  key,
+  fallback,
+  selected = [],
+  seenOptions = {}
+) => {
   const options = facets?.[key];
-  const values =
-    Array.isArray(options) && options.length > 0
-      ? options.map((option) => option.value)
+  const facetValues = Array.isArray(options)
+    ? options.map((option) => option.value)
+    : [];
+  const previousValues = seenOptions[key];
+  let values;
+
+  if (facetValues.length > 0) {
+    if (Array.isArray(previousValues) && previousValues.length > 0) {
+      values = [...previousValues];
+
+      facetValues.forEach((value) => {
+        if (!values.includes(value)) {
+          values.push(value);
+        }
+      });
+    } else {
+      values = facetValues;
+    }
+
+    seenOptions[key] = values;
+  } else {
+    values = Array.isArray(previousValues)
+      ? [...previousValues]
       : [...fallback];
+  }
 
   selected.forEach((value) => {
     if (value && !values.includes(value)) {
@@ -72,6 +133,7 @@ const FilterSidebar = ({ facets } = {}) => {
   const [open, setOpen] = useState(false);
   const sidebarRef = useRef(null);
   const backdropRef = useRef(null); // To handle backdrop click
+  const seenOptionsRef = useRef({});
 
   const [filters, setFilters] = useState({
     category: "",
@@ -84,25 +146,48 @@ const FilterSidebar = ({ facets } = {}) => {
     maxPrice: MAX_PRICE,
   });
 
+  const seenOptions = seenOptionsRef.current;
   const categories = resolveOptions(
     facets,
     "categories",
     DEFAULT_CATEGORIES,
-    [filters.category]
+    [filters.category],
+    seenOptions
   );
-  const colors = resolveOptions(facets, "colors", DEFAULT_COLORS, [
-    filters.color,
-  ]);
-  const sizes = resolveOptions(facets, "sizes", DEFAULT_SIZES, filters.size);
-  const genders = resolveOptions(facets, "genders", DEFAULT_GENDERS, [
-    filters.gender,
-  ]);
-  const brands = resolveOptions(facets, "brands", DEFAULT_BRANDS, filters.brand);
+  const colors = resolveOptions(
+    facets,
+    "colors",
+    DEFAULT_COLORS,
+    [filters.color],
+    seenOptions
+  );
+  const sizes = resolveOptions(
+    facets,
+    "sizes",
+    DEFAULT_SIZES,
+    filters.size,
+    seenOptions
+  );
+  const genders = resolveOptions(
+    facets,
+    "genders",
+    DEFAULT_GENDERS,
+    [filters.gender],
+    seenOptions
+  );
+  const brands = resolveOptions(
+    facets,
+    "brands",
+    DEFAULT_BRANDS,
+    filters.brand,
+    seenOptions
+  );
   const materials = resolveOptions(
     facets,
     "materials",
     DEFAULT_MATERIALS,
-    filters.material
+    filters.material,
+    seenOptions
   );
 
   const renderCount = (key, value) => {
@@ -191,7 +276,10 @@ const FilterSidebar = ({ facets } = {}) => {
     // Any filter change invalidates the current page.
     params.delete("page");
 
-    setSearchParams(params, { replace: true });
+    setSearchParams(params, {
+      replace: true,
+      preventScrollReset: true,
+    });
   };
 
   useEffect(() => {
@@ -213,7 +301,11 @@ const FilterSidebar = ({ facets } = {}) => {
     <>
       {/* Mobile Filter Button */}
       <div className="lg:hidden flex justify-center my-4">
-        <Button variant="outline" className="flex items-center mx-2 w-full" onClick={() => setOpen(!open)}>
+        <Button
+          variant="outline"
+          className="flex items-center mx-2 w-full"
+          onClick={() => setOpen(!open)}
+        >
           <FaFilter />
           <span>Filters</span>
         </Button>
@@ -235,14 +327,17 @@ const FilterSidebar = ({ facets } = {}) => {
           open ? "translate-x-0" : "-translate-x-full"
         } lg:block overflow-y-auto`}
       >
-        <div className="p-4 space-y-6">
+        <div className="p-4 space-y-4">
           <h3 className="text-xl font-medium text-slate-800 mb-4">Filters</h3>
 
           {/* Category Filter */}
-          <div>
+          <div className="pb-3 border-b border-slate-200">
             <Label className="mb-2 text-xl">Category</Label>
             {categories.map((category) => (
-              <label key={category} className="flex items-center my-2 cursor-pointer">
+              <label
+                key={category}
+                className="flex items-center my-2 cursor-pointer"
+              >
                 <input
                   type="radio"
                   name="category"
@@ -259,10 +354,13 @@ const FilterSidebar = ({ facets } = {}) => {
           </div>
 
           {/* Gender Filter */}
-          <div>
+          <div className="pb-3 border-b border-slate-200">
             <Label className="mb-2 text-xl">Gender</Label>
             {genders.map((gender) => (
-              <label key={gender} className="flex items-center my-2 cursor-pointer">
+              <label
+                key={gender}
+                className="flex items-center my-2 cursor-pointer"
+              >
                 <input
                   type="radio"
                   name="gender"
@@ -279,15 +377,16 @@ const FilterSidebar = ({ facets } = {}) => {
           </div>
 
           {/* Color Filter */}
-          <div>
-            <Label className="mb-2 text-xl">Colors</Label>
+          <FilterSection title="Colors">
             <div className="flex flex-wrap gap-2">
               {colors.map((color) => {
-                const colorLabel =
-                  optionLabel(facets, "colors", color) ?? color;
+                const colorLabel = optionLabel(facets, "colors", color) ?? color;
 
                 return (
-                  <div key={color} className="flex flex-col items-center gap-1">
+                  <div
+                    key={color}
+                    className="flex flex-col items-center gap-1"
+                  >
                     <button
                       type="button"
                       name="color"
@@ -296,7 +395,9 @@ const FilterSidebar = ({ facets } = {}) => {
                       title={colorLabel}
                       aria-pressed={filters.color === color}
                       onClick={() =>
-                        handleFilterChange({ target: { name: "color", value: color } })
+                        handleFilterChange({
+                          target: { name: "color", value: color },
+                        })
                       }
                       className={`w-8 h-8 mt-2 rounded-full border ${
                         filters.color === color
@@ -317,13 +418,15 @@ const FilterSidebar = ({ facets } = {}) => {
                 );
               })}
             </div>
-          </div>
+          </FilterSection>
 
           {/* Size Filter */}
-          <div>
-            <Label className="mb-2 text-xl">Sizes</Label>
+          <FilterSection title="Sizes">
             {sizes.map((size) => (
-              <label key={size} className="flex items-center my-2 cursor-pointer">
+              <label
+                key={size}
+                className="flex items-center my-2 cursor-pointer"
+              >
                 <input
                   type="checkbox"
                   name="size"
@@ -337,13 +440,15 @@ const FilterSidebar = ({ facets } = {}) => {
                 {renderCount("sizes", size)}
               </label>
             ))}
-          </div>
+          </FilterSection>
 
           {/* Brand Filter */}
-          <div>
-            <Label className="mb-2 text-xl">Brand</Label>
+          <FilterSection title="Brand">
             {brands.map((brand) => (
-              <label key={brand} className="flex items-center my-2 cursor-pointer">
+              <label
+                key={brand}
+                className="flex items-center my-2 cursor-pointer"
+              >
                 <input
                   type="checkbox"
                   name="brand"
@@ -357,13 +462,15 @@ const FilterSidebar = ({ facets } = {}) => {
                 {renderCount("brands", brand)}
               </label>
             ))}
-          </div>
+          </FilterSection>
 
           {/* Material Filter */}
-          <div>
-            <Label className="mb-2 text-xl">Material</Label>
+          <FilterSection title="Material">
             {materials.map((material) => (
-              <label key={material} className="flex items-center my-2 cursor-pointer">
+              <label
+                key={material}
+                className="flex items-center my-2 cursor-pointer"
+              >
                 <input
                   type="checkbox"
                   name="material"
@@ -377,7 +484,7 @@ const FilterSidebar = ({ facets } = {}) => {
                 {renderCount("materials", material)}
               </label>
             ))}
-          </div>
+          </FilterSection>
 
           {/* Price Range Filter */}
           <div>

@@ -34,7 +34,10 @@ const SortOptions = () => {
     // A new sort order invalidates the current page.
     newParams.delete("page");
 
-    setSearchParams(newParams, { replace: true });
+    setSearchParams(newParams, {
+      replace: true,
+      preventScrollReset: true,
+    });
   };
 
   return (

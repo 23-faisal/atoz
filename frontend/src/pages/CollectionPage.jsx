@@ -3,15 +3,16 @@ import { useParams, useSearchParams } from "react-router-dom";
 import SortOptions from "@/components/Products/SortOptions";
 import ProductGrid from "@/components/Products/ProductGrid";
 import FilterSidebar from "@/components/Products/FilterSidebar";
+import Pagination from "@/components/Products/Pagination";
 import ErrorState from "@/components/Common/ErrorState";
 import EmptyState from "@/components/Common/EmptyState";
 import Loader from "@/components/Common/Loader";
-import { useProducts, useProductFacets } from "@/hooks/useProducts";
+import { useProductPage, useProductFacets } from "@/hooks/useProducts";
 import { buildFacetQuery, buildProductQuery } from "@/lib/productQuery";
 
 const CollectionPage = () => {
   const { collection } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const query = useMemo(
     () => buildProductQuery(collection, searchParams),
@@ -21,15 +22,43 @@ const CollectionPage = () => {
   const facetQuery = useMemo(() => buildFacetQuery(query), [query]);
 
   const {
-    data: products = [],
+    data: productPageData,
     isPending,
     isError,
     refetch,
-  } = useProducts(query);
+  } = useProductPage(query);
 
   const { data: facets } = useProductFacets(facetQuery);
 
+  const products = productPageData?.products ?? [];
+  const currentPage = productPageData?.page ?? 1;
+  const totalPages = productPageData?.totalPages ?? 0;
+
   const isAllCollections = !collection || collection.toLowerCase() === "all";
+
+  const handlePageChange = (nextPage) => {
+    const safePage = Math.min(
+      Math.max(nextPage, 1),
+      Math.max(totalPages, 1)
+    );
+
+    if (safePage === currentPage) {
+      return;
+    }
+
+    const params = new URLSearchParams(searchParams);
+
+    if (safePage > 1) {
+      params.set("page", String(safePage));
+    } else {
+      params.delete("page");
+    }
+
+    setSearchParams(params, {
+      replace: true,
+      preventScrollReset: true,
+    });
+  };
 
   return (
     <div className="flex flex-col lg:flex-row container mx-auto">
@@ -65,6 +94,14 @@ const CollectionPage = () => {
 
         {!isPending && !isError && products.length > 0 && (
           <ProductGrid products={products} />
+        )}
+
+        {!isPending && !isError && (
+          <Pagination
+            page={currentPage}
+            totalPages={totalPages}
+            onPageChange={handlePageChange}
+          />
         )}
       </div>
 

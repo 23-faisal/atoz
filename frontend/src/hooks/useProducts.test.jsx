@@ -19,6 +19,7 @@ import {
   useBestSellers,
   useNewArrivals,
   useProductFacets,
+  useProductPage,
   useProducts,
 } from "@/hooks/useProducts";
 
@@ -74,6 +75,81 @@ describe("useProducts", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toEqual([]);
+  });
+});
+
+describe("useProductPage", () => {
+  it("returns products with normalized pagination metadata", async () => {
+    getProducts.mockResolvedValue({
+      products: [{ _id: "p1" }],
+      page: 2,
+      pageSize: 12,
+      total: 25,
+      totalPages: 3,
+    });
+
+    const { result } = renderHook(
+      () => useProductPage({ page: 2, pageSize: 12 }),
+      { wrapper: createWrapper() }
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toEqual({
+      products: [{ _id: "p1" }],
+      page: 2,
+      pageSize: 12,
+      total: 25,
+      totalPages: 3,
+    });
+    expect(getProducts).toHaveBeenCalledWith({ page: 2, pageSize: 12 });
+  });
+
+  it("falls back to safe pagination defaults for malformed responses", async () => {
+    getProducts.mockResolvedValue({ products: "not-an-array" });
+
+    const { result } = renderHook(() => useProductPage(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toEqual({
+      products: [],
+      page: 1,
+      pageSize: 0,
+      total: 0,
+      totalPages: 0,
+    });
+  });
+
+  it("keeps the previous page visible while the next page loads", async () => {
+    getProducts.mockResolvedValueOnce({
+      products: [{ _id: "p1" }],
+      page: 1,
+      pageSize: 12,
+      total: 25,
+      totalPages: 3,
+    });
+
+    const { result, rerender } = renderHook(
+      ({ filters }) => useProductPage(filters),
+      {
+        initialProps: { filters: { page: 1, pageSize: 12 } },
+        wrapper: createWrapper(),
+      }
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data.page).toBe(1);
+
+    getProducts.mockImplementationOnce(() => new Promise(() => {}));
+    rerender({ filters: { page: 2, pageSize: 12 } });
+
+    await waitFor(() => expect(result.current.isFetching).toBe(true));
+    expect(result.current.isPending).toBe(false);
+    expect(result.current.data.products).toEqual([{ _id: "p1" }]);
+    expect(result.current.data.page).toBe(1);
   });
 });
 
